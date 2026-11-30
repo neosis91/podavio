@@ -67,12 +67,7 @@ void main() {
     final merged = mergeChaptersWithSegments(
       chapters: [_chapter(id: 1, startMs: 0, title: 'Talk')],
       segments: [
-        _segment(
-          id: 1,
-          startMs: 1000,
-          endMs: 2000,
-          kind: SkipSegmentKind.ad,
-        ),
+        _segment(id: 1, startMs: 1000, endMs: 2000, kind: SkipSegmentKind.ad),
         _segment(
           id: 2,
           startMs: 3000,
@@ -193,7 +188,7 @@ void main() {
     },
   );
 
-  test('the button is offered only when automatic skip is off', () {
+  test('the pill is offered for the passage under the playhead', () {
     final ad = SkipCandidate(
       id: 1,
       startMs: 10000,
@@ -207,33 +202,18 @@ void main() {
       kind: SkipSegmentKind.intro,
     );
 
-    expect(
-      manualSkipOffer(
-        positionMs: 12000,
-        autoSkipAds: true,
-        autoSkipKinds: const {SkipSegmentKind.ad},
-        segments: [ad, intro],
-      ),
-      isNull,
+    final overlapping = manualSkipOffer(
+      positionMs: 12000,
+      segments: [ad, intro],
     );
+    expect(overlapping?.kind, SkipSegmentKind.ad);
+    expect(overlapping?.seekToMs, 30000);
+    expect(manualSkipOffer(positionMs: 20000, segments: [ad])?.seekToMs, 30000);
     expect(
-      manualSkipOffer(
-        positionMs: 20000,
-        autoSkipAds: false,
-        autoSkipKinds: const {SkipSegmentKind.ad},
-        segments: [ad],
-      )?.seekToMs,
-      30000,
-    );
-    expect(
-      manualSkipOffer(
-        positionMs: 5000,
-        autoSkipAds: true,
-        autoSkipKinds: const {SkipSegmentKind.ad},
-        segments: [intro],
-      )?.kind,
+      manualSkipOffer(positionMs: 5000, segments: [intro])?.kind,
       SkipSegmentKind.intro,
     );
+    expect(manualSkipOffer(positionMs: 40000, segments: [ad, intro]), isNull);
   });
 }
 

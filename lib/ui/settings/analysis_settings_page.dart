@@ -7,7 +7,6 @@ import '../../data/audio_analysis.dart';
 import '../../data/providers.dart';
 import '../../data/skip_segments.dart';
 import '../../l10n/l10n.dart';
-import '../../settings/global_skip.dart';
 import '../podcast/passage_creation.dart';
 import '../router.dart';
 import '../skip_kind_mark.dart';
@@ -66,7 +65,6 @@ class AnalysisSettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final skip = ref.watch(globalSkipSettingsProvider);
     final overview = ref.watch(analysisOverviewProvider);
     final progress = ref.watch(audioAnalysisProvider);
     return Scaffold(
@@ -82,16 +80,15 @@ class AnalysisSettingsPage extends ConsumerWidget {
           final groups = groupAnalysisRows(live);
           return ListView(
             children: [
-              SettingsSectionTitle(context.tr('Skip automatically')),
-              SwitchListTile(
-                title: Text(context.tr('Skip automatically')),
-                subtitle: Text(
+              SettingsSectionTitle(context.tr('Kinds to skip')),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
                   context.tr('Skips the chosen kinds in downloaded episodes'),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
-                value: skip.enabled,
-                onChanged: (enabled) => ref
-                    .read(globalSkipSettingsProvider.notifier)
-                    .setEnabled(enabled),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -102,7 +99,6 @@ class AnalysisSettingsPage extends ConsumerWidget {
                   ),
                 ),
               ),
-              SettingsSectionTitle(context.tr('Kinds to skip')),
               for (final kind in SkipSegmentKind.values)
                 if (kind != SkipSegmentKind.sponsor) SkipKindSwitch(kind),
               Padding(

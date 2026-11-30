@@ -131,6 +131,7 @@ void main() {
         .whereType<String>()
         .toList();
     expect(texts, contains('Gestion des analyses'));
+    expect(texts.any((text) => text == 'Saut automatique'), isFalse);
     expect(texts, contains('Un téléchargement'));
     expect(texts, contains('Même hébergeur'));
     expect(texts.any((text) => text.contains('Suivi sans fichier')), isFalse);
@@ -142,9 +143,9 @@ void main() {
     expect(find.text('1'), findsOneWidget);
     expect(texts.any((text) => text.contains('Rien n’est détecté')), isTrue);
     expect(find.byIcon(Icons.chevron_right), findsNothing);
-    final covers = tester.widgetList<ListTile>(find.byType(ListTile)).where(
-      (tile) => tile.leading is PodcastCover,
-    );
+    final covers = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .where((tile) => tile.leading is PodcastCover);
     expect(covers, isNotEmpty);
     expect(
       covers.every(

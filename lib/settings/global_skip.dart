@@ -7,6 +7,7 @@ import '../data/skip_segments.dart';
 class GlobalSkipSettings {
   const GlobalSkipSettings({required this.enabled, required this.kinds});
 
+  /// Ancien interrupteur global. Le saut suit uniquement [kinds].
   final bool enabled;
   final List<SkipSegmentKind> kinds;
 

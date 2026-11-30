@@ -11,6 +11,7 @@ import '../../data/skip_segments.dart';
 import '../../l10n/l10n.dart';
 import '../../player/chapter_merge.dart';
 import '../../player/player_controller.dart';
+import '../../player/segment_skip.dart';
 import '../../settings/settings_controller.dart';
 import '../skip_kind_mark.dart';
 import '../widgets/brand.dart';
@@ -51,6 +52,7 @@ class PlayerNowPlaying extends ConsumerWidget {
     final podcast = ref.watch(episodeProvider(episodeId)).value?.podcast;
     final position = ref.watch(playerProvider.select((s) => s.position));
     final playing = ref.watch(playerProvider.select((s) => s.playing));
+    final passage = ref.watch(playerProvider.select((s) => s.manualSkip));
     final activeChapter = carMode
         ? null
         : currentDisplayChapter(chapters, position);
@@ -168,24 +170,18 @@ class PlayerNowPlaying extends ConsumerWidget {
                     if (!carMode &&
                         activeChapter != null &&
                         activeChapter.title.isNotEmpty)
-                      Row(
-                        children: [
-                          if (chapterKind != null) ...[
-                            SkipKindMark(chapterKind, size: 10),
-                            const SizedBox(width: 6),
-                          ],
-                          Flexible(
-                            child: Text(
-                              localizedChapterTitle(activeChapter, context.tr),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
+                      _TypeLine(
+                        label: localizedChapterTitle(activeChapter, context.tr),
+                        kind: chapterKind,
+                        passage: passage,
+                      )
+                    else if (passage != null)
+                      _TypeLine(
+                        label: context.tr(
+                          skipKindLabel(shownSkipKind(passage.kind)),
+                        ),
+                        kind: shownSkipKind(passage.kind),
+                        passage: passage,
                       ),
                   ],
                 ),
@@ -375,6 +371,77 @@ class _CoverPlayGesturesState extends ConsumerState<_CoverPlayGestures> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Type du passage en cours, avec la pastille « Sauter » à droite.
+class _TypeLine extends ConsumerWidget {
+  const _TypeLine({
+    required this.label,
+    required this.kind,
+    required this.passage,
+  });
+
+  final String label;
+  final SkipSegmentKind? kind;
+  final SkipOffer? passage;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        if (kind != null) ...[
+          SkipKindMark(kind!, size: 10),
+          const SizedBox(width: 6),
+        ],
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        if (passage != null) ...[
+          const SizedBox(width: 8),
+          _SkipPill(
+            onPressed: () =>
+                ref.read(playerProvider.notifier).skipPassage(passage!),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _SkipPill extends StatelessWidget {
+  const _SkipPill({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return TextButton(
+      style: TextButton.styleFrom(
+        foregroundColor: theme.colorScheme.onPrimary,
+        backgroundColor: theme.colorScheme.primary,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        shape: const StadiumBorder(),
+        textStyle: theme.textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      onPressed: onPressed,
+      child: Text(context.tr('Skip')),
     );
   }
 }

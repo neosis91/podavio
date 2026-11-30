@@ -44,7 +44,6 @@ class PlayerTransport extends ConsumerWidget {
         ? const <DisplayChapter>[]
         : (ref.watch(displayChaptersProvider(episodeId)).value ??
               const <DisplayChapter>[]);
-    final passage = ref.watch(playerProvider.select((s) => s.manualSkip));
     final hasChapters = chapters.isNotEmpty;
     final player = ref.read(playerProvider.notifier);
     final clockStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -154,16 +153,6 @@ class PlayerTransport extends ConsumerWidget {
             ),
           ],
         ),
-        if (passage != null) ...[
-          const SizedBox(height: 4),
-          Align(
-            child: TextButton.icon(
-              onPressed: () => player.skipPassage(passage),
-              icon: Icon(Icons.skip_next, size: carMode ? 28 : 20),
-              label: Text(context.tr('Skip this passage')),
-            ),
-          ),
-        ],
         SizedBox(height: carMode ? 8 : 4),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,

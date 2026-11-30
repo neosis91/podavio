@@ -203,7 +203,8 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
   Duration _skipOutro = Duration.zero;
   int? _outroSkippedEpisodeId;
   var _playingFromDownload = false;
-  var _autoSkipAds = false;
+  // Les interrupteurs de type suffisent : un type coché se saute tout seul.
+  var _autoSkipAds = true;
   Set<SkipSegmentKind> _autoSkipKinds = const {};
   List<SkipCandidate> _skipWindows = const [];
   final Set<int> _heldSegmentIds = {};
@@ -255,7 +256,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
       _bind();
       ref.onDispose(_dispose);
       ref.listen(globalSkipSettingsProvider, (previous, next) {
-        _autoSkipAds = next.enabled;
+        _autoSkipAds = true;
         _autoSkipKinds = next.kinds.toSet();
       });
       ref.listen(settingsProvider, (previous, next) {
@@ -1432,7 +1433,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
   void _resetSegmentSkip({required bool fromDownload}) {
     _playingFromDownload = fromDownload;
     final skip = ref.read(globalSkipSettingsProvider);
-    _autoSkipAds = skip.enabled;
+    _autoSkipAds = true;
     _autoSkipKinds = skip.kinds.toSet();
     unawaited(_skipSub?.cancel());
     _skipSub = null;
@@ -1532,8 +1533,6 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     if (_cast.active || _remote || !_playingFromDownload) return null;
     return manualSkipOffer(
       positionMs: position.inMilliseconds,
-      autoSkipAds: _autoSkipAds,
-      autoSkipKinds: _autoSkipKinds,
       segments: _skipWindows,
     );
   }

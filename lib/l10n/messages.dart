@@ -597,6 +597,7 @@ const _fr = <String, String>{
       'Affiche la couverture du podcast plutôt que celle de l’épisode',
   'Shows the remaining time on the right of the progress bar':
       'Affiche le temps restant à droite de la barre de lecture',
+  'Skip': 'Sauter',
   'Skip ads and jingles': 'Sauter pubs et jingles',
   'Skip automatically': 'Saut automatique',
   'Skip this passage': 'Sauter ce passage',
