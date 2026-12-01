@@ -179,23 +179,78 @@ class DecodePace {
     required this.expected,
     required this.sampleRate,
     required this.started,
+    this.reportedAt,
   });
 
   final int samples;
   final int expected;
   final int sampleRate;
   final DateTime started;
+
+  /// Instant de cette mesure. L’horloge peut avancer ensuite : le temps
+  /// restant compte à rebours, il ne repart pas à la hausse.
+  final DateTime? reportedAt;
 }
 
 /// Temps qui reste à ce décodage, d’après les échantillons déjà écrits.
 Duration? remainingFromDecode(DecodePace pace, DateTime now) {
   if (pace.samples <= 0 || pace.expected <= 0) return null;
-  final elapsed = now.difference(pace.started).inMilliseconds;
+  final mark = pace.reportedAt ?? now;
+  final elapsed = mark.difference(pace.started).inMilliseconds;
   if (elapsed <= 0) return null;
   if (pace.samples >= pace.expected) return Duration.zero;
-  final left = elapsed * (pace.expected - pace.samples) ~/ pace.samples;
+  var left = elapsed * (pace.expected - pace.samples) ~/ pace.samples;
+  final since = now.difference(mark).inMilliseconds;
+  if (since > 0) left -= since;
   if (left <= 0) return Duration.zero;
   return Duration(milliseconds: left);
+}
+
+/// Temps restant affiché pendant le décodage.
+///
+/// Les premières secondes, et un rythme hors de [minMsPerAudioSecond] à
+/// [maxMsPerAudioSecond], donnent une estimation trop courte ou trop longue.
+/// On garde alors la vitesse déjà observée sur ce téléphone.
+Duration steadyDecodeRemaining({
+  required DateTime now,
+  required int? audioSeconds,
+  required DateTime? runningSince,
+  DecodePace? pace,
+  int fallbackMsPerAudioSecond = 150,
+  int minMsPerAudioSecond = 80,
+  int maxMsPerAudioSecond = 500,
+}) {
+  Duration fallback() {
+    if (audioSeconds == null || audioSeconds <= 0) return Duration.zero;
+    var ms = audioSeconds * fallbackMsPerAudioSecond;
+    if (runningSince != null) {
+      final spent = now.difference(runningSince).inMilliseconds;
+      if (spent > 0) ms = ms > spent ? ms - spent : 0;
+    }
+    return Duration(milliseconds: ms);
+  }
+
+  if (pace == null ||
+      pace.samples <= 0 ||
+      pace.expected <= 0 ||
+      pace.sampleRate <= 0) {
+    return fallback();
+  }
+  final mark = pace.reportedAt ?? now;
+  final elapsedMs = mark.difference(pace.started).inMilliseconds;
+  final decodedSeconds = pace.samples / pace.sampleRate;
+  if (elapsedMs < 3000 || decodedSeconds < 2) return fallback();
+  final msPerAudio = elapsedMs / decodedSeconds;
+  if (msPerAudio < minMsPerAudioSecond || msPerAudio > maxMsPerAudioSecond) {
+    return fallback();
+  }
+  if (pace.samples >= pace.expected) return Duration.zero;
+  final audioLeft = (pace.expected - pace.samples) / pace.sampleRate;
+  var leftMs = (audioLeft * msPerAudio).round();
+  final since = now.difference(mark).inMilliseconds;
+  if (since > 0) leftMs -= since;
+  if (leftMs <= 0) return Duration.zero;
+  return Duration(milliseconds: leftMs);
 }
 
 /// Temps avant la fin de [episodeId] : le décodage mesuré s’il est en cours,
@@ -263,7 +318,8 @@ Duration _fromRate(
   if (seconds == null || seconds <= 0) return Duration.zero;
   var ms = seconds * fallbackMsPerAudioSecond;
   if (pace != null && pace.samples > 0 && pace.sampleRate > 0) {
-    final elapsed = now.difference(pace.started).inMilliseconds;
+    final mark = pace.reportedAt ?? now;
+    final elapsed = mark.difference(pace.started).inMilliseconds;
     if (elapsed > 0) {
       ms = seconds * elapsed * pace.sampleRate ~/ pace.samples;
     }

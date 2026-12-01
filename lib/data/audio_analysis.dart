@@ -187,6 +187,7 @@ class AudioAnalysisProgress {
     this.decodeExpected,
     this.decodeSampleRate,
     this.decodeStarted,
+    this.decodeReportedAt,
   });
 
   final int? runningEpisodeId;
@@ -204,6 +205,9 @@ class AudioAnalysisProgress {
   final int? decodeExpected;
   final int? decodeSampleRate;
   final DateTime? decodeStarted;
+
+  /// Dernière mesure d’échantillons. Le temps restant part de là.
+  final DateTime? decodeReportedAt;
 
   Duration? remainingFor(int podcastId, DateTime now) {
     return estimateAnalysisRemaining(
@@ -249,6 +253,9 @@ class _Job {
   final done = Completer<void>();
   final followers = <Completer<void>>[];
   var again = false;
+
+  /// L’utilisateur a coupé cet épisode. La file continue.
+  var stopped = false;
 }
 
 /// Une passe de comparaison à la fois.
@@ -349,6 +356,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
   int? _decodeExpected;
   int? _decodeSampleRate;
   DateTime? _decodeStarted;
+  DateTime? _decodeReportedAt;
   Future<void>? _pumpFuture;
   final _comparisons = ComparisonPassQueue();
   Future<void> _comparisonTurn = Future<void>.value();
@@ -424,6 +432,39 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     } catch (error, stack) {
       debugPrint('Analyse audio: $error\n$stack');
     }
+  }
+
+  /// Coupe un seul épisode : celui qui tourne, ou celui qui attend.
+  ///
+  /// Les autres restent dans la file.
+  void cancelEpisode(int episodeId) {
+    final running = _running;
+    if (running != null && running.episodeId == episodeId) {
+      running.again = false;
+      running.stopped = true;
+      _epoch++;
+      _decodeWorker?.kill();
+      _matchWorker?.kill();
+      _decodeSamples = null;
+      _decodeExpected = null;
+      _decodeSampleRate = null;
+      _decodeStarted = null;
+      _decodeReportedAt = null;
+      _publish();
+      return;
+    }
+    final dropped = [
+      for (final job in _wait)
+        if (job.episodeId == episodeId) job,
+    ];
+    if (dropped.isEmpty) return;
+    _wait.removeWhere((job) => job.episodeId == episodeId);
+    for (final job in dropped) {
+      job.stopped = true;
+      _reserved.remove(job.episodeId);
+      _complete(job);
+    }
+    _publish();
   }
 
   /// Vide la file automatique et abandonne l’épisode en cours s’il l’est.
@@ -710,7 +751,8 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
   }
 
   AudioAnalysisProgress _view({AnalysisStep? step, DateTime? stepAt}) {
-    final job = _running;
+    final current = _running;
+    final job = current != null && !current.stopped ? current : null;
     return AudioAnalysisProgress(
       runningEpisodeId: job?.episodeId,
       runningPodcastId: job?.podcastId,
@@ -724,6 +766,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
       decodeExpected: _decodeExpected,
       decodeSampleRate: _decodeSampleRate,
       decodeStarted: _decodeStarted,
+      decodeReportedAt: _decodeReportedAt,
       pending: [
         for (final waiting in _wait)
           (
@@ -864,6 +907,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
       _decodeExpected = null;
       _decodeSampleRate = null;
       _decodeStarted = null;
+      _decodeReportedAt = null;
       done.complete();
     });
     try {
@@ -920,6 +964,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
             _decodeExpected = total > 0 ? total : null;
             _decodeSampleRate = sampleRate;
             _decodeStarted ??= DateTime.now();
+            _decodeReportedAt = DateTime.now();
             _emit(_view(step: state.step, stepAt: state.stepAt));
           },
         );
@@ -927,6 +972,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
         _decodeExpected = null;
         _decodeSampleRate = null;
         _decodeStarted = null;
+        _decodeReportedAt = null;
         if (!live()) return false;
         if (analyzed == null) {
           await database.markFingerprintFailed(episode.id);

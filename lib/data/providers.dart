@@ -104,6 +104,14 @@ final episodeProvider = StreamProvider.family<EpisodeEntry?, int>((ref, id) {
   return ref.watch(databaseProvider).watchEpisode(id);
 });
 
+/// `done`, `running`, `failed`, ou `null` si l’épisode n’a pas d’empreinte.
+final episodeFingerprintStatusProvider = StreamProvider.family<String?, int>((
+  ref,
+  id,
+) {
+  return ref.watch(databaseProvider).watchFingerprintStatus(id);
+});
+
 /// Chapitres d’un épisode (chargement lazy depuis l’URL Podcast Index).
 final chaptersProvider = StreamProvider.family<List<EpisodeChapter>, int>((
   ref,

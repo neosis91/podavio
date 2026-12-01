@@ -12,8 +12,6 @@ import '../widgets/app_bottom_sheet.dart';
 import '../widgets/messages.dart';
 import 'segment_editor_page.dart';
 
-enum _NotAnalysed { analyse, createAnyway }
-
 /// Ouvre la création d’une portion dans [episodeId].
 ///
 /// Le début est posé à [positionMs], sinon à la position de lecture si
@@ -24,6 +22,7 @@ Future<void> openPassageCreator(
   WidgetRef ref,
   int episodeId, {
   int? positionMs,
+  bool browse = false,
 }) async {
   final database = ref.read(databaseProvider);
   final entry = await database.getEpisode(episodeId);
@@ -38,34 +37,24 @@ Future<void> openPassageCreator(
   final envelope = await database.envelopeForEpisode(episodeId);
   if (!context.mounted) return;
   if (envelope == null) {
-    final choice = await showDialog<_NotAnalysed>(
+    final analyse = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(context.tr('This episode is not analysed yet')),
-        content: Text(
-          context.tr(
-            'Analyse it first to see its waveform. A passage created now '
-            'gets its fingerprint once the episode is analysed.',
-          ),
-        ),
+        content: Text(context.tr('Analyse it first to see its waveform.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(context.tr('Cancel')),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, _NotAnalysed.createAnyway),
-            child: Text(context.tr('Create anyway')),
-          ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, _NotAnalysed.analyse),
+            onPressed: () => Navigator.pop(context, true),
             child: Text(context.tr('Analyse')),
           ),
         ],
       ),
     );
-    if (!context.mounted || choice == null) return;
-    if (choice == _NotAnalysed.analyse) {
+    if (analyse == true && context.mounted) {
       unawaited(
         ref.read(audioAnalysisProvider.notifier).enqueueEpisode(episodeId),
       );
@@ -73,8 +62,8 @@ Future<void> openPassageCreator(
         context,
         context.tr('Analysis started. Come back once it is done.'),
       );
-      return;
     }
+    return;
   }
   final player = ref.read(playerProvider);
   final start =
@@ -82,8 +71,9 @@ Future<void> openPassageCreator(
       (player.episodeId == episodeId ? player.position.inMilliseconds : 0);
   await Navigator.of(context, rootNavigator: true).push<bool>(
     MaterialPageRoute(
-      builder: (_) =>
-          SegmentEditorPage.create(episodeId: episodeId, positionMs: start),
+      builder: (_) => browse
+          ? SegmentEditorPage.browse(episodeId: episodeId)
+          : SegmentEditorPage.create(episodeId: episodeId, positionMs: start),
     ),
   );
 }

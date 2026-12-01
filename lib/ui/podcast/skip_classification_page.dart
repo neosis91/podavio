@@ -2,27 +2,58 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/format.dart';
 import '../../data/analysis_overview.dart';
 import '../../data/app_database.dart';
 import '../../data/audio_analysis.dart';
+import '../../data/download_controller.dart';
+import '../../data/episode_analysis.dart';
+import '../../data/feed_service.dart';
 import '../../data/providers.dart';
 import '../../settings/settings_controller.dart';
 import '../../data/segment_match.dart';
 import '../../data/skip_segments.dart';
 import '../../l10n/l10n.dart';
-import '../router.dart';
-import '../settings/analysis_settings_page.dart';
 import '../settings/analysis_status_mark.dart';
 import '../../player/player_controller.dart';
 import '../skip_kind_mark.dart';
 import '../widgets/choice_dialog.dart';
+import '../widgets/episode_tile.dart';
+import '../widgets/playing_cover.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/messages.dart';
+import 'episode_analysis_page.dart';
 import 'passage_creation.dart';
 import 'segment_editor_page.dart';
+
+final passageEpisodeChoicesProvider =
+    FutureProvider.family<List<PassageEpisodeChoice>, int>((ref, podcastId) {
+      ref.watch(
+        audioAnalysisProvider.select(
+          (progress) => (
+            progress.runningEpisodeId,
+            progress.step,
+            progress.pending.length,
+          ),
+        ),
+      );
+      // La fin d’un téléchargement change le fichier, pas le pourcentage.
+      ref.watch(
+        downloadProgressProvider.select((items) {
+          final ids = items.keys.toList()..sort();
+          return ids.join(',');
+        }),
+      );
+      ref.watch(
+        downloadWaitingIdsProvider.select((ids) {
+          final sorted = ids.toList()..sort();
+          return sorted.join(',');
+        }),
+      );
+      return ref.watch(databaseProvider).passageEpisodeChoices(podcastId);
+    });
 
 final skipClassificationProvider =
     StreamProvider.family<SkipClassification, int>((ref, podcastId) {
@@ -62,38 +93,9 @@ class SkipClassificationPage extends ConsumerWidget {
         ref.watch(podcastAnalysisKickProvider(podcastId));
         final analysis = ref.watch(audioAnalysisProvider);
         final pending = analysis.pendingFor(podcastId);
-        final runningHere = analysis.runningPodcastId == podcastId
-            ? analysis.runningEpisodeId
-            : null;
-        final runningTitle = runningHere == null
-            ? null
-            : ref
-                  .watch(episodeProvider(runningHere))
-                  .asData
-                  ?.value
-                  ?.episode
-                  .title;
-        final stored = ref
-            .watch(analysisOverviewProvider)
-            .asData
-            ?.value
-            .where((row) => row.id == podcastId)
-            .firstOrNull;
-        final status = _podcastAnalysisStatus(stored, analysis, podcastId);
-        final playing = ref.watch(
-          playerProvider.select((state) => state.hasEpisode),
-        );
         return Scaffold(
           appBar: AppBar(
             toolbarHeight: 72,
-            actions: [
-              IconButton(
-                key: const Key('pick-episode-for-passage'),
-                tooltip: context.tr('Create a passage'),
-                icon: const Icon(Icons.content_cut),
-                onPressed: () => pickEpisodeForPassage(context, ref, podcastId),
-              ),
-            ],
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -114,74 +116,42 @@ class SkipClassificationPage extends ConsumerWidget {
             ),
           ),
           body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              SwitchListTile(
+                title: Text(context.tr('Analyze downloads automatically')),
+                value: ref.watch(settingsProvider).automaticAudioAnalysis,
+                onChanged: (enabled) => ref
+                    .read(settingsProvider.notifier)
+                    .setAutomaticAudioAnalysis(enabled),
+              ),
+              const Divider(height: 1),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.only(bottom: 16),
                   children: [
-                    _AnalysisEntry(
-                      pending: pending,
-                      countLabel: context.tr(
-                        'Analyzing episodes ({count} left)',
-                        {'count': '$pending'},
-                      ),
-                      detail: pending > 0
-                          ? _analysisDetail(
-                              context,
-                              analysis,
-                              podcastId,
-                              runningTitle,
-                            )
-                          : null,
-                      remainingAt: (now) =>
-                          analysis.remainingFor(podcastId, now),
-                      onOpen: () => context.push(
-                        AppRoutes.podcastEpisodeAnalyses(podcastId),
-                      ),
-                    ),
-                    SwitchListTile(
-                      title: Text(
-                        context.tr('Analyze downloads automatically'),
-                      ),
-                      value: ref.watch(settingsProvider).automaticAudioAnalysis,
-                      onChanged: (enabled) => ref
-                          .read(settingsProvider.notifier)
-                          .setAutomaticAudioAnalysis(enabled),
-                    ),
+                    _EpisodeChoices(podcast: item),
                     ..._segmentTiles(context, ref, classification),
                   ],
                 ),
               ),
               Padding(
-                padding: EdgeInsets.only(
-                  bottom: _aboveShellChrome(context, player: playing),
+                // La coque publie la hauteur du menu (et du mini-lecteur)
+                // dans le padding bas. Le corps de la page va jusqu’en bas
+                // de l’écran : sans cet inset le bouton passe sous le menu.
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  8,
+                  16,
+                  8 + MediaQuery.paddingOf(context).bottom,
                 ),
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: pending > 0
-                                ? null
-                                : () => ref
-                                      .read(audioAnalysisProvider.notifier)
-                                      .analyzeDownloaded(podcastId),
-                            child: Text(
-                              context.tr('Analyze downloaded episodes'),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        AnalysisStatusMark(
-                          status: status,
-                          label: context.tr(_analysisMarkLabel(status)),
-                        ),
-                      ],
-                    ),
-                  ),
+                child: FilledButton(
+                  onPressed: pending > 0
+                      ? null
+                      : () => ref
+                            .read(audioAnalysisProvider.notifier)
+                            .analyzeDownloaded(podcastId),
+                  child: Text(context.tr('Analyze downloaded episodes')),
                 ),
               ),
             ],
@@ -645,138 +615,270 @@ Future<String?> _askLabel(BuildContext context, String? current) async {
   return result;
 }
 
-/// Hauteur de la barre du bas sur téléphone, pour laisser le bouton au-dessus.
+/// Épisodes du podcast, la même liste que le choix d’une portion.
 ///
-/// Sur un écran large, la coque réserve déjà cet espace.
-double _aboveShellChrome(BuildContext context, {required bool player}) {
-  if (MediaQuery.sizeOf(context).width >= 600) return 0;
-  const bar = 4.0 + 64.0 + 8.0;
-  final playerSlot = player ? 56.0 + 8.0 : 0.0;
-  return bar + playerSlot;
-}
+/// L’épisode en cours d’analyse s’ouvre sur ses étapes. Les autres restent
+/// fermés : un appui crée une portion.
+class _EpisodeChoices extends ConsumerWidget {
+  const _EpisodeChoices({required this.podcast});
 
-String? _remainingLabel(BuildContext context, Duration? remaining) {
-  if (remaining == null) return null;
-  if (remaining.inSeconds < 60) return context.tr('Less than a minute left');
-  final minutes = (remaining.inSeconds / 60).ceil();
-  if (minutes < 60) {
-    return context.tr('About {minutes} min left', {'minutes': '$minutes'});
-  }
-  final hours = minutes ~/ 60;
-  final rest = minutes % 60;
-  if (rest == 0) return context.tr('About {hours} h left', {'hours': '$hours'});
-  return context.tr('About {hours} h {minutes} min left', {
-    'hours': '$hours',
-    'minutes': '$rest',
-  });
-}
-
-String _analysisDetail(
-  BuildContext context,
-  AudioAnalysisProgress analysis,
-  int podcastId,
-  String? title,
-) {
-  final name = title?.trim();
-  final named = name != null && name.isNotEmpty;
-  if (analysis.runningPodcastId != podcastId) {
-    if (analysis.runningEpisodeId != null) {
-      return context.tr('Finishing another podcast first');
-    }
-    return context.tr('Waiting in the queue');
-  }
-  return switch (analysis.step) {
-    AnalysisStep.decoding =>
-      named
-          ? context.tr('Decoding the audio of {title}', {'title': name})
-          : context.tr('Decoding the audio'),
-    AnalysisStep.saving =>
-      named
-          ? context.tr('Saving the fingerprint of {title}', {'title': name})
-          : context.tr('Saving the fingerprint'),
-    AnalysisStep.matching =>
-      named
-          ? context.tr('Comparing {title} with the other episodes', {
-              'title': name,
-            })
-          : context.tr('Comparing episodes'),
-    _ =>
-      named
-          ? context.tr('Preparing {title}', {'title': name})
-          : context.tr('Preparing the episode'),
-  };
-}
-
-/// Même pastille que la gestion des analyses, pour ce podcast.
-AnalysisOverviewStatus _podcastAnalysisStatus(
-  AnalysisOverviewPodcast? stored,
-  AudioAnalysisProgress progress,
-  int podcastId,
-) {
-  final running = progress.runningPodcastId == podcastId;
-  final queued = progress.pending.any((job) => job.podcastId == podcastId);
-  if (stored != null && !running && !queued) return stored.status;
-  if (running || queued) {
-    return analysisStatus(
-      fingerprintStatuses: const [],
-      running: running,
-      queued: queued,
-    );
-  }
-  return AnalysisOverviewStatus.pending;
-}
-
-String _analysisMarkLabel(AnalysisOverviewStatus status) {
-  return switch (status) {
-    AnalysisOverviewStatus.analysed => 'Analysed',
-    AnalysisOverviewStatus.pending => 'Pending',
-    AnalysisOverviewStatus.failed => 'Failed',
-    AnalysisOverviewStatus.inProgress => 'In progress',
-  };
-}
-
-/// Une seule ligne : le détail des étapes, et l’avancement quand il y en a.
-class _AnalysisEntry extends StatefulWidget {
-  const _AnalysisEntry({
-    required this.pending,
-    required this.countLabel,
-    required this.detail,
-    required this.remainingAt,
-    required this.onOpen,
-  });
-
-  final int pending;
-  final String countLabel;
-  final String? detail;
-  final Duration? Function(DateTime now) remainingAt;
-  final VoidCallback onOpen;
+  final Podcast podcast;
 
   @override
-  State<_AnalysisEntry> createState() => _AnalysisEntryState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final choices = ref.watch(passageEpisodeChoicesProvider(podcast.id));
+    final analysis = ref.watch(audioAnalysisProvider);
+    final snapshots = ref
+        .watch(episodeAnalysisSnapshotsProvider(podcast.id))
+        .asData
+        ?.value;
+    return choices.when(
+      skipLoadingOnReload: true,
+      loading: () => const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, _) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(error.toString()),
+      ),
+      data: (rows) {
+        if (rows.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Text(context.tr('No episodes in this podcast.')),
+          );
+        }
+        return Column(
+          children: [
+            for (final choice in rows)
+              _EpisodeChoiceTile(
+                podcast: podcast,
+                choice: choice,
+                analysis: analysis,
+                snapshot: snapshots
+                    ?.where((row) => row.episodeId == choice.episodeId)
+                    .firstOrNull,
+              ),
+          ],
+        );
+      },
+    );
+  }
 }
 
-class _AnalysisEntryState extends State<_AnalysisEntry> {
+class _EpisodeChoiceTile extends ConsumerWidget {
+  const _EpisodeChoiceTile({
+    required this.podcast,
+    required this.choice,
+    required this.analysis,
+    required this.snapshot,
+  });
+
+  final Podcast podcast;
+  final PassageEpisodeChoice choice;
+  final AudioAnalysisProgress analysis;
+  final EpisodeAnalysisSnapshot? snapshot;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final running = analysis.runningEpisodeId == choice.episodeId;
+    final queued = analysis.pending.any(
+      (job) => job.episodeId == choice.episodeId,
+    );
+    final view = describeEpisodeAnalysis(
+      snapshot ??
+          EpisodeAnalysisSnapshot(
+            episodeId: choice.episodeId,
+            title: choice.title,
+          ),
+      running: running,
+      runningPhase: running ? analysis.step?.index : null,
+      queued: queued,
+    );
+    final title = Text(
+      choice.title,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
+    final subtitle = Text(
+      context.tr(
+        choice.analysed
+            ? 'Analysed'
+            : choice.downloaded
+            ? 'Not analysed yet'
+            : 'Not downloaded',
+      ),
+    );
+    final cover = _episodeCover(podcast, choice);
+    final downloadProgress = ref.watch(
+      downloadProgressProvider.select((items) => items[choice.episodeId]),
+    );
+    final downloadWaiting = ref.watch(
+      downloadWaitingIdsProvider.select(
+        (ids) => ids.contains(choice.episodeId),
+      ),
+    );
+    final downloading = downloadProgress != null || downloadWaiting;
+    final mark = downloading
+        ? DownloadProgressRing(
+            progress: downloadProgress ?? 0,
+            showClose: true,
+            size: 24,
+            onCancel: () => ref
+                .read(downloadProgressProvider.notifier)
+                .cancel(choice.episodeId),
+          )
+        : view.status == AnalysisOverviewStatus.inProgress
+        ? AnalysisStatusMark(
+            status: AnalysisOverviewStatus.inProgress,
+            label: context.tr('In progress'),
+            size: 24,
+          )
+        : Icon(
+            choice.analysed
+                ? Icons.graphic_eq
+                : choice.downloaded
+                ? Icons.block_outlined
+                : Icons.cloud_outlined,
+            color: choice.downloaded && !choice.analysed
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : null,
+          );
+    if (view.status != AnalysisOverviewStatus.inProgress) {
+      return ListTile(
+        leading: cover,
+        title: title,
+        subtitle: subtitle,
+        trailing: mark,
+        onTap: downloading
+            ? () {}
+            : () => _openEpisodeChoice(context, ref, choice),
+      );
+    }
+    return ExpansionTile(
+      key: ValueKey('analysis-${choice.episodeId}'),
+      initiallyExpanded: true,
+      leading: cover,
+      title: title,
+      subtitle: subtitle,
+      trailing: IconButton(
+        tooltip: context.tr('Stop the analysis'),
+        onPressed: () => ref
+            .read(audioAnalysisProvider.notifier)
+            .cancelEpisode(choice.episodeId),
+        icon: SvgPicture.string(
+          _stopAnalysisIcon,
+          width: 24,
+          height: 24,
+          colorFilter: ColorFilter.mode(
+            analysisStatusColors(Theme.of(context).brightness).danger,
+            BlendMode.srcIn,
+          ),
+        ),
+      ),
+      children: [
+        for (final step in view.steps)
+          ListTile(
+            contentPadding: const EdgeInsetsDirectional.only(
+              start: 32,
+              end: 16,
+            ),
+            dense: true,
+            leading: AnalysisStatusMark(
+              status: step.status,
+              label: context.tr(_stepMarkLabel(step.status)),
+              size: 20,
+            ),
+            title: Text(context.tr(episodeAnalysisPhaseLabel[step.phase]!)),
+            trailing:
+                step.phase == EpisodeAnalysisPhase.decoding &&
+                    step.status == AnalysisOverviewStatus.inProgress
+                ? _DecodeRemaining(
+                    progress: analysis,
+                    episodeId: choice.episodeId,
+                  )
+                : null,
+          ),
+      ],
+    );
+  }
+}
+
+/// Crée une portion, ou propose le téléchargement si le fichier n’est pas là.
+Future<void> _openEpisodeChoice(
+  BuildContext context,
+  WidgetRef ref,
+  PassageEpisodeChoice choice,
+) async {
+  if (!choice.downloaded) {
+    final download = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.tr('This episode is not downloaded')),
+        content: Text(
+          context.tr('Download the episode to create a passage in it.'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.tr('Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.tr('Download')),
+          ),
+        ],
+      ),
+    );
+    if (download != true || !context.mounted) return;
+    final entry = await ref.read(databaseProvider).getEpisode(choice.episodeId);
+    if (!context.mounted || entry == null) return;
+    await runEpisodeAction(context, ref, entry, EpisodeMenuAction.download);
+    return;
+  }
+  await openPassageCreator(context, ref, choice.episodeId, browse: true);
+}
+
+/// Jaquette de l’épisode, ou celle du podcast s’il n’en a pas.
+Widget _episodeCover(Podcast podcast, PassageEpisodeChoice choice) {
+  final episodeUrl = choice.imageUrl?.trim();
+  final hasEpisode = episodeUrl != null && episodeUrl.isNotEmpty;
+  return PlayingEpisodeCover(
+    episodeId: choice.episodeId,
+    label: choice.title,
+    colorKey: podcast.title,
+    url: hasEpisode ? episodeUrl : podcast.imageUrl,
+    localPath: hasEpisode ? choice.imagePath : podcast.imagePath,
+    httpHeaders: podcastAuthHeaders(
+      username: podcast.authUsername,
+      password: podcast.authPassword,
+    ),
+    size: 48,
+    radius: 4,
+  );
+}
+
+/// Compte à rebours du décodage, en minutes et secondes.
+class _DecodeRemaining extends StatefulWidget {
+  const _DecodeRemaining({required this.progress, required this.episodeId});
+
+  final AudioAnalysisProgress progress;
+  final int episodeId;
+
+  @override
+  State<_DecodeRemaining> createState() => _DecodeRemainingState();
+}
+
+class _DecodeRemainingState extends State<_DecodeRemaining> {
   Timer? _tick;
+  int? _shownSeconds;
+  DateTime? _shownAt;
 
   @override
   void initState() {
     super.initState();
-    _syncTick();
-  }
-
-  @override
-  void didUpdateWidget(covariant _AnalysisEntry oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _syncTick();
-  }
-
-  void _syncTick() {
-    if (widget.pending <= 0) {
-      _tick?.cancel();
-      _tick = null;
-      return;
-    }
-    _tick ??= Timer.periodic(const Duration(seconds: 1), (_) {
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
   }
@@ -789,30 +891,108 @@ class _AnalysisEntryState extends State<_AnalysisEntry> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final busy = widget.pending > 0;
-    final remaining = busy
-        ? _remainingLabel(context, widget.remainingAt(DateTime.now()))
-        : null;
-    final subtle = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
+    final progress = widget.progress;
+    if (progress.runningEpisodeId != widget.episodeId ||
+        progress.step != AnalysisStep.decoding) {
+      return const SizedBox.shrink();
+    }
+    final now = DateTime.now();
+    final estimate = steadyDecodeRemaining(
+      now: now,
+      audioSeconds: progress.runningDurationSeconds,
+      runningSince: progress.runningSince,
+      pace: _decodePace(progress),
     );
-    return ListTile(
-      title: Text(busy ? widget.countLabel : context.tr('Analysis details')),
-      subtitle: busy && widget.detail != null
-          ? Text(widget.detail!, style: subtle)
-          : null,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (remaining != null) ...[
-            Text(remaining, style: subtle),
-            const SizedBox(width: 8),
-          ],
-          const Icon(Icons.chevron_right),
-        ],
+    final seconds = _heldSeconds(estimate.inSeconds, now);
+    if (seconds <= 0) return const SizedBox.shrink();
+    final label = _formatDecodeRemaining(context, Duration(seconds: seconds));
+    if (label == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Text(
+      label,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
       ),
-      onTap: widget.onOpen,
     );
   }
+
+  /// Le chiffre suit le compte à rebours. Une nouvelle mesure peut le
+  /// raccourcir, pas le faire bondir vers le haut ni s’effondrer.
+  int _heldSeconds(int estimate, DateTime now) {
+    final previous = _shownSeconds;
+    final at = _shownAt;
+    _shownAt = now;
+    if (previous == null || at == null) {
+      _shownSeconds = estimate;
+      return estimate;
+    }
+    final counted = previous - now.difference(at).inSeconds;
+    final base = counted < 0 ? 0 : counted;
+    var next = estimate;
+    if (next > base) next = base;
+    if (base > 10 && next * 2 < base) next = base;
+    _shownSeconds = next;
+    return next;
+  }
+}
+
+String? _formatDecodeRemaining(BuildContext context, Duration remaining) {
+  final total = remaining.inSeconds;
+  if (total <= 0) return null;
+  if (total < 60) return context.tr('Less than a minute left');
+  if (total >= 3600) {
+    final hours = total ~/ 3600;
+    final minutes = (total % 3600) ~/ 60;
+    if (minutes == 0) {
+      return context.tr('About {hours} h left', {'hours': '$hours'});
+    }
+    return context.tr('About {hours} h {minutes} min left', {
+      'hours': '$hours',
+      'minutes': '$minutes',
+    });
+  }
+  return context.tr('{minutes} min {seconds} s', {
+    'minutes': '${total ~/ 60}',
+    'seconds': (total % 60).toString().padLeft(2, '0'),
+  });
+}
+
+DecodePace? _decodePace(AudioAnalysisProgress progress) {
+  final samples = progress.decodeSamples;
+  final expected = progress.decodeExpected;
+  final rate = progress.decodeSampleRate;
+  final started = progress.decodeStarted;
+  if (samples == null ||
+      expected == null ||
+      rate == null ||
+      started == null ||
+      samples <= 0) {
+    return null;
+  }
+  return DecodePace(
+    samples: samples,
+    expected: expected,
+    sampleRate: rate,
+    started: started,
+    reportedAt: progress.decodeReportedAt,
+  );
+}
+
+const _stopAnalysisIcon =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+    '<path d="M9,16h6q0.43,0 0.71-0.29T16,15V9q0-0.43-0.29-0.71T15,8H9Q8.58,8 '
+    '8.29,8.29T8,9v6q0,0.42 0.29,0.71Q8.58,16 9,16Zm3,6q-2.07,0-3.9-0.79'
+    'q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1'
+    'Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14'
+    'q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35'
+    '-3.17,2.14T12,22Zm0-2q3.35,0 5.68-2.32T20,12T17.68,6.32T12,4T6.33,6.32'
+    'T4,12t2.33,5.68T12,20Zm0-8Z"/></svg>';
+
+String _stepMarkLabel(AnalysisOverviewStatus status) {
+  return switch (status) {
+    AnalysisOverviewStatus.analysed => 'Analysed',
+    AnalysisOverviewStatus.pending => 'Pending',
+    AnalysisOverviewStatus.failed => 'Failed',
+    AnalysisOverviewStatus.inProgress => 'In progress',
+  };
 }

@@ -109,6 +109,32 @@ void main() {
     await analyzer.findSegments(1);
   });
 
+  test('a status change reaches the screens that watch it', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(_draft())).podcastId;
+    final episodeId = (await database.watchEpisodes(podcastId: podcastId).first)
+        .single
+        .episode
+        .id;
+    final seen = <String?>[];
+    final subscription = database
+        .watchFingerprintStatus(episodeId)
+        .listen(seen.add);
+    addTearDown(subscription.cancel);
+
+    await Future<void>.delayed(Duration.zero);
+    expect(seen, [null]);
+
+    await database.markFingerprintRunning(episodeId);
+    await Future<void>.delayed(Duration.zero);
+    expect(seen.last, 'running');
+
+    await database.markFingerprintDone(episodeId);
+    await Future<void>.delayed(Duration.zero);
+    expect(seen.last, 'done');
+  });
+
   test('queries store fingerprints, templates and reviews', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);

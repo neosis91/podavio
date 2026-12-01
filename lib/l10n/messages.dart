@@ -87,7 +87,8 @@ const _fr = <String, String>{
   'Always shown': 'Toujours affiché',
   'Amber': 'Ambre',
   'Analyse': 'Analyser',
-  'Analyse it first to see its waveform. A passage created now gets its fingerprint once the episode is analysed.': 'Analysez-le d’abord pour voir sa forme d’onde. Une portion créée maintenant recevra son empreinte une fois l’épisode analysé.',
+  'Analyse it first to see its waveform.':
+      'Analysez-le d’abord pour voir sa forme d’onde.',
   'Analyse the episode to see its waveform.':
       'Analysez l’épisode pour voir sa forme d’onde.',
   'Analysed': 'Analysé',
@@ -625,6 +626,7 @@ const _fr = <String, String>{
   'Statistics': 'Statistiques',
   'Sting': 'Virgule',
   'Stop sharing': 'Arrêter le partage',
+  'Stop the analysis': 'Arrêter l’analyse',
   'Stories for Kids': 'Histoires pour enfants',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -673,6 +675,7 @@ const _fr = <String, String>{
   'This download will use mobile data.':
       'Ce téléchargement utilisera les données mobiles.',
   'This episode is not analysed yet': 'Cet épisode n’est pas encore analysé',
+  'This episode is not downloaded': 'Cet épisode n’est pas téléchargé',
   'This episode is not in your library.':
       'Cet épisode n’est pas dans votre bibliothèque.',
   'This install cannot be shared offline. Download Podavio once from podavio.com while online, then try again.': 'Cette installation ne peut pas être partagée hors ligne. Téléchargez Podavio une fois depuis podavio.com en étant en ligne, puis réessayez.',

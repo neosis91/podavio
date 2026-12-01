@@ -153,7 +153,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                                 state.pathParameters['id'] ?? '',
                               );
                               if (id == null) return const PodcastsPage();
-                              return EpisodeAnalysisPage(podcastId: id);
+                              final episodeId = int.tryParse(
+                                state.uri.queryParameters['episode'] ?? '',
+                              );
+                              return EpisodeAnalysisPage(
+                                podcastId: id,
+                                focusEpisodeId: episodeId,
+                              );
                             },
                           ),
                         ],

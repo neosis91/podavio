@@ -90,6 +90,53 @@ void main() {
       started.add(const Duration(seconds: 10)),
     );
     expect(left, const Duration(seconds: 30));
+    final later = remainingFromDecode(
+      DecodePace(
+        samples: 1000,
+        expected: 4000,
+        sampleRate: 11025,
+        started: started,
+        reportedAt: started.add(const Duration(seconds: 10)),
+      ),
+      started.add(const Duration(seconds: 12)),
+    );
+    expect(later, const Duration(seconds: 28));
+  });
+
+  test('a decode burst does not collapse the remaining time', () {
+    final started = DateTime.utc(2026, 1, 1, 0, 0, 0);
+    final now = started.add(const Duration(seconds: 4));
+    final left = steadyDecodeRemaining(
+      now: now,
+      audioSeconds: 8910,
+      runningSince: started,
+      pace: DecodePace(
+        samples: 11025 * 80,
+        expected: 11025 * 8910,
+        sampleRate: 11025,
+        started: started,
+        reportedAt: now,
+      ),
+    );
+    expect(left, const Duration(milliseconds: 8910 * 150 - 4000));
+  });
+
+  test('a steady decode uses the measured pace', () {
+    final started = DateTime.utc(2026, 1, 1, 0, 0, 0);
+    final now = started.add(const Duration(seconds: 10));
+    final left = steadyDecodeRemaining(
+      now: now,
+      audioSeconds: 600,
+      runningSince: started,
+      pace: DecodePace(
+        samples: 11025 * 70,
+        expected: 11025 * 600,
+        sampleRate: 11025,
+        started: started,
+        reportedAt: now,
+      ),
+    );
+    expect(left, const Duration(milliseconds: 530 * 10000 ~/ 70));
   });
 
   test('a queued episode waits for the one being decoded', () {

@@ -22,13 +22,21 @@ import 'segment_waveform_page.dart';
 class SegmentEditorPage extends ConsumerStatefulWidget {
   const SegmentEditorPage({super.key, required int this.segmentId})
     : episodeId = null,
-      positionMs = 0;
+      positionMs = 0,
+      browsing = false;
 
   const SegmentEditorPage.create({
     super.key,
     required int this.episodeId,
     required this.positionMs,
-  }) : segmentId = null;
+  }) : segmentId = null,
+       browsing = false;
+
+  /// Forme d’onde de [episodeId], sans poser de passage tant qu’on ne le demande pas.
+  const SegmentEditorPage.browse({super.key, required int this.episodeId})
+    : segmentId = null,
+      positionMs = 0,
+      browsing = true;
 
   final int? segmentId;
   final int? episodeId;
@@ -36,7 +44,10 @@ class SegmentEditorPage extends ConsumerStatefulWidget {
   /// Début proposé pour un nouveau passage.
   final int positionMs;
 
-  bool get creating => segmentId == null;
+  /// Vrai : l’onde s’affiche sans nouveau passage.
+  final bool browsing;
+
+  bool get creating => segmentId == null && !browsing;
 
   @override
   ConsumerState<SegmentEditorPage> createState() => _SegmentEditorPageState();
@@ -45,6 +56,9 @@ class SegmentEditorPage extends ConsumerStatefulWidget {
 class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
   SegmentEditTarget? _target;
   var _loaded = false;
+  var _placing = false;
+
+  bool get _creating => widget.creating || _placing;
   var _start = 0;
   var _end = 0;
   var _kind = SkipSegmentKind.ad;
@@ -66,7 +80,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
 
   Future<void> _load() async {
     final database = ref.read(databaseProvider);
-    final target = widget.creating
+    final target = widget.segmentId == null
         ? await loadSegmentCreate(database, widget.episodeId!)
         : await loadSegmentEdit(database, widget.segmentId!);
     if (!mounted) return;
@@ -83,7 +97,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
         _start = segment.startMs;
         _end = segment.endMs;
         _kind = segment.kind;
-      } else {
+      } else if (widget.creating) {
         final bounds = initialCreatedBounds(
           widget.positionMs,
           durationMs: target.durationMs,
@@ -129,6 +143,20 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
         );
   }
 
+  void _beginPlacement() {
+    final target = _target;
+    if (target == null) return;
+    final bounds = initialCreatedBounds(
+      _playhead.value ?? 0,
+      durationMs: target.durationMs,
+    );
+    setState(() {
+      _placing = true;
+      _start = bounds.startMs;
+      _end = bounds.endMs;
+    });
+  }
+
   Future<void> _listenAround(int cutMs) {
     final target = _target!;
     return _listen(
@@ -154,7 +182,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
   Future<bool> _save(int startMs, int endMs) async {
     final database = ref.read(databaseProvider);
     final target = _target!;
-    if (widget.creating) {
+    if (_creating) {
       final created = await createManualSegment(
         database,
         episodeId: target.entry.episode.id,
@@ -253,10 +281,15 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     }
     final segment = target?.segment;
     final manual = segment != null && sourceIsProtected(segment.source);
+    final editing = !widget.browsing || _placing;
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          context.tr(widget.creating ? 'New passage' : 'Adjust bounds'),
+          _creating
+              ? context.tr('New passage')
+              : widget.browsing
+              ? (target?.entry.episode.title ?? '')
+              : context.tr('Adjust bounds'),
         ),
         actions: [
           if (target != null && manual)
@@ -265,7 +298,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
               icon: const Icon(Icons.delete_outline),
               onPressed: _delete,
             ),
-          if (target != null)
+          if (target != null && editing)
             TextButton(
               onPressed: () async {
                 final saved = await _save(_start, _end);
@@ -308,6 +341,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                           ),
                     ],
                     playhead: _playhead,
+                    selecting: editing,
                     onBounds: (start, end) => setState(() {
                       _start = start;
                       _end = end;
@@ -319,97 +353,109 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      DropdownButtonFormField<SkipSegmentKind>(
-                        key: const Key('segment-kind'),
-                        initialValue: shownSkipKind(_kind),
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          labelText: context.tr('Kind'),
+                      if (!editing)
+                        FilledButton.icon(
+                          onPressed: _beginPlacement,
+                          icon: const Icon(Icons.content_cut),
+                          label: Text(context.tr('Create a passage')),
                         ),
-                        items: [
-                          for (final kind in SkipSegmentKind.values)
-                            if (kind != SkipSegmentKind.sponsor)
-                              DropdownMenuItem(
-                                value: kind,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    SkipKindMark(kind, size: 12),
-                                    const SizedBox(width: 8),
-                                    Text(context.tr(skipKindLabel(kind))),
-                                  ],
-                                ),
-                              ),
-                        ],
-                        onChanged: (kind) {
-                          if (kind == null || shownSkipKind(_kind) == kind) {
-                            return;
-                          }
-                          setState(() => _kind = kind);
-                        },
-                      ),
-                      if (widget.creating) ...[
-                        const SizedBox(height: 12),
-                        TextField(
-                          key: const Key('segment-name'),
-                          controller: _name,
-                          textCapitalization: TextCapitalization.sentences,
+                      if (editing)
+                        DropdownButtonFormField<SkipSegmentKind>(
+                          key: const Key('segment-kind'),
+                          initialValue: shownSkipKind(_kind),
+                          isExpanded: true,
                           decoration: InputDecoration(
-                            labelText: context.tr('Name (optional)'),
+                            labelText: context.tr('Kind'),
+                          ),
+                          items: [
+                            for (final kind in SkipSegmentKind.values)
+                              if (kind != SkipSegmentKind.sponsor)
+                                DropdownMenuItem(
+                                  value: kind,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SkipKindMark(kind, size: 12),
+                                      const SizedBox(width: 8),
+                                      Text(context.tr(skipKindLabel(kind))),
+                                    ],
+                                  ),
+                                ),
+                          ],
+                          onChanged: (kind) {
+                            if (kind == null || shownSkipKind(_kind) == kind) {
+                              return;
+                            }
+                            setState(() => _kind = kind);
+                          },
+                        ),
+                      if (editing) ...[
+                        if (_creating) ...[
+                          const SizedBox(height: 12),
+                          TextField(
+                            key: const Key('segment-name'),
+                            controller: _name,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(
+                              labelText: context.tr('Name (optional)'),
+                            ),
+                          ),
+                        ],
+                        ValueListenableBuilder<int?>(
+                          valueListenable: _playhead,
+                          builder: (context, playhead, _) => Column(
+                            children: [
+                              BoundControls(
+                                id: 'start',
+                                label: context.tr('Start'),
+                                valueMs: _start,
+                                onStep: (delta) =>
+                                    _step(start: true, delta: delta),
+                                onListen: () => _listenAround(_start),
+                                onHere: playhead == null
+                                    ? null
+                                    : () =>
+                                          _setBounds(start: true, ms: playhead),
+                              ),
+                              BoundControls(
+                                id: 'end',
+                                label: context.tr('End'),
+                                valueMs: _end,
+                                onStep: (delta) =>
+                                    _step(start: false, delta: delta),
+                                onListen: () => _listenAround(_end),
+                                onHere: playhead == null
+                                    ? null
+                                    : () => _setBounds(
+                                        start: false,
+                                        ms: playhead,
+                                      ),
+                              ),
+                            ],
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.play_arrow),
+                            label: Text(context.tr('Preview')),
+                            onPressed: () => _listen(_start, _end),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          context.tr(
+                            _creating
+                                ? 'A passage placed by hand is kept by later '
+                                      'analyses and searched for in the other '
+                                      'episodes.'
+                                : 'Saved bounds are kept by later analyses and '
+                                      'become the reference for this passage.',
+                          ),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       ],
-                      ValueListenableBuilder<int?>(
-                        valueListenable: _playhead,
-                        builder: (context, playhead, _) => Column(
-                          children: [
-                            BoundControls(
-                              id: 'start',
-                              label: context.tr('Start'),
-                              valueMs: _start,
-                              onStep: (delta) =>
-                                  _step(start: true, delta: delta),
-                              onListen: () => _listenAround(_start),
-                              onHere: playhead == null
-                                  ? null
-                                  : () => _setBounds(start: true, ms: playhead),
-                            ),
-                            BoundControls(
-                              id: 'end',
-                              label: context.tr('End'),
-                              valueMs: _end,
-                              onStep: (delta) =>
-                                  _step(start: false, delta: delta),
-                              onListen: () => _listenAround(_end),
-                              onHere: playhead == null
-                                  ? null
-                                  : () =>
-                                        _setBounds(start: false, ms: playhead),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.play_arrow),
-                          label: Text(context.tr('Preview')),
-                          onPressed: () => _listen(_start, _end),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        context.tr(
-                          widget.creating
-                              ? 'A passage placed by hand is kept by later '
-                                    'analyses and searched for in the other '
-                                    'episodes.'
-                              : 'Saved bounds are kept by later analyses and '
-                                    'become the reference for this passage.',
-                        ),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
                     ],
                   ),
                 ),

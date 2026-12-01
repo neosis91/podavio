@@ -40,9 +40,16 @@ final episodeAnalysisSnapshotsProvider =
     });
 
 class EpisodeAnalysisPage extends ConsumerWidget {
-  const EpisodeAnalysisPage({super.key, required this.podcastId});
+  const EpisodeAnalysisPage({
+    super.key,
+    required this.podcastId,
+    this.focusEpisodeId,
+  });
 
   final int podcastId;
+
+  /// Épisode à ouvrir dans la liste, celui de l’analyse en cours.
+  final int? focusEpisodeId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -63,7 +70,11 @@ class EpisodeAnalysisPage extends ConsumerWidget {
               message: context.tr('No downloaded episodes to analyse.'),
             );
           }
-          return _AnalysisList(rows: rows, progress: progress);
+          return _AnalysisList(
+            rows: rows,
+            progress: progress,
+            focusEpisodeId: focusEpisodeId,
+          );
         },
       ),
     );
@@ -71,10 +82,15 @@ class EpisodeAnalysisPage extends ConsumerWidget {
 }
 
 class _AnalysisList extends StatefulWidget {
-  const _AnalysisList({required this.rows, required this.progress});
+  const _AnalysisList({
+    required this.rows,
+    required this.progress,
+    required this.focusEpisodeId,
+  });
 
   final List<EpisodeAnalysisSnapshot> rows;
   final AudioAnalysisProgress progress;
+  final int? focusEpisodeId;
 
   @override
   State<_AnalysisList> createState() => _AnalysisListState();
@@ -118,38 +134,44 @@ class _AnalysisListState extends State<_AnalysisList> {
       padding: underChrome(context, const EdgeInsets.only(bottom: 32)),
       children: [
         for (final view in views)
-          _EpisodeAnalysisTile(
-            view: view,
-            percent: _percentLabel(
-              context,
-              view,
-              decodeFraction:
-                  progress.runningEpisodeId == view.episodeId &&
-                      progress.step == AnalysisStep.decoding &&
-                      pace != null &&
-                      pace.expected > 0
-                  ? pace.samples / pace.expected
-                  : null,
-            ),
-            remaining: _label(
-              context,
-              episodeRemaining(
-                episodeId: view.episodeId,
-                runningEpisodeId: progress.runningEpisodeId,
-                runningDurationSeconds: progress.runningDurationSeconds,
-                runningSince: progress.runningSince,
-                decoding: progress.step == AnalysisStep.decoding,
-                pending: [
-                  for (final job in progress.pending)
-                    (
-                      episodeId: job.episodeId,
-                      durationSeconds: job.durationSeconds,
-                    ),
-                ],
-                now: now,
-                pace: pace,
-                measuredMs: progress.measuredMs,
-                measuredAudioSeconds: progress.measuredAudioSeconds,
+          _FocusedAnalysisTile(
+            focus: widget.focusEpisodeId == view.episodeId,
+            child: _EpisodeAnalysisTile(
+              view: view,
+              open:
+                  widget.focusEpisodeId == view.episodeId ||
+                  view.status == AnalysisOverviewStatus.inProgress,
+              percent: _percentLabel(
+                context,
+                view,
+                decodeFraction:
+                    progress.runningEpisodeId == view.episodeId &&
+                        progress.step == AnalysisStep.decoding &&
+                        pace != null &&
+                        pace.expected > 0
+                    ? pace.samples / pace.expected
+                    : null,
+              ),
+              remaining: _label(
+                context,
+                episodeRemaining(
+                  episodeId: view.episodeId,
+                  runningEpisodeId: progress.runningEpisodeId,
+                  runningDurationSeconds: progress.runningDurationSeconds,
+                  runningSince: progress.runningSince,
+                  decoding: progress.step == AnalysisStep.decoding,
+                  pending: [
+                    for (final job in progress.pending)
+                      (
+                        episodeId: job.episodeId,
+                        durationSeconds: job.durationSeconds,
+                      ),
+                  ],
+                  now: now,
+                  pace: pace,
+                  measuredMs: progress.measuredMs,
+                  measuredAudioSeconds: progress.measuredAudioSeconds,
+                ),
               ),
             ),
           ),
@@ -175,6 +197,7 @@ DecodePace? _pace(AudioAnalysisProgress progress) {
     expected: expected,
     sampleRate: rate,
     started: started,
+    reportedAt: progress.decodeReportedAt,
   );
 }
 
@@ -209,14 +232,55 @@ int _phase(AnalysisStep? step) {
   };
 }
 
+class _FocusedAnalysisTile extends StatefulWidget {
+  const _FocusedAnalysisTile({required this.focus, required this.child});
+
+  final bool focus;
+  final Widget child;
+
+  @override
+  State<_FocusedAnalysisTile> createState() => _FocusedAnalysisTileState();
+}
+
+class _FocusedAnalysisTileState extends State<_FocusedAnalysisTile> {
+  @override
+  void initState() {
+    super.initState();
+    _reveal();
+  }
+
+  @override
+  void didUpdateWidget(_FocusedAnalysisTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.focus && !oldWidget.focus) _reveal();
+  }
+
+  void _reveal() {
+    if (!widget.focus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignment: 0.05,
+        duration: const Duration(milliseconds: 250),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class _EpisodeAnalysisTile extends StatelessWidget {
   const _EpisodeAnalysisTile({
     required this.view,
+    required this.open,
     required this.percent,
     required this.remaining,
   });
 
   final EpisodeAnalysisView view;
+  final bool open;
   final String? percent;
   final String? remaining;
 
@@ -224,8 +288,10 @@ class _EpisodeAnalysisTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = context.tr(_statusLabel(view.status));
     return ExpansionTile(
-      key: PageStorageKey<int>(view.episodeId),
-      initiallyExpanded: view.status == AnalysisOverviewStatus.inProgress,
+      key: open
+          ? ValueKey('open-${view.episodeId}')
+          : PageStorageKey<int>(view.episodeId),
+      initiallyExpanded: open,
       leading: AnalysisStatusMark(status: view.status, label: label),
       title: Row(
         children: [

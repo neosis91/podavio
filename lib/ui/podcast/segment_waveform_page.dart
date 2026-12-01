@@ -50,6 +50,7 @@ class SegmentWaveform extends StatefulWidget {
     this.playhead,
     this.accent,
     this.others = const [],
+    this.selecting = true,
   });
 
   final Uint8List? envelope;
@@ -67,6 +68,9 @@ class SegmentWaveform extends StatefulWidget {
 
   /// Autres passages du même épisode. Un épisode peut en porter plusieurs.
   final List<WaveformSpan> others;
+
+  /// Faux : l’onde se regarde, sans bornes ni poignées d’un nouveau passage.
+  final bool selecting;
 
   @override
   State<SegmentWaveform> createState() => _SegmentWaveformState();
@@ -134,11 +138,19 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     if (!_settled && !_sameWaveSpans(widget.others, oldWidget.others)) {
       _frame();
     }
+    if (!oldWidget.selecting && widget.selecting) {
+      _frame();
+      return;
+    }
     if (oldWidget.startMs != widget.startMs) _reveal(widget.startMs);
     if (oldWidget.endMs != widget.endMs) _reveal(widget.endMs);
   }
 
   void _frame() {
+    if (!widget.selecting) {
+      _setView(0, widget.durationMs);
+      return;
+    }
     var from = widget.startMs;
     var to = widget.endMs;
     for (final span in widget.others) {
@@ -230,7 +242,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
       _gestureX = event.localPosition.dx;
       _gestureView = _viewStart;
       _gestureSpan = math.max(1, _viewEnd - _viewStart);
-      _dragging = _handleAt(_gestureX, width);
+      _dragging = widget.selecting ? _handleAt(_gestureX, width) : null;
       _dragMs = _dragging == null ? null : _boundOf(_dragging!);
       return;
     }
@@ -329,24 +341,25 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            Text(
-              '${context.tr('Start')} ${_clock(widget.startMs)}',
-              style: timeStyle,
-            ),
-            const Spacer(),
-            Text(
-              _clock(widget.endMs - widget.startMs),
-              style: timeStyle?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const Spacer(),
-            Text(
-              '${context.tr('End')} ${_clock(widget.endMs)}',
-              style: timeStyle,
-            ),
-          ],
-        ),
+        if (widget.selecting)
+          Row(
+            children: [
+              Text(
+                '${context.tr('Start')} ${_clock(widget.startMs)}',
+                style: timeStyle,
+              ),
+              const Spacer(),
+              Text(
+                _clock(widget.endMs - widget.startMs),
+                style: timeStyle?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const Spacer(),
+              Text(
+                '${context.tr('End')} ${_clock(widget.endMs)}',
+                style: timeStyle,
+              ),
+            ],
+          ),
         const SizedBox(height: 6),
         DecoratedBox(
           decoration: BoxDecoration(
@@ -389,6 +402,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                               accent: accent,
                               ink: scheme.onSurface,
                               others: widget.others,
+                              selection: widget.selecting,
                             ),
                             child: const SizedBox.expand(),
                           ),
@@ -409,20 +423,21 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                             ),
                           ),
                         ),
-                        RepaintBoundary(
-                          child: CustomPaint(
-                            painter: _HandlePainter(
-                              viewStartMs: _viewStart,
-                              viewEndMs: _viewEnd,
-                              startMs: widget.startMs,
-                              endMs: widget.endMs,
-                              accent: accent,
-                              ink: scheme.onSurface,
-                              active: _dragging,
+                        if (widget.selecting)
+                          RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _HandlePainter(
+                                viewStartMs: _viewStart,
+                                viewEndMs: _viewEnd,
+                                startMs: widget.startMs,
+                                endMs: widget.endMs,
+                                accent: accent,
+                                ink: scheme.onSurface,
+                                active: _dragging,
+                              ),
+                              child: const SizedBox.expand(),
                             ),
-                            child: const SizedBox.expand(),
                           ),
-                        ),
                       ],
                     ),
                   );
@@ -565,6 +580,7 @@ class _WaveformPainter extends CustomPainter {
     required this.accent,
     required this.ink,
     required this.others,
+    required this.selection,
   });
 
   final List<WaveColumn> columns;
@@ -576,6 +592,7 @@ class _WaveformPainter extends CustomPainter {
   final Color accent;
   final Color ink;
   final List<WaveformSpan> others;
+  final bool selection;
 
   double _x(int ms, Size size) {
     return _xInView(ms, viewStartMs, viewEndMs, size.width);
@@ -602,12 +619,16 @@ class _WaveformPainter extends CustomPainter {
         Paint()..color = span.color,
       );
     }
-    final left = _x(startMs, size).clamp(0.0, size.width);
-    final right = _x(endMs, size).clamp(0.0, size.width);
-    canvas.drawRect(
-      Rect.fromLTRB(left, 0, math.max(left, right), size.height),
-      Paint()..color = accent.withValues(alpha: 0.16),
-    );
+    final left = selection
+        ? _x(startMs, size).clamp(0.0, size.width)
+        : 1.0;
+    final right = selection ? _x(endMs, size).clamp(0.0, size.width) : 0.0;
+    if (selection) {
+      canvas.drawRect(
+        Rect.fromLTRB(left, 0, math.max(left, right), size.height),
+        Paint()..color = accent.withValues(alpha: 0.16),
+      );
+    }
     final mid = size.height / 2;
     canvas.drawLine(
       Offset(0, mid),
@@ -650,6 +671,7 @@ class _WaveformPainter extends CustomPainter {
         old.endMs != endMs ||
         old.accent != accent ||
         old.wave != wave ||
+        old.selection != selection ||
         !_sameWaveSpans(old.others, others);
   }
 }

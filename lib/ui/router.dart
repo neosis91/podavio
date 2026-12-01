@@ -46,8 +46,11 @@ class AppRoutes {
   static String podcastSkipSegments(int id) =>
       '/podcasts/$id/settings/segments';
 
-  static String podcastEpisodeAnalyses(int id) =>
-      '/podcasts/$id/settings/segments/analyses';
+  static String podcastEpisodeAnalyses(int id, {int? episodeId}) {
+    final path = '/podcasts/$id/settings/segments/analyses';
+    if (episodeId == null) return path;
+    return '$path?episode=$episodeId';
+  }
 
   static String episode(int id) => '/episode/$id';
 

@@ -599,6 +599,18 @@ mixin _SkipSegmentQueries on _$AppDatabase {
     return rows.single.read<String>('status');
   }
 
+  /// `null` tant qu’aucune empreinte n’est écrite pour l’épisode.
+  Stream<String?> watchFingerprintStatus(int episodeId) {
+    return customSelect(
+      'SELECT status FROM episode_fingerprints WHERE episode_id = ?',
+      variables: [Variable.withInt(episodeId)],
+      readsFrom: {episodeFingerprints},
+    ).watch().map((rows) {
+      if (rows.isEmpty) return null;
+      return rows.single.read<String>('status');
+    });
+  }
+
   /// Pose `running` sans effacer une empreinte déjà bonne.
   Future<void> markFingerprintRunning(int episodeId) async {
     final existing = await fingerprintForEpisode(episodeId);
@@ -610,17 +622,11 @@ mixin _SkipSegmentQueries on _$AppDatabase {
         speech: Uint8List(0),
       );
     }
-    await customStatement(
-      "UPDATE episode_fingerprints SET status = 'running' WHERE episode_id = ?",
-      [episodeId],
-    );
+    await _setFingerprintStatus(episodeId, 'running');
   }
 
   Future<void> markFingerprintDone(int episodeId) {
-    return customStatement(
-      "UPDATE episode_fingerprints SET status = 'done' WHERE episode_id = ?",
-      [episodeId],
-    );
+    return _setFingerprintStatus(episodeId, 'done');
   }
 
   /// Échec ou analyse interrompue. Une empreinte déjà `done` est gardée.
@@ -635,16 +641,24 @@ mixin _SkipSegmentQueries on _$AppDatabase {
         speech: Uint8List(0),
       );
     }
-    await customStatement(
-      "UPDATE episode_fingerprints SET status = 'failed' WHERE episode_id = ?",
-      [episodeId],
+    await _setFingerprintStatus(episodeId, 'failed');
+  }
+
+  /// Le `status` est hors schéma : un `customStatement` ne réveille pas les
+  /// écrans qui le suivent. `customUpdate` le fait.
+  Future<void> _setFingerprintStatus(int episodeId, String status) async {
+    await customUpdate(
+      'UPDATE episode_fingerprints SET status = ? WHERE episode_id = ?',
+      variables: [Variable.withString(status), Variable.withInt(episodeId)],
+      updates: {episodeFingerprints},
     );
   }
 
   /// Au démarrage : une analyse tuée en cours ne repart pas toute seule.
-  Future<void> failInterruptedFingerprints() {
-    return customStatement(
+  Future<void> failInterruptedFingerprints() async {
+    await customUpdate(
       "UPDATE episode_fingerprints SET status = 'failed' WHERE status = 'running'",
+      updates: {episodeFingerprints},
     );
   }
 
@@ -826,6 +840,7 @@ mixin _SkipSegmentQueries on _$AppDatabase {
   }) async {
     final rows = await customSelect(
       'SELECT e.id AS id, e.title AS title, '
+      'e.image_url AS image_url, e.image_path AS image_path, '
       'CASE WHEN e.download_path IS NOT NULL AND length(e.download_path) > 0 '
       'THEN 1 ELSE 0 END AS downloaded, '
       'CASE WHEN f.envelope IS NOT NULL AND length(f.envelope) > 0 '
@@ -843,6 +858,8 @@ mixin _SkipSegmentQueries on _$AppDatabase {
         PassageEpisodeChoice(
           episodeId: row.read<int>('id'),
           title: row.read<String>('title'),
+          imageUrl: row.read<String?>('image_url'),
+          imagePath: row.read<String?>('image_path'),
           downloaded: row.read<int>('downloaded') == 1,
           analysed: row.read<int>('analysed') == 1,
         ),
@@ -1181,10 +1198,14 @@ class PassageEpisodeChoice {
     required this.title,
     required this.downloaded,
     required this.analysed,
+    this.imageUrl,
+    this.imagePath,
   });
 
   final int episodeId;
   final String title;
+  final String? imageUrl;
+  final String? imagePath;
   final bool downloaded;
 
   /// L’enveloppe est stockée : forme d’onde et empreinte disponibles.

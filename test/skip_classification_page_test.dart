@@ -150,7 +150,8 @@ void main() {
 
     expect(find.text('Générique'), findsOneWidget);
     expect(find.text('Refrain'), findsNothing);
-    expect(find.text('Episode pub'), findsNothing);
+    expect(find.text('Episode pub'), findsOneWidget);
+    expect(find.byType(ExpansionTile), findsNothing);
     expect(await database.listSkipSegments(episodeId), hasLength(3));
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -213,13 +214,33 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('Analyse en cours (2 restants)'), findsOneWidget);
-    expect(find.text('Décodage de l’audio de Un'), findsOneWidget);
-    expect(find.text('Environ 3 min'), findsOneWidget);
+    expect(find.text('Un'), findsOneWidget);
+    expect(find.text('Décodage de l’audio'), findsOneWidget);
     expect(find.text('Détail des analyses'), findsNothing);
+    expect(find.text('Analyse en cours (2 restants)'), findsNothing);
+    expect(find.text('Analyser automatiquement les téléchargements'), findsOneWidget);
+    final button = find.widgetWithText(
+      FilledButton,
+      'Analyser les épisodes téléchargés',
+    );
+    expect(button, findsOneWidget);
     expect(
-      tester.widget<AnalysisStatusMark>(find.byType(AnalysisStatusMark)).status,
-      AnalysisOverviewStatus.inProgress,
+      tester
+          .widget<Padding>(
+            find.ancestor(of: button, matching: find.byType(Padding)).first,
+          )
+          .child,
+      isA<FilledButton>(),
+    );
+    expect(
+      tester
+          .widgetList<AnalysisStatusMark>(find.byType(AnalysisStatusMark))
+          .any((mark) => mark.status == AnalysisOverviewStatus.inProgress),
+      isTrue,
+    );
+    expect(
+      tester.widget<ExpansionTile>(find.byType(ExpansionTile)).enabled,
+      isTrue,
     );
 
     await tester.pumpWidget(const SizedBox.shrink());
