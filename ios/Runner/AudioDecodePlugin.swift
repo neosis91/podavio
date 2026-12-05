@@ -9,6 +9,10 @@ enum AudioDecodePlugin {
   static func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: channelName, binaryMessenger: messenger)
     channel.setMethodCallHandler { call, result in
+      if call.method == "cancelDecode" {
+        result(nil)
+        return
+      }
       guard call.method == "decodeToPcm" else {
         result(FlutterMethodNotImplemented)
         return

@@ -26,6 +26,14 @@ object AudioDecodePlugin {
 
     @Volatile
     private var progressSink: EventChannel.EventSink? = null
+
+    /** Incrémenté à chaque décodage. L’arrêt ne vise que cette valeur. */
+    @Volatile
+    private var decodeGeneration = 0
+
+    /** Les fils dont le numéro est inférieur ou égal s’arrêtent. */
+    @Volatile
+    private var cancelledThrough = 0
     private var lastProgressAt = 0L
 
     /** La lecture en cours : le décodage qui suit un téléchargement reste discret. */
@@ -58,6 +66,11 @@ object AudioDecodePlugin {
                 result.success(null)
                 return@setMethodCallHandler
             }
+            if (call.method == "cancelDecode") {
+                cancelledThrough = decodeGeneration
+                result.success(null)
+                return@setMethodCallHandler
+            }
             if (call.method != "decodeToPcm") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -76,6 +89,8 @@ object AudioDecodePlugin {
             }
             val follow = untilBytes > 0L &&
                 File(path).let { it.exists() && it.length() < untilBytes }
+            val generation = ++decodeGeneration
+            if (cancelledThrough < generation - 1) cancelledThrough = generation - 1
             // Jamais le thread principal : MediaCodec synchrone y provoque un ANR.
             Thread {
                 // Un téléchargement en cours garde la priorité normale, sans
@@ -98,6 +113,7 @@ object AudioDecodePlugin {
                         sampleRate,
                         deadlineMs.toLong(),
                         untilBytes,
+                        generation,
                     )
                     main.post { result.success(decoded) }
                 } catch (error: Exception) {
@@ -113,11 +129,19 @@ object AudioDecodePlugin {
         targetRate: Int,
         deadlineMs: Long,
         untilBytes: Long,
+        generation: Int,
     ): Map<String, Any?>? {
+        if (abandoned(generation)) return null
         if (untilBytes > 0L) {
             val growing = File(path)
             if (growing.exists() && growing.length() < untilBytes) {
-                return decodeGrowingMp3(growing, targetRate, deadlineMs, untilBytes)
+                return decodeGrowingMp3(
+                    growing,
+                    targetRate,
+                    deadlineMs,
+                    untilBytes,
+                    generation,
+                )
             }
         }
         val extractor = MediaExtractor()
@@ -174,7 +198,9 @@ object AudioDecodePlugin {
                     0L
                 }
                 while (!outputDone) {
-                    if (SystemClock.elapsedRealtime() >= deadline) {
+                    if (abandoned(generation) ||
+                        SystemClock.elapsedRealtime() >= deadline
+                    ) {
                         failed = true
                         break
                     }
@@ -283,6 +309,7 @@ object AudioDecodePlugin {
         targetRate: Int,
         deadlineMs: Long,
         untilBytes: Long,
+        generation: Int,
     ): Map<String, Any?>? {
         val deadline = SystemClock.elapsedRealtime() + deadlineMs.coerceAtLeast(1_000)
         val input = RandomAccessFile(file, "r")
@@ -290,7 +317,8 @@ object AudioDecodePlugin {
         var outFile: File? = null
         var codec: MediaCodec? = null
         try {
-            val first = waitFrame(reader, file, untilBytes, deadline) ?: return postponedOrNull(
+            val first = waitFrame(reader, file, untilBytes, deadline, generation)
+                ?: return postponedOrNull(
                 file,
                 untilBytes,
             )
@@ -323,7 +351,9 @@ object AudioDecodePlugin {
                 var lastLength = file.length()
                 var lastGrowth = SystemClock.elapsedRealtime()
                 while (!outputDone) {
-                    if (SystemClock.elapsedRealtime() >= deadline) {
+                    if (abandoned(generation) ||
+                        SystemClock.elapsedRealtime() >= deadline
+                    ) {
                         failed = true
                         break
                     }
@@ -447,15 +477,20 @@ object AudioDecodePlugin {
         }
     }
 
+    private fun abandoned(generation: Int) = generation <= cancelledThrough
+
     private fun waitFrame(
         reader: Mp3Reader,
         file: File,
         untilBytes: Long,
         deadline: Long,
+        generation: Int,
     ): ByteArray? {
         var lastLength = -1L
         var lastGrowth = SystemClock.elapsedRealtime()
-        while (SystemClock.elapsedRealtime() < deadline) {
+        while (!abandoned(generation) &&
+            SystemClock.elapsedRealtime() < deadline
+        ) {
             val length = file.length()
             if (length != lastLength) {
                 lastLength = length

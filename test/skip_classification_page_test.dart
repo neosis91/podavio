@@ -76,9 +76,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('the episode stays listed without its passages', (
-    tester,
-  ) async {
+  testWidgets('the episode stays listed without its passages', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
     final database = AppDatabase(NativeDatabase.memory());
@@ -224,10 +222,7 @@ void main() {
       find.text('Analyser automatiquement les téléchargements'),
       findsOneWidget,
     );
-    final button = find.widgetWithText(
-      FilledButton,
-      'Analyser les épisodes téléchargés',
-    );
+    final button = find.widgetWithText(FilledButton, 'Arrêter les analyses');
     expect(button, findsOneWidget);
     expect(
       tester

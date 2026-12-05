@@ -24,7 +24,26 @@ void _hangIsolate(List<Object?> args) {
   port.listen((_) {});
 }
 
+void _pacedHang(List<Object?> args) {
+  final parent = args[0]! as SendPort;
+  final incoming = ReceivePort();
+  parent.send(incoming.sendPort);
+  incoming.listen((_) {});
+}
+
 void main() {
+  test('stopping a paced analysis does not send to a dead isolate', () async {
+    final tracked = await trackAnalysisIsolate(_pacedHang, null, paced: true);
+    addTearDown(() {
+      tracked.kill();
+      tracked.close();
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    tracked.kill();
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(await tracked.result, isNull);
+  });
+
   test('a killed analysis isolate finishes the wait', () async {
     final tracked = await trackAnalysisIsolate(_hangIsolate, null);
     addTearDown(() {
@@ -829,6 +848,104 @@ void main() {
     },
   );
 
+  test('stopping an analysis clears the running mark', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(
+      _draft([_episodeDraft('a', 'Un')]),
+    )).podcastId;
+    final episode = (await database.watchEpisodes(podcastId: podcastId).first)
+        .single
+        .episode;
+    await database.setDownloadPath(episode.id, '/tmp/a.pcm');
+    final decoder = _HoldDecoder();
+    addTearDown(() {
+      if (!decoder.gate.isCompleted) decoder.gate.complete();
+    });
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(database),
+        pcmDecoderProvider.overrideWithValue(decoder),
+      ],
+    );
+    addTearDown(container.dispose);
+    final notifier = container.read(audioAnalysisProvider.notifier);
+    final done = notifier.enqueueEpisode(episode.id);
+    await decoder.started.future;
+    expect(container.read(audioAnalysisProvider).runningEpisodeId, episode.id);
+    notifier.cancelEpisode(episode.id);
+    await done;
+    expect(decoder.cancelled, isTrue);
+    expect(await database.fingerprintStatus(episode.id), 'failed');
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(container.read(audioAnalysisProvider).runningEpisodeId, isNull);
+  });
+
+  test('stopping all analyses does not start the next episode', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(
+      _draft([_episodeDraft('a', 'Un'), _episodeDraft('b', 'Deux')]),
+    )).podcastId;
+    final episodes = await database.watchEpisodes(podcastId: podcastId).first;
+    await database.setDownloadPath(episodes[0].episode.id, '/tmp/a.pcm');
+    await database.setDownloadPath(episodes[1].episode.id, '/tmp/b.pcm');
+    final decoder = _HoldDecoder();
+    addTearDown(() {
+      if (!decoder.gate.isCompleted) decoder.gate.complete();
+    });
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(database),
+        pcmDecoderProvider.overrideWithValue(decoder),
+      ],
+    );
+    addTearDown(container.dispose);
+    final notifier = container.read(audioAnalysisProvider.notifier);
+    final done = notifier.analyzeDownloaded(podcastId);
+    await decoder.started.future;
+    notifier.cancelAll();
+    await done;
+    expect(decoder.paths, hasLength(1));
+    expect(container.read(audioAnalysisProvider).pending, isEmpty);
+    expect(container.read(audioAnalysisProvider).runningEpisodeId, isNull);
+  });
+
+  test('stopping the current episode lets the next one start', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(
+      _draft([_episodeDraft('a', 'Un'), _episodeDraft('b', 'Deux')]),
+    )).podcastId;
+    final episodes = await database.watchEpisodes(podcastId: podcastId).first;
+    final first = episodes[0].episode;
+    final second = episodes[1].episode;
+    await database.setDownloadPath(first.id, '/tmp/a.pcm');
+    await database.setDownloadPath(second.id, '/tmp/b.pcm');
+    final decoder = _HoldDecoder(release: {'/tmp/b.pcm'});
+    addTearDown(() {
+      if (!decoder.gate.isCompleted) decoder.gate.complete();
+    });
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(database),
+        pcmDecoderProvider.overrideWithValue(decoder),
+      ],
+    );
+    addTearDown(container.dispose);
+    final notifier = container.read(audioAnalysisProvider.notifier);
+    final firstDone = notifier.enqueueEpisode(first.id);
+    await decoder.started.future;
+    final secondDone = notifier.enqueueEpisode(second.id);
+    notifier.cancelEpisode(first.id);
+    await firstDone;
+    await secondDone;
+    expect(decoder.cancelled, isTrue);
+    expect(decoder.paths, ['/tmp/a.pcm', '/tmp/b.pcm']);
+    expect(await database.fingerprintStatus(first.id), 'failed');
+    expect(container.read(audioAnalysisProvider).runningEpisodeId, isNull);
+  });
+
   test('enqueueing the same episode twice decodes it once', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
@@ -1230,6 +1347,40 @@ Int16List _mix(Int16List bed, Int16List ad, int at) {
     out[i] = ad[i - at];
   }
   return out;
+}
+
+class _HoldDecoder extends PcmDecoder {
+  _HoldDecoder({this.release = const {}});
+
+  /// Ces chemins ne sont pas bloqués : l’épisode suivant peut démarrer.
+  final Set<String> release;
+  final started = Completer<void>();
+  final gate = Completer<void>();
+  final paths = <String>[];
+  var cancelled = false;
+
+  @override
+  Future<void> cancel() async {
+    cancelled = true;
+    if (!gate.isCompleted) gate.complete();
+  }
+
+  @override
+  Future<DecodedPcm?> decode(
+    String path, {
+    int sampleRate = chromaprintSampleRate,
+    Duration? budget,
+    void Function(int samples, int expected, int sampleRate)? onProgress,
+    int? untilBytes,
+    void Function()? onPostponed,
+    void Function(String path)? onPcmPath,
+  }) async {
+    paths.add(path);
+    if (release.contains(path)) return null;
+    if (!started.isCompleted) started.complete();
+    await gate.future;
+    return null;
+  }
 }
 
 class _CountingDecoder extends PcmDecoder {

@@ -29,6 +29,9 @@ class DecodedPcm {
 abstract class PcmDecoder {
   const PcmDecoder();
 
+  /// Abandonne le décodage en cours. Sans effet s’il n’y en a pas.
+  Future<void> cancel() async {}
+
   Future<DecodedPcm?> decode(
     String path, {
     int sampleRate = chromaprintSampleRate,
@@ -91,6 +94,17 @@ void _listenDecodeProgress() {
 /// s’il est installé, sinon un refus journalisé.
 class PlatformPcmDecoder extends PcmDecoder {
   const PlatformPcmDecoder();
+
+  @override
+  Future<void> cancel() async {
+    try {
+      await _channel.invokeMethod<void>('cancelDecode');
+    } on MissingPluginException {
+      debugPrint('Décodage audio: canal natif absent.');
+    } on PlatformException catch (error) {
+      debugPrint('Décodage audio: ${error.message}');
+    }
+  }
 
   @override
   Future<DecodedPcm?> decode(

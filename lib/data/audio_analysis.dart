@@ -386,6 +386,10 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
   /// Étapes envoyées par l’isolate du décodage (`fingerprint`, `spectrogram`).
   void Function(String phase)? _decodePhase;
   Future<void>? _pumpFuture;
+
+  /// Arrêt de l’épisode en cours. La file attend qu’il soit fini
+  /// avant de prendre le suivant, pour ne pas couper son décodage.
+  Future<void>? _stopping;
   final _comparisons = ComparisonPassQueue();
   Future<void> _comparisonTurn = Future<void>.value();
 
@@ -399,6 +403,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
   final _tracked = <TrackedAnalysis>{};
   Timer? _budgetTimer;
   var _epoch = 0;
+  var _batch = 0;
   var _keepAliveCount = -1;
 
   @override
@@ -472,14 +477,17 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
       running.again = false;
       running.stopped = true;
       _epoch++;
-      _decodeWorker?.kill();
-      _matchWorker?.kill();
+      _killWorker(_decodeWorker);
+      _killWorker(_matchWorker);
       _decodeSamples = null;
       _decodeExpected = null;
       _decodeSampleRate = null;
       _decodeStarted = null;
       _decodeReportedAt = null;
-      _publish();
+      // Le statut en base est encore `running`. Le publier avant de
+      // l’avoir retiré referait tourner l’indicateur, et plus rien
+      // ne relirait la base ensuite.
+      _stopping = _stopRunningDecode(episodeId);
       return;
     }
     final dropped = [
@@ -494,6 +502,76 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
       _complete(job);
     }
     _publish();
+  }
+
+  /// Coupe l’épisode en cours et vide la file, quelle que soit l’émission.
+  void cancelAll() {
+    _batch++;
+    final running = _running;
+    if (running != null) {
+      running.again = false;
+      running.stopped = true;
+      _epoch++;
+      _killWorker(_decodeWorker);
+      _killWorker(_matchWorker);
+      _decodeSamples = null;
+      _decodeExpected = null;
+      _decodeSampleRate = null;
+      _decodeStarted = null;
+      _decodeReportedAt = null;
+      _stopping = _stopRunningDecode(running.episodeId);
+    }
+    final dropped = List<_Job>.of(_wait);
+    if (running == null && dropped.isEmpty) return;
+    _wait.clear();
+    for (final job in dropped) {
+      job.stopped = true;
+      _reserved.remove(job.episodeId);
+      _complete(job);
+    }
+    if (running == null) _publish();
+  }
+
+  void _killWorker(TrackedAnalysis? tracked) {
+    if (tracked == null) return;
+    try {
+      tracked.kill();
+    } catch (error, stack) {
+      debugPrint('Analyse audio: $error\n$stack');
+    }
+  }
+
+  /// Coupe le décodage natif, puis retire `running` avant de prévenir l’écran.
+  Future<void> _stopRunningDecode(int episodeId) async {
+    try {
+      await ref.read(pcmDecoderProvider).cancel();
+    } catch (error, stack) {
+      debugPrint('Analyse audio: $error\n$stack');
+    }
+    if (!ref.mounted) return;
+    try {
+      await _settleStoppedFingerprint(episodeId);
+    } catch (error, stack) {
+      debugPrint('Analyse audio: $error\n$stack');
+    }
+    _publish();
+  }
+
+  /// `running` redevient l’état d’avant. Une empreinte déjà bonne reste
+  /// faite ; une analyse commencée et coupée devient un échec.
+  Future<void> _settleStoppedFingerprint(int episodeId) async {
+    final database = ref.read(databaseProvider);
+    if (await database.fingerprintStatus(episodeId) != 'running') return;
+    final stored = await database.fingerprintForEpisode(episodeId);
+    final speech = stored?.speech;
+    if (stored != null &&
+        isChromaprintPrint(stored.data) &&
+        speech != null &&
+        speech.isNotEmpty) {
+      await database.markFingerprintDone(episodeId);
+      return;
+    }
+    await database.markFingerprintFailed(episodeId);
   }
 
   /// Vide la file automatique et abandonne l’épisode en cours s’il l’est.
@@ -663,6 +741,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     int podcastId, {
     Set<int>? spreadTemplateIds,
   }) async {
+    final batch = ++_batch;
     try {
       if (!ref.mounted) return;
       final database = ref.read(databaseProvider);
@@ -683,8 +762,9 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
           pending.add(episode.id);
         }
       }
-      if (ref.mounted) {
+      if (ref.mounted && batch == _batch) {
         await _alone(() => syncPodcastAnalysis(database, podcastId));
+        if (batch != _batch) return;
         if (spreadTemplateIds == null || spreadTemplateIds.isNotEmpty) {
           await spreadSharedAds(
             exceptPodcastId: podcastId,
@@ -693,11 +773,12 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
         }
       }
       for (final episodeId in pending) {
-        if (!ref.mounted) return;
+        if (!ref.mounted || batch != _batch) return;
         await enqueueEpisode(episodeId);
       }
       if (pending.isNotEmpty &&
           ref.mounted &&
+          batch == _batch &&
           (spreadTemplateIds == null || spreadTemplateIds.isNotEmpty)) {
         await spreadSharedAds(
           exceptPodcastId: podcastId,
@@ -920,6 +1001,9 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
             _reserved.remove(job.episodeId);
           }
           _complete(job);
+          final stopping = _stopping;
+          _stopping = null;
+          if (stopping != null) await stopping;
         }
       }
     } finally {
@@ -1134,10 +1218,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
       return true;
     } finally {
       if (!live() && ref.mounted) {
-        final status = await database.fingerprintStatus(job.episodeId);
-        if (status == 'running') {
-          await database.markFingerprintFailed(job.episodeId);
-        }
+        await _settleStoppedFingerprint(job.episodeId);
       }
     }
   }
@@ -1222,6 +1303,9 @@ class TrackedAnalysis {
 
   /// Tue l’isolate et termine l’attente par `null` tout de suite.
   void kill() {
+    pace?.cancel();
+    pace = null;
+    if (killed) return;
     killed = true;
     onKill();
     isolate.kill(priority: Isolate.immediate);
@@ -1276,7 +1360,12 @@ Future<TrackedAnalysis> trackAnalysisIsolate(
   });
   port.listen((event) {
     if (paced && event is SendPort) {
-      void push() => event.send(AnalysisPace.mode);
+      void push() {
+        try {
+          event.send(AnalysisPace.mode);
+        } catch (_) {}
+      }
+
       push();
       tracked.pace = Timer.periodic(const Duration(milliseconds: 250), (_) {
         push();

@@ -77,7 +77,8 @@ class SkipClassificationPage extends ConsumerWidget {
         final theme = Theme.of(context);
         ref.watch(podcastAnalysisKickProvider(podcastId));
         final analysis = ref.watch(audioAnalysisProvider);
-        final pending = analysis.pendingFor(podcastId);
+        final busy =
+            analysis.runningEpisodeId != null || analysis.pending.isNotEmpty;
         return Scaffold(
           appBar: AppBar(
             toolbarHeight: 72,
@@ -128,12 +129,21 @@ class SkipClassificationPage extends ConsumerWidget {
                   8 + MediaQuery.paddingOf(context).bottom,
                 ),
                 child: FilledButton(
-                  onPressed: pending > 0
-                      ? null
-                      : () => ref
-                            .read(audioAnalysisProvider.notifier)
-                            .analyzeDownloaded(podcastId),
-                  child: Text(context.tr('Analyze downloaded episodes')),
+                  onPressed: () {
+                    final notifier = ref.read(audioAnalysisProvider.notifier);
+                    if (busy) {
+                      notifier.cancelAll();
+                      return;
+                    }
+                    notifier.analyzeDownloaded(podcastId);
+                  },
+                  child: Text(
+                    context.tr(
+                      busy
+                          ? 'Stop the analyses'
+                          : 'Analyze downloaded episodes',
+                    ),
+                  ),
                 ),
               ),
             ],

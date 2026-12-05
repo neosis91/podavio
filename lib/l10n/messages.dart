@@ -636,6 +636,7 @@ const _fr = <String, String>{
   'Statistics': 'Statistiques',
   'Sting': 'Virgule',
   'Stop sharing': 'Arrêter le partage',
+  'Stop the analyses': 'Arrêter les analyses',
   'Stop the analysis': 'Arrêter l’analyse',
   'Stories for Kids': 'Histoires pour enfants',
   'Streaming': 'Streaming',
