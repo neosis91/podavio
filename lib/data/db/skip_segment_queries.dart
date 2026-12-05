@@ -571,6 +571,34 @@ mixin _SkipSegmentQueries on _$AppDatabase {
     ];
   }
 
+  /// Téléchargements dont l’empreinte, la parole ou le spectrogramme
+  /// manque, ou dont la dernière analyse a échoué ou a été coupée.
+  ///
+  /// Ne charge pas les blobs : le bouton d’analyse s’en sert pour
+  /// enfiler les épisodes avant le rapprochement des gabarits.
+  Future<List<int>> episodesNeedingAnalysis(int podcastId) async {
+    final rows = await customSelect(
+      'SELECT e.id AS id '
+      'FROM episodes e '
+      'LEFT JOIN episode_fingerprints f ON f.episode_id = e.id '
+      'LEFT JOIN episode_log_mels m ON m.episode_id = e.id '
+      'WHERE e.podcast_id = ? '
+      'AND e.download_path IS NOT NULL AND length(trim(e.download_path)) > 0 '
+      'AND ('
+      'f.episode_id IS NULL '
+      'OR f.speech IS NULL '
+      'OR m.episode_id IS NULL '
+      'OR length(f.data) < 32 OR length(f.data) % 4 != 0 '
+      "OR substr(f.data, 1, 4) = X'4F6C6166' "
+      "OR f.status = 'failed' OR f.status = 'running'"
+      ') '
+      'ORDER BY e.published_at, e.id',
+      variables: [Variable.withInt(podcastId)],
+      readsFrom: {episodes, episodeFingerprints, episodeLogMels},
+    ).get();
+    return [for (final row in rows) row.read<int>('id')];
+  }
+
   /// Épisodes téléchargés qui n’ont jamais été empreintés.
   ///
   /// Une ligne `running` ou `failed` n’est pas reprise au démarrage :

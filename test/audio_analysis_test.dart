@@ -881,6 +881,46 @@ void main() {
     expect(container.read(audioAnalysisProvider).runningEpisodeId, isNull);
   });
 
+  test('only unfinished downloads are queued for analysis', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(
+      _draft([
+        _episodeDraft('done', 'Fait'),
+        _episodeDraft('missing', 'Manquant'),
+        _episodeDraft('failed', 'Échec'),
+        _episodeDraft('cloud', 'Pas téléchargé'),
+      ]),
+    )).podcastId;
+    final episodes = await database.watchEpisodes(podcastId: podcastId).first;
+    final byTitle = {
+      for (final row in episodes) row.episode.title: row.episode,
+    };
+    Future<void> ready(int id) async {
+      await database.upsertEpisodeFingerprint(
+        episodeId: id,
+        data: Uint8List(32),
+        hopMicros: 123809,
+        speech: Uint8List(1),
+      );
+      await database.upsertEpisodeLogMel(episodeId: id, data: Uint8List(4));
+      await database.markFingerprintDone(id);
+    }
+
+    await database.setDownloadPath(byTitle['Fait']!.id, '/tmp/done.pcm');
+    await ready(byTitle['Fait']!.id);
+    await database.setDownloadPath(byTitle['Manquant']!.id, '/tmp/missing.pcm');
+    await database.setDownloadPath(byTitle['Échec']!.id, '/tmp/failed.pcm');
+    await ready(byTitle['Échec']!.id);
+    await database.markFingerprintRunning(byTitle['Échec']!.id);
+    await database.markFingerprintFailed(byTitle['Échec']!.id);
+
+    expect(await database.episodesNeedingAnalysis(podcastId), [
+      byTitle['Manquant']!.id,
+      byTitle['Échec']!.id,
+    ]);
+  });
+
   test('stopping all analyses does not start the next episode', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);

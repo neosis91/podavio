@@ -735,8 +735,8 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     job.followers.clear();
   }
 
-  /// Bouton de l’écran de classement. Recalcule les empreintes manquantes,
-  /// puis les motifs, même si tout est déjà empreinté.
+  /// Bouton de l’écran de classement. Lance tout de suite les épisodes
+  /// à empreinter, puis rapproche les motifs, même si tout est déjà fait.
   Future<void> analyzeDownloaded(
     int podcastId, {
     Set<int>? spreadTemplateIds,
@@ -745,41 +745,15 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     try {
       if (!ref.mounted) return;
       final database = ref.read(databaseProvider);
-      final episodes = await database.episodesForPodcast(podcastId);
-      final pending = <int>[];
-      for (final episode in episodes) {
-        final path = episode.downloadPath?.trim() ?? '';
-        if (path.isEmpty) continue;
-        final stored = await database.fingerprintForEpisode(episode.id);
-        final mel = await database.logMelForEpisode(episode.id);
-        final status = await database.fingerprintStatus(episode.id);
-        if (stored == null ||
-            !isChromaprintPrint(stored.data) ||
-            stored.speech == null ||
-            mel == null ||
-            status == 'failed' ||
-            status == 'running') {
-          pending.add(episode.id);
-        }
-      }
-      if (ref.mounted && batch == _batch) {
-        await _alone(() => syncPodcastAnalysis(database, podcastId));
-        if (batch != _batch) return;
-        if (spreadTemplateIds == null || spreadTemplateIds.isNotEmpty) {
-          await spreadSharedAds(
-            exceptPodcastId: podcastId,
-            templateIds: spreadTemplateIds,
-          );
-        }
-      }
+      final pending = await database.episodesNeedingAnalysis(podcastId);
       for (final episodeId in pending) {
         if (!ref.mounted || batch != _batch) return;
         await enqueueEpisode(episodeId);
       }
-      if (pending.isNotEmpty &&
-          ref.mounted &&
-          batch == _batch &&
-          (spreadTemplateIds == null || spreadTemplateIds.isNotEmpty)) {
+      if (!ref.mounted || batch != _batch) return;
+      await _alone(() => syncPodcastAnalysis(database, podcastId));
+      if (!ref.mounted || batch != _batch) return;
+      if (spreadTemplateIds == null || spreadTemplateIds.isNotEmpty) {
         await spreadSharedAds(
           exceptPodcastId: podcastId,
           templateIds: spreadTemplateIds,
