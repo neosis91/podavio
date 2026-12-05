@@ -414,6 +414,111 @@ void main() {
     );
   });
 
+  test('a later sting is found when it is not an exact copy', () {
+    final motif = _motif(16, 11);
+    final values = _noise(2000, 3);
+    _write(values, 40, motif);
+    final close = [
+      for (var i = 0; i < motif.length; i++) motif[i] ^ (i < 9 ? 1 : 0x00FF00),
+    ];
+    _write(values, 800, close);
+    _write(values, 1400, [for (final value in motif) value ^ 0x0FFFFFFF]);
+    final plan = buildAnalysisPlan(
+      episodes: [
+        FingerprintEpisode(
+          episodeId: 1,
+          values: values,
+          hopMicros: hop,
+          durationMs: 400000,
+        ),
+      ],
+      templates: [
+        KnownTemplate(
+          id: 3,
+          kind: SkipSegmentKind.sting,
+          fingerprint: motif,
+          durationMs: _ms(16),
+        ),
+      ],
+      discover: false,
+    );
+    final hits = plan.patterns.single.segments;
+    expect(hits, hasLength(2));
+    final starts = hits.map((hit) => hit.startMs).toList()..sort();
+    expect(starts[0], closeTo(_ms(40), 800));
+    expect(starts[1], closeTo(_ms(800), 800));
+  });
+
+  test('an intro keeps the shared opening when the rest changes', () {
+    final motif = _motif(80, 9);
+    final full = _noise(900, 1);
+    _write(full, 40, motif);
+    final partial = _noise(900, 2);
+    _write(partial, 120, motif.sublist(0, 24));
+    final outro = _motif(80, 10);
+    final outroFull = _noise(900, 3);
+    _write(outroFull, 700, outro);
+    final outroPartial = _noise(900, 4);
+    _write(outroPartial, 200, outro.sublist(outro.length - 24));
+    final plan = buildAnalysisPlan(
+      episodes: [
+        FingerprintEpisode(
+          episodeId: 1,
+          values: full,
+          hopMicros: hop,
+          durationMs: 400000,
+        ),
+        FingerprintEpisode(
+          episodeId: 2,
+          values: partial,
+          hopMicros: hop,
+          durationMs: 400000,
+        ),
+        FingerprintEpisode(
+          episodeId: 3,
+          values: outroFull,
+          hopMicros: hop,
+          durationMs: 400000,
+        ),
+        FingerprintEpisode(
+          episodeId: 4,
+          values: outroPartial,
+          hopMicros: hop,
+          durationMs: 400000,
+        ),
+      ],
+      templates: [
+        KnownTemplate(
+          id: 1,
+          kind: SkipSegmentKind.intro,
+          fingerprint: motif,
+          durationMs: _ms(80),
+        ),
+        KnownTemplate(
+          id: 2,
+          kind: SkipSegmentKind.outro,
+          fingerprint: outro,
+          durationMs: _ms(80),
+        ),
+      ],
+      discover: false,
+    );
+    final introHits = plan.patterns
+        .singleWhere((pattern) => pattern.kind == SkipSegmentKind.intro)
+        .segments;
+    final introSource = introHits.singleWhere((hit) => hit.episodeId == 1);
+    final introOther = introHits.singleWhere((hit) => hit.episodeId == 2);
+    expect(introSource.endMs - introSource.startMs, closeTo(_ms(80), 800));
+    expect(introOther.startMs, closeTo(_ms(120), 800));
+    expect(introOther.endMs - introOther.startMs, closeTo(_ms(24), 800));
+    final outroHits = plan.patterns
+        .singleWhere((pattern) => pattern.kind == SkipSegmentKind.outro)
+        .segments;
+    final outroOther = outroHits.singleWhere((hit) => hit.episodeId == 4);
+    expect(outroOther.endMs - outroOther.startMs, closeTo(_ms(24), 800));
+    expect(outroOther.endMs, closeTo(_ms(224), 800));
+  });
+
   test('a template shorter than eight values is not searched', () {
     final motif = _motif(6, 2);
     final values = _noise(400, 1);

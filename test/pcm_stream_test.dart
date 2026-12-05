@@ -55,6 +55,41 @@ void main() {
     expect(streamed.retainedBytes, lessThan(32 * 1024 * 1024));
   });
 
+  test('a reader that follows an open file matches the full read', () async {
+    final samples = Int16List(chromaprintSampleRate * 2);
+    for (var i = 0; i < samples.length; i++) {
+      samples[i] = (i.isEven ? 4000 : -4000);
+    }
+    final file = File(
+      '${Directory.systemTemp.path}/podavio-pcm-growing-test.pcm',
+    );
+    addTearDown(() {
+      if (file.existsSync()) file.deleteSync();
+    });
+    final bytes = Uint8List(samples.length * 2);
+    final view = ByteData.sublistView(bytes);
+    for (var i = 0; i < samples.length; i++) {
+      view.setInt16(i * 2, samples[i], Endian.little);
+    }
+    file.createSync();
+    var sealed = false;
+    final future = analyzePcmFilePaced(
+      file.path,
+      () => 'fast',
+      sealed: () => sealed,
+    );
+    final sink = file.openSync(mode: FileMode.write);
+    sink.writeFromSync(bytes);
+    sink.flushSync();
+    sink.closeSync();
+    sealed = true;
+    final followed = await future.timeout(const Duration(seconds: 10));
+    final full = analyzePcmFileSync(file.path);
+    expect(followed.fingerprint, full.fingerprint);
+    expect(followed.speech, full.speech);
+    expect(followed.envelope, full.envelope);
+  });
+
   test('a long silent episode does not keep the whole file in memory', () {
     const seconds = 20 * 60;
     final file = File(

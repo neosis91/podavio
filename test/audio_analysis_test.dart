@@ -1254,6 +1254,9 @@ class _CountingDecoder extends PcmDecoder {
     int sampleRate = chromaprintSampleRate,
     Duration? budget,
     void Function(int samples, int expected, int sampleRate)? onProgress,
+    int? untilBytes,
+    void Function()? onPostponed,
+    void Function(String path)? onPcmPath,
   }) async {
     calls++;
     order.add(path);
@@ -1278,6 +1281,9 @@ class _MapDecoder extends PcmDecoder {
     int sampleRate = chromaprintSampleRate,
     Duration? budget,
     void Function(int samples, int expected, int sampleRate)? onProgress,
+    int? untilBytes,
+    void Function()? onPostponed,
+    void Function(String path)? onPcmPath,
   }) async {
     final samples = files[path];
     if (samples == null) return null;

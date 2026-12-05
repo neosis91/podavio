@@ -18,6 +18,10 @@ const _maxVoteKeys = 8192;
 /// Voix exactes minimum pour retenir un décalage.
 const _minVotes = 4;
 
+/// En dessous, le gabarit est une virgule : on la cherche par distance,
+/// pas par valeur exacte. Une deuxième diffusion n’est pas bit à bit.
+const _shortNeedleMax = 24;
+
 /// Décalages vérifiés au plus, les mieux dotés d’abord.
 const _maxCandidateDeltas = 64;
 
@@ -266,13 +270,25 @@ AnalysisPlan buildAnalysisPlan({
     final segments = <PlannedSegment>[];
     for (final episode in usable) {
       if (episode.hopMicros != hop && hop != 0) continue;
-      final ranges = _matchNeedle(
-        template.fingerprint,
-        episode.values,
-        requireTemplateShape: true,
-        index: indexes[episode.episodeId],
-        bestOnly: oncePerEpisode(template.kind),
-      );
+      var ranges = template.fingerprint.length <= _shortNeedleMax
+          ? _matchShortNeedle(template.fingerprint, episode.values)
+          : oncePerEpisode(template.kind)
+          ? _matchOncePerEpisode(
+              template.fingerprint,
+              episode.values,
+              index: indexes[episode.episodeId],
+              fromStart: template.kind != SkipSegmentKind.outro,
+            )
+          : _matchNeedle(
+              template.fingerprint,
+              episode.values,
+              requireTemplateShape: true,
+              index: indexes[episode.episodeId],
+            );
+      if (oncePerEpisode(template.kind) && ranges.length > 1) {
+        ranges.sort((a, b) => b.matches.compareTo(a.matches));
+        ranges = [ranges.first];
+      }
       for (final range in ranges) {
         final startMs = _indexMs(range.start, episode.hopMicros);
         final endMs = _indexMs(range.end, episode.hopMicros);
@@ -1235,6 +1251,132 @@ void _vote(Map<int, _Tally> votes, int delta, int index) {
     }
   }
   return (lo, hi + 1);
+}
+
+/// Intro ou outro : le passage entier s’il se répète, sinon le début
+/// (intro) ou la fin (outro) qui se répète vraiment.
+///
+/// Une intro marquée contient souvent un indicatif commun, puis le
+/// nom de l’invité. Exiger tout le passage ne le retrouve nulle part.
+/// Toutes les copies d’un passage court. L’index exact rate une virgule
+/// dont aucune valeur n’est identique, alors que la plupart restent
+/// à quelques bits.
+List<_Range> _matchShortNeedle(List<int> needle, List<int> haystack) {
+  if (needle.length < 8 || haystack.length < needle.length) return const [];
+  final need = (needle.length + 1) ~/ 2;
+  final found = <_Range>[];
+  var start = 0;
+  while (start + needle.length <= haystack.length) {
+    final matches = _needleMatches(needle, haystack, start);
+    if (matches < need) {
+      start++;
+      continue;
+    }
+    var bestStart = start;
+    var best = matches;
+    final limit = start + needle.length;
+    for (
+      var at = start + 1;
+      at <= limit && at + needle.length <= haystack.length;
+      at++
+    ) {
+      final count = _needleMatches(needle, haystack, at);
+      if (count < need) continue;
+      if (count >= best) {
+        best = count;
+        bestStart = at;
+      }
+    }
+    if (_distinctive(haystack, bestStart, bestStart + needle.length)) {
+      found.add(_Range(bestStart, bestStart + needle.length, best));
+    }
+    start = bestStart + needle.length;
+  }
+  return _mergeRanges(found);
+}
+
+int _needleMatches(List<int> needle, List<int> haystack, int start) {
+  var matches = 0;
+  for (var i = 0; i < needle.length; i++) {
+    if (chromaprintValuesMatch(needle[i], haystack[start + i])) matches++;
+  }
+  return matches;
+}
+
+List<_Range> _matchOncePerEpisode(
+  List<int> needle,
+  List<int> haystack, {
+  required _Index? index,
+  required bool fromStart,
+}) {
+  final full = _matchNeedle(
+    needle,
+    haystack,
+    requireTemplateShape: true,
+    index: index,
+    bestOnly: true,
+  );
+  if (full.isNotEmpty) return full;
+  // Environ 2 s. En dessous, le passage entier a déjà été tenté.
+  const probePoints = 16;
+  if (needle.length <= probePoints) return const [];
+  final probe = fromStart
+      ? needle.sublist(0, probePoints)
+      : needle.sublist(needle.length - probePoints);
+  final located = _matchNeedle(
+    probe,
+    haystack,
+    requireTemplateShape: true,
+    index: index,
+    bestOnly: true,
+  );
+  if (located.isEmpty) return const [];
+  final hit = located.single;
+  if (fromStart) {
+    final length = _sharedEdgeLength(
+      needle,
+      haystack,
+      haystackAt: hit.start,
+      fromStart: true,
+    );
+    if (length < 8) return const [];
+    return [_Range(hit.start, hit.start + length)];
+  }
+  final length = _sharedEdgeLength(
+    needle,
+    haystack,
+    haystackAt: hit.end,
+    fromStart: false,
+  );
+  if (length < 8) return const [];
+  return [_Range(hit.end - length, hit.end)];
+}
+
+/// Longueur, en points, depuis le bord commun. On s’arrête à la première
+/// seconde qui ne correspond plus.
+int _sharedEdgeLength(
+  List<int> needle,
+  List<int> haystack, {
+  required int haystackAt,
+  required bool fromStart,
+}) {
+  const window = 8;
+  const minHits = 3;
+  final max = fromStart
+      ? math.min(needle.length, haystack.length - haystackAt)
+      : math.min(needle.length, haystackAt);
+  if (max < window) return 0;
+  for (var i = 0; i + window <= max; i++) {
+    var hits = 0;
+    for (var j = 0; j < window; j++) {
+      final n = fromStart ? i + j : needle.length - 1 - (i + j);
+      final h = fromStart ? haystackAt + i + j : haystackAt - 1 - (i + j);
+      if (h < 0 || h >= haystack.length) continue;
+      if (chromaprintValuesMatch(needle[n], haystack[h])) hits++;
+    }
+    if (hits < minHits) return i >= window ? i : 0;
+  }
+  return max;
 }
 
 List<_Range> _matchNeedle(

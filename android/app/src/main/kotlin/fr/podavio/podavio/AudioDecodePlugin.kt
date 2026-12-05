@@ -14,8 +14,8 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileOutputStream
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 /**
  * Décode un épisode téléchargé en PCM mono 16 bits, en écrivant au fil
@@ -27,6 +27,15 @@ object AudioDecodePlugin {
     @Volatile
     private var progressSink: EventChannel.EventSink? = null
     private var lastProgressAt = 0L
+
+    /** La lecture en cours : le décodage qui suit un téléchargement reste discret. */
+    @Volatile
+    var playing: Boolean = false
+
+    @Volatile
+    var downloading: Boolean = false
+
+    private var lastPinAt = 0L
 
     fun attach(engine: FlutterEngine, context: Context) {
         val main = Handler(Looper.getMainLooper())
@@ -43,6 +52,12 @@ object AudioDecodePlugin {
                 },
             )
         MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+            if (call.method == "setDecodeLoad") {
+                playing = call.argument<Boolean>("playing") == true
+                downloading = call.argument<Boolean>("downloading") == true
+                result.success(null)
+                return@setMethodCallHandler
+            }
             if (call.method != "decodeToPcm") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -50,14 +65,40 @@ object AudioDecodePlugin {
             val path = call.argument<String>("path")?.trim().orEmpty()
             val sampleRate = call.argument<Int>("sampleRate") ?: 11025
             val deadlineMs = call.argument<Int>("deadlineMs") ?: 360_000
+            val untilBytes = when (val raw = call.argument<Any>("untilBytes")) {
+                is Int -> raw.toLong()
+                is Long -> raw
+                else -> 0L
+            }
             if (path.isEmpty()) {
                 result.success(null)
                 return@setMethodCallHandler
             }
+            val follow = untilBytes > 0L &&
+                File(path).let { it.exists() && it.length() < untilBytes }
             // Jamais le thread principal : MediaCodec synchrone y provoque un ANR.
             Thread {
+                // Un téléchargement en cours garde la priorité normale, sans
+                // les cœurs rapides. L’analyse les reprend quand il s’arrête.
+                when {
+                    downloading -> android.os.Process.setThreadPriority(
+                        android.os.Process.THREAD_PRIORITY_DEFAULT,
+                    )
+                    follow && playing -> android.os.Process.setThreadPriority(
+                        android.os.Process.THREAD_PRIORITY_BACKGROUND,
+                    )
+                    else -> android.os.Process.setThreadPriority(
+                        android.os.Process.THREAD_PRIORITY_URGENT_AUDIO,
+                    )
+                }
                 try {
-                    val decoded = decode(context, path, sampleRate, deadlineMs.toLong())
+                    val decoded = decode(
+                        context,
+                        path,
+                        sampleRate,
+                        deadlineMs.toLong(),
+                        untilBytes,
+                    )
                     main.post { result.success(decoded) }
                 } catch (error: Exception) {
                     main.post { result.error("decode", error.message, null) }
@@ -71,7 +112,14 @@ object AudioDecodePlugin {
         path: String,
         targetRate: Int,
         deadlineMs: Long,
+        untilBytes: Long,
     ): Map<String, Any?>? {
+        if (untilBytes > 0L) {
+            val growing = File(path)
+            if (growing.exists() && growing.length() < untilBytes) {
+                return decodeGrowingMp3(growing, targetRate, deadlineMs, untilBytes)
+            }
+        }
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         var outFile: File? = null
@@ -99,6 +147,7 @@ object AudioDecodePlugin {
             codec.configure(format, null, null, 0)
             codec.start()
             outFile = File.createTempFile("podavio-pcm-", ".pcm", context.cacheDir)
+            reportPcmPath(outFile.absolutePath)
             FileOutputStream(outFile).use { stream ->
                 val writer = PcmWriter(targetRate, stream)
                 if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE) ||
@@ -113,6 +162,7 @@ object AudioDecodePlugin {
                 var emptyReads = 0
                 var failed = false
                 val deadline = SystemClock.elapsedRealtime() + deadlineMs.coerceAtLeast(1_000)
+                var paced: DecodePace? = null
                 val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) {
                     format.getLong(MediaFormat.KEY_DURATION)
                 } else {
@@ -128,6 +178,7 @@ object AudioDecodePlugin {
                         failed = true
                         break
                     }
+                    paced = paceDecode(paced, sealed = true)
                     var progressed = false
                     if (!inputDone) {
                         val inIndex = codec.dequeueInputBuffer(10_000)
@@ -200,9 +251,10 @@ object AudioDecodePlugin {
                 }
                 writer.finish()
                 if (failed || writer.written <= 0L) {
-                    outFile.delete()
+                    forgetPcm(outFile)
                     return null
                 }
+                markPcmReady(outFile)
                 return mapOf(
                     "path" to outFile.absolutePath,
                     "sampleRate" to targetRate,
@@ -211,7 +263,7 @@ object AudioDecodePlugin {
                 )
             }
         } catch (error: Exception) {
-            outFile?.delete()
+            forgetPcm(outFile)
             throw error
         } finally {
             try {
@@ -221,6 +273,283 @@ object AudioDecodePlugin {
             codec?.release()
             extractor.release()
         }
+    }
+
+    /// Décode un MP3 encore en cours d’écriture. Quand la lecture
+    /// rattrape le téléchargement, le fil s’endort au lieu de brûler
+    /// un cœur. Le fichier fini repasse par MediaExtractor.
+    private fun decodeGrowingMp3(
+        file: File,
+        targetRate: Int,
+        deadlineMs: Long,
+        untilBytes: Long,
+    ): Map<String, Any?>? {
+        val deadline = SystemClock.elapsedRealtime() + deadlineMs.coerceAtLeast(1_000)
+        val input = RandomAccessFile(file, "r")
+        val reader = Mp3Reader(input)
+        var outFile: File? = null
+        var codec: MediaCodec? = null
+        try {
+            val first = waitFrame(reader, file, untilBytes, deadline) ?: return postponedOrNull(
+                file,
+                untilBytes,
+            )
+            val header = first.copyOf(4)
+            val format = MediaFormat.createAudioFormat(
+                MediaFormat.MIMETYPE_AUDIO_MPEG,
+                Mp3Frames.sampleRateOf(header),
+                Mp3Frames.channelsOf(header),
+            )
+            format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16 * 1024)
+            val decoder = MediaCodec.createDecoderByType(
+                MediaFormat.MIMETYPE_AUDIO_MPEG,
+            )
+            codec = decoder
+            decoder.configure(format, null, null, 0)
+            decoder.start()
+            outFile = File.createTempFile("podavio-pcm-", ".pcm", file.parentFile)
+            reportPcmPath(outFile.absolutePath)
+            FileOutputStream(outFile).use { stream ->
+                val writer = PcmWriter(targetRate, stream)
+                val info = MediaCodec.BufferInfo()
+                var pending: ByteArray? = first
+                var pts = 0L
+                var inputDone = false
+                var outputDone = false
+                var idle = 0
+                var failed = false
+                var waiting = false
+                var paced: DecodePace? = null
+                var lastLength = file.length()
+                var lastGrowth = SystemClock.elapsedRealtime()
+                while (!outputDone) {
+                    if (SystemClock.elapsedRealtime() >= deadline) {
+                        failed = true
+                        break
+                    }
+                    var progressed = false
+                    if (!inputDone) {
+                        val length = file.length()
+                        if (length != lastLength) {
+                            lastLength = length
+                            lastGrowth = SystemClock.elapsedRealtime()
+                        }
+                        paced = paceDecode(paced, sealed = length >= untilBytes)
+                        // Le lecteur trame par trame reste derrière MediaExtractor.
+                        // Si le fichier est fini et qu’on n’en a lu qu’une part,
+                        // on s’arrête : l’analyse reprend sur le fichier complet.
+                        if (length >= untilBytes && reader.offset * 100 < untilBytes * 80) {
+                            writer.close()
+                            forgetPcm(outFile)
+                            return mapOf("postponed" to true)
+                        }
+                        val frame = pending
+                        if (frame == null) {
+                            val next = reader.pullFrame(length)
+                            if (next != null) {
+                                pending = next
+                            } else if (length >= untilBytes) {
+                                if (queueEnd(decoder)) {
+                                    inputDone = true
+                                    progressed = true
+                                }
+                            } else if (SystemClock.elapsedRealtime() - lastGrowth > 90_000L) {
+                                writer.close()
+                                forgetPcm(outFile)
+                                return mapOf("postponed" to true)
+                            } else {
+                                waiting = true
+                                Thread.sleep(if (playing) 150L else 40L)
+                            }
+                        }
+                        val ready = pending
+                        if (ready != null) {
+                            val index = decoder.dequeueInputBuffer(10_000)
+                            if (index >= 0) {
+                                val buffer = decoder.getInputBuffer(index)
+                                if (buffer == null) {
+                                    decoder.queueInputBuffer(index, 0, 0, 0, 0)
+                                } else {
+                                    buffer.clear()
+                                    buffer.put(ready)
+                                    decoder.queueInputBuffer(index, 0, ready.size, pts, 0)
+                                    pts += Mp3Frames.samplesOf(ready) * 1_000_000L /
+                                        Mp3Frames.sampleRateOf(ready).coerceAtLeast(1)
+                                }
+                                pending = null
+                                progressed = true
+                            }
+                        }
+                    }
+                    when (val outIndex = decoder.dequeueOutputBuffer(info, 10_000)) {
+                        MediaCodec.INFO_TRY_AGAIN_LATER -> Unit
+                        MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                            writer.update(decoder.outputFormat)
+                            progressed = true
+                        }
+                        else -> {
+                            if (outIndex >= 0) {
+                                val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+                                if (!config && info.size > 0) {
+                                    decoder.getOutputBuffer(outIndex)?.let { buffer ->
+                                        writer.write(buffer, info)
+                                    }
+                                }
+                                val end = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                                decoder.releaseOutputBuffer(outIndex, false)
+                                progressed = true
+                                if (end) outputDone = true
+                            }
+                        }
+                    }
+                    if (progressed) {
+                        idle = 0
+                        waiting = false
+                        reportProgress(writer.written, 0L, targetRate)
+                    } else if (waiting) {
+                        waiting = false
+                    } else {
+                        idle += 1
+                        if (inputDone && idle > 200) outputDone = true
+                        if (!inputDone && idle > 800) {
+                            failed = true
+                            outputDone = true
+                        }
+                    }
+                }
+                writer.finish()
+                writer.close()
+                if (failed || writer.written <= 0L) {
+                    forgetPcm(outFile)
+                    return null
+                }
+                markPcmReady(outFile)
+                return mapOf(
+                    "path" to outFile.absolutePath,
+                    "sampleRate" to targetRate,
+                    "samples" to writer.written,
+                    "durationMs" to writer.written * 1000L / targetRate,
+                )
+            }
+        } catch (_: Mp3Rejected) {
+            forgetPcm(outFile)
+            return mapOf("postponed" to true)
+        } catch (error: Exception) {
+            forgetPcm(outFile)
+            throw error
+        } finally {
+            try {
+                codec?.stop()
+            } catch (_: Exception) {
+            }
+            codec?.release()
+            input.close()
+        }
+    }
+
+    private fun waitFrame(
+        reader: Mp3Reader,
+        file: File,
+        untilBytes: Long,
+        deadline: Long,
+    ): ByteArray? {
+        var lastLength = -1L
+        var lastGrowth = SystemClock.elapsedRealtime()
+        while (SystemClock.elapsedRealtime() < deadline) {
+            val length = file.length()
+            if (length != lastLength) {
+                lastLength = length
+                lastGrowth = SystemClock.elapsedRealtime()
+            } else if (length < untilBytes &&
+                SystemClock.elapsedRealtime() - lastGrowth > 90_000L
+            ) {
+                return null
+            }
+            val frame = reader.pullFrame(length)
+            if (frame != null) return frame
+            if (length >= untilBytes) return null
+            Thread.sleep(if (playing) 150L else 40L)
+        }
+        return null
+    }
+
+    private fun postponedOrNull(file: File, untilBytes: Long): Map<String, Any?>? {
+        if (file.length() >= untilBytes) return null
+        return mapOf("postponed" to true)
+    }
+
+    private fun queueEnd(codec: MediaCodec): Boolean {
+        val index = codec.dequeueInputBuffer(10_000)
+        if (index < 0) return false
+        codec.queueInputBuffer(
+            index,
+            0,
+            0,
+            0,
+            MediaCodec.BUFFER_FLAG_END_OF_STREAM,
+        )
+        return true
+    }
+
+    /// Tant qu’un téléchargement est en cours, le décodage reste à la
+    /// priorité normale sur tous les cœurs. La lecture d’un fichier encore
+    /// ouvert reste discrète. Sinon les cœurs rapides sont repris, et
+    /// reposés régulièrement si l’écran éteint les a déplacés.
+    private fun paceDecode(applied: DecodePace?, sealed: Boolean): DecodePace {
+        val want = when {
+            downloading -> DecodePace.NORMAL
+            playing && !sealed -> DecodePace.QUIET
+            else -> DecodePace.FAST
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (applied == want) {
+            if (want == DecodePace.FAST && now - lastPinAt >= 2_000L) {
+                PcmNative.pinFastCores()
+                lastPinAt = now
+            }
+            return want
+        }
+        when (want) {
+            DecodePace.NORMAL -> {
+                android.os.Process.setThreadPriority(
+                    android.os.Process.THREAD_PRIORITY_DEFAULT,
+                )
+                PcmNative.shareCores()
+            }
+            DecodePace.QUIET -> {
+                android.os.Process.setThreadPriority(
+                    android.os.Process.THREAD_PRIORITY_BACKGROUND,
+                )
+                PcmNative.relaxCores()
+            }
+            DecodePace.FAST -> {
+                android.os.Process.setThreadPriority(
+                    android.os.Process.THREAD_PRIORITY_URGENT_AUDIO,
+                )
+                PcmNative.pinFastCores()
+                lastPinAt = now
+            }
+        }
+        return want
+    }
+
+    private fun reportPcmPath(path: String) {
+        val sink = progressSink ?: return
+        Handler(Looper.getMainLooper()).post {
+            if (progressSink !== sink) return@post
+            sink.success(mapOf("path" to path))
+        }
+    }
+
+    private fun markPcmReady(file: File) {
+        File(file.absolutePath + ".done").writeText("")
+    }
+
+    private fun forgetPcm(file: File?) {
+        if (file == null) return
+        File(file.absolutePath + ".fail").writeText("")
+        file.delete()
+        File(file.absolutePath + ".done").delete()
     }
 
     /// Échantillons déjà écrits, au plus toutes les 400 ms.
@@ -243,21 +572,27 @@ object AudioDecodePlugin {
 }
 
 /**
- * Mélange vers le mono et rééchantillonne en linéaire, sans garder
- * le PCM source.
+ * Mélange vers le mono et rééchantillonne, sans garder le PCM source.
+ *
+ * La boucle d’échantillons est dans libpcm_convert : un APK debug
+ * interprète le Kotlin, et cette interprétation prenait l’essentiel
+ * des vingt minutes.
  */
 private class PcmWriter(
     private val targetRate: Int,
     stream: FileOutputStream,
 ) {
     private val out = stream.buffered()
-    private var sourceRate = targetRate
-    private var channels = 1
+    private val native = PcmNative.create(targetRate)
+    private var sink = ByteBuffer.allocateDirect(4096)
+    private var scratch = ByteBuffer.allocateDirect(0)
+    private var transfer = ByteArray(8192)
+    private var closed = false
+    var sourceRate = targetRate
+        private set
+    var channels = 1
+        private set
     private var floatPcm = false
-    private val pending = ArrayList<Double>(8192)
-    private var head = 0
-    private var base = 0.0
-    private var cursor = 0.0
     var written = 0L
         private set
 
@@ -275,80 +610,113 @@ private class PcmWriter(
     }
 
     fun write(buffer: ByteBuffer, info: MediaCodec.BufferInfo) {
-        buffer.position(info.offset)
-        buffer.limit(info.offset + info.size)
-        buffer.order(ByteOrder.LITTLE_ENDIAN)
         val frameBytes = (if (floatPcm) 4 else 2) * channels
         if (frameBytes <= 0 || info.size < frameBytes) return
         val frames = info.size / frameBytes
-        repeat(frames) {
-            var sum = 0.0
-            repeat(channels) {
-                sum += if (floatPcm) buffer.float.toDouble() else buffer.short.toDouble()
-            }
-            pending.add(sum / channels)
-        }
-        drain()
+        val rawSize = frames * frameBytes
+        val (src, srcOffset) = directInput(buffer, info.offset, rawSize)
+        ensureSink(maxOut(frames))
+        val samples = PcmNative.convert(
+            native,
+            src,
+            srcOffset,
+            rawSize,
+            sourceRate,
+            channels,
+            floatPcm,
+            sink,
+        )
+        if (samples < 0) error("Conversion PCM impossible")
+        take(samples)
     }
 
     fun finish() {
-        if (sourceRate == targetRate) {
-            while (head < pending.size) {
-                emit(pending[head])
-                head += 1
-            }
-        }
+        ensureSink(8)
+        val samples = PcmNative.finish(native, sink)
+        if (samples < 0) error("Conversion PCM impossible")
+        take(samples)
         out.flush()
     }
 
-    private fun drain() {
-        if (sourceRate == targetRate) {
-            while (head < pending.size) {
-                emit(pending[head])
-                head += 1
-            }
-            compact()
-            return
-        }
-        val step = sourceRate.toDouble() / targetRate.toDouble()
-        val available = pending.size - head
-        val end = base + available
-        while (cursor + 1.0 < end) {
-            val index = (cursor - base).toInt()
-            if (index < 0 || index + 1 >= available) break
-            val frac = cursor - base - index
-            val left = pending[head + index]
-            val right = pending[head + index + 1]
-            emit(left * (1.0 - frac) + right * frac)
-            cursor += step
-        }
-        val drop = (cursor - base).toInt()
-        if (drop > 0) {
-            head += drop.coerceAtMost(available)
-            base += drop
-            cursor = cursor.coerceAtLeast(base)
-        }
-        compact()
+    fun close() {
+        if (closed) return
+        closed = true
+        PcmNative.destroy(native)
     }
 
-    private fun compact() {
-        if (head == 0 || head < 4096) return
-        if (head >= pending.size) {
-            pending.clear()
-            head = 0
-            return
-        }
-        val tail = ArrayList<Double>(pending.size - head)
-        for (index in head until pending.size) tail.add(pending[index])
-        pending.clear()
-        pending.addAll(tail)
-        head = 0
+    private fun maxOut(frames: Int): Int {
+        val rate = sourceRate.coerceAtLeast(1)
+        // Une trame déjà en attente peut encore produire target/source échantillons.
+        val extra = targetRate / rate + 8
+        val scaled = (frames.toLong() * targetRate / rate).toInt() + extra
+        return maxOf(scaled, frames + extra)
     }
 
-    private fun emit(sample: Double) {
-        val clipped = sample.coerceIn(-32768.0, 32767.0).toInt()
-        out.write(clipped and 0xff)
-        out.write((clipped shr 8) and 0xff)
-        written += 1
+    private fun directInput(buffer: ByteBuffer, offset: Int, rawSize: Int): Pair<ByteBuffer, Int> {
+        if (buffer.isDirect) return buffer to offset
+        if (scratch.capacity() < rawSize) scratch = ByteBuffer.allocateDirect(rawSize)
+        val dup = buffer.duplicate()
+        dup.position(offset)
+        dup.limit(offset + rawSize)
+        scratch.clear()
+        scratch.put(dup)
+        return scratch to 0
+    }
+
+    private fun ensureSink(samples: Int) {
+        val need = samples * 2
+        if (need <= sink.capacity()) return
+        var cap = sink.capacity().coerceAtLeast(4096)
+        while (cap < need) cap *= 2
+        sink = ByteBuffer.allocateDirect(cap)
+    }
+
+    private fun take(samples: Int) {
+        if (samples <= 0) return
+        val nbytes = samples * 2
+        if (transfer.size < nbytes) transfer = ByteArray(nbytes)
+        sink.position(0)
+        sink.limit(nbytes)
+        sink.get(transfer, 0, nbytes)
+        out.write(transfer, 0, nbytes)
+        written += samples.toLong()
     }
 }
+
+private object PcmNative {
+    init {
+        System.loadLibrary("pcm_convert")
+    }
+
+    @JvmStatic
+    external fun create(targetRate: Int): Long
+
+    @JvmStatic
+    external fun convert(
+        handle: Long,
+        input: ByteBuffer,
+        offset: Int,
+        size: Int,
+        sourceRate: Int,
+        channels: Int,
+        floatPcm: Boolean,
+        output: ByteBuffer,
+    ): Int
+
+    @JvmStatic
+    external fun finish(handle: Long, output: ByteBuffer): Int
+
+    @JvmStatic
+    external fun destroy(handle: Long)
+
+    @JvmStatic
+    external fun pinFastCores()
+
+    @JvmStatic
+    external fun shareCores()
+
+    @JvmStatic
+    external fun relaxCores()
+}
+
+private enum class DecodePace { FAST, NORMAL, QUIET }

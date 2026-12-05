@@ -460,6 +460,7 @@ class _ScriptedDownloadService extends DownloadService {
     Episode episode, {
     String? directory,
     void Function(double progress)? onProgress,
+    void Function(String path, int totalBytes)? onGrowing,
   }) {
     return onDownload(onProgress);
   }

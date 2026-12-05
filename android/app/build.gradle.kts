@@ -79,6 +79,13 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["appName"] = "Podavio"
+        externalNativeBuild {
+            cmake {
+                // Dernier -O de la ligne : le variant debug ne laisse pas la
+                // conversion en -O0.
+                cppFlags += "-O3"
+            }
+        }
     }
 
     signingConfigs {
@@ -109,6 +116,12 @@ android {
                 // Local / sans secrets : debug (pas pour une release publique).
                 signingConfigs.getByName("debug")
             }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
         }
     }
 }

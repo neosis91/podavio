@@ -467,9 +467,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
         preferences.getStringList('podcastFilters'),
       ),
       navOrder: normalizeNavOrder(preferences.getStringList('navOrder')),
-      enqueueDownloads: preferences.getBool('enqueueDownloads') ?? true,
+      enqueueDownloads: preferences.getBool('enqueueDownloads') ?? false,
       dequeueDeletedDownloads:
-          preferences.getBool('dequeueDeletedDownloads') ?? true,
+          preferences.getBool('dequeueDeletedDownloads') ?? false,
       automaticDownload: preferences.getBool('automaticDownload') ?? false,
       automaticAudioAnalysis:
           preferences.getBool('automaticAudioAnalysis') ?? true,

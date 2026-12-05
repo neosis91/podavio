@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podavio/data/analysis_overview.dart';
+import 'package:podavio/data/audio_analysis.dart';
 import 'package:podavio/data/episode_analysis.dart';
 
 void main() {
@@ -52,7 +53,7 @@ void main() {
     expect(view.steps[3].status, AnalysisOverviewStatus.pending);
   });
 
-  test('the header percent groups the four steps', () {
+  test('the header percent groups the nine steps', () {
     final waiting = describeEpisodeAnalysis(
       episode(),
       running: false,
@@ -66,9 +67,9 @@ void main() {
       runningPhase: 1,
       queued: false,
     );
-    expect(groupedStepPercent(decoding.steps), 25);
-    expect(groupedStepPercent(decoding.steps, decodeFraction: 0.5), 38);
-    expect(groupedStepPercent(decoding.steps, decodeFraction: 1), 50);
+    expect(groupedStepPercent(decoding.steps), 11);
+    expect(groupedStepPercent(decoding.steps, decodeFraction: 0.5), 17);
+    expect(groupedStepPercent(decoding.steps, decodeFraction: 1), 22);
 
     final done = describeEpisodeAnalysis(
       episode(status: 'done', chromaprint: true),
@@ -173,5 +174,31 @@ void main() {
     expect(view.steps[1].status, AnalysisOverviewStatus.inProgress);
     expect(view.steps[2].status, AnalysisOverviewStatus.pending);
     expect(view.steps[3].status, AnalysisOverviewStatus.pending);
+  });
+
+  test('displayed phases stay aligned with the analysis steps', () {
+    expect(
+      EpisodeAnalysisPhase.values.map((phase) => phase.name),
+      AnalysisStep.values.map((step) => step.name),
+    );
+  });
+
+  test('a finished step keeps its exact milliseconds', () {
+    final fast = analysisDurationText(850, running: false);
+    expect(fast.key, '{milliseconds} ms');
+    expect(fast.params['milliseconds'], '850');
+
+    final clock = analysisDurationText(850, running: true);
+    expect(clock.key, '{seconds} s');
+    expect(clock.params['seconds'], '0');
+
+    final measured = analysisDurationText(206400, running: false);
+    expect(measured.key, '{minutes} min {seconds} s');
+    expect(measured.params['minutes'], '3');
+    expect(measured.params['seconds'], '26.400');
+
+    final whole = analysisDurationText(180000, running: false);
+    expect(whole.params['minutes'], '3');
+    expect(whole.params['seconds'], '00');
   });
 }

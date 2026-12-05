@@ -127,6 +127,12 @@ final activeSkipSegmentsProvider =
       return ref.watch(databaseProvider).watchActiveSkipSegments(id);
     });
 
+/// Passages actifs d’un podcast, avec le nom et l’épisode.
+final podcastPassagesProvider =
+    StreamProvider.family<List<PodcastPassageRow>, int>((ref, podcastId) {
+      return ref.watch(databaseProvider).watchPodcastPassages(podcastId);
+    });
+
 /// Chapitres du flux, avec les passages détectés insérés dedans.
 final displayChaptersProvider =
     StreamProvider.family<List<DisplayChapter>, int>((ref, id) {

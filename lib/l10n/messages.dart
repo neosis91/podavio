@@ -26,6 +26,8 @@ const _fr = <String, String>{
   '1 episode': '1 épisode',
   '1 episode left': '1 épisode restant',
   '1 failure': '1 échec',
+  '1 ms earlier': '1 ms plus tôt',
+  '1 ms later': '1 ms plus tard',
   '1 new episode from {podcast}': '1 nouvel épisode de {podcast}',
   '1 parallel download': '1 téléchargement en parallèle',
   '1 person is listening.': '1 personne écoute.',
@@ -175,6 +177,9 @@ const _fr = <String, String>{
   'Comparing episodes': 'Comparaison des épisodes',
   'Comparing {title} with the other episodes':
       'Comparaison de {title} avec les autres épisodes',
+  'Computing the fingerprint, speech and waveform':
+      'Calcul de l’empreinte, de la parole et de la forme d’onde',
+  'Computing the spectrogram': 'Calcul du spectrogramme',
   'Connect a device': 'Connecter un appareil',
   'Connect a synchronization service to enable this.':
       'Reliez un service de synchronisation pour l’activer.',
@@ -426,6 +431,7 @@ const _fr = <String, String>{
   'No next episode in the queue':
       'Pas d’épisode suivant dans la file d’attente',
   'No passage created yet. Create one from an episode, the player or the button above: the analysis then searches for it in the other downloaded episodes.': 'Aucune portion créée pour l’instant. Créez-en une depuis un épisode, le lecteur ou le bouton ci-dessus : l’analyse la cherche ensuite dans les autres épisodes téléchargés.',
+  'No passage on this episode.': 'Aucune portion sur cet épisode.',
   'No passages created yet': 'Aucune portion créée',
   'No segments yet': 'Aucune séquence pour l’instant',
   'No subscribed podcasts': 'Aucun podcast abonné',
@@ -465,6 +471,7 @@ const _fr = <String, String>{
   'Outside the app': 'Hors de l’application',
   'Parallel downloads': 'Téléchargements en parallèle',
   'Parenting': 'Parentalité',
+  'Passages': 'Portions',
   'Passages created by hand': 'Portions créées à la main',
   'Passages created by hand, searched for in downloaded episodes.':
       'Portions créées à la main, cherchées dans les épisodes téléchargés.',
@@ -555,6 +562,9 @@ const _fr = <String, String>{
   'Saving the fingerprint': 'Enregistrement de l’empreinte',
   'Saving the fingerprint of {title}':
       'Enregistrement de l’empreinte de {title}',
+  'Saving the found passages': 'Enregistrement des passages trouvés',
+  'Saving the spectrogram': 'Enregistrement du spectrogramme',
+  'Saving the waveform': 'Enregistrement de la forme d’onde',
   'Scan the QR code': 'Scanner le code QR',
   'Scan the code': 'Scanner le code',
   'Scanning is available on the phone':
@@ -757,8 +767,11 @@ const _fr = <String, String>{
   '{count} people are listening.': '{count} personnes écoutent.',
   '{count} podcasts to refresh': '{count} podcasts à actualiser',
   '{count} waiting': '{count} en attente',
+  '{hours} h {minutes} min {seconds} s': '{hours} h {minutes} min {seconds} s',
+  '{milliseconds} ms': '{milliseconds} ms',
   '{minutes} min {seconds} s': '{minutes} min {seconds} s',
   '{percent} %': '{percent} %',
+  '{seconds} s': '{seconds} s',
   '{seconds} seconds': '{seconds} secondes',
 };
 

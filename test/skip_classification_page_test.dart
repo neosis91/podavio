@@ -9,14 +9,16 @@ import 'package:podavio/data/providers.dart';
 import 'package:podavio/data/segment_edit.dart';
 import 'package:podavio/data/skip_segments.dart';
 import 'package:podavio/data/analysis_overview.dart';
+import 'package:podavio/data/download_controller.dart';
 import 'package:podavio/ui/podcast/skip_classification_page.dart';
 import 'package:podavio/ui/settings/analysis_status_mark.dart';
+import 'package:podavio/ui/widgets/episode_tile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('the page explains that only hand-made passages are searched', (
+  testWidgets('the page lists episodes and leaves passages to analysis', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -64,8 +66,8 @@ void main() {
     if (!texts.contains('Analyser les épisodes téléchargés')) {
       throw StateError('bouton manquant: $texts');
     }
-    if (!texts.any((text) => text.startsWith('Aucune portion créée'))) {
-      throw StateError('explication manquante');
+    if (texts.any((text) => text.startsWith('Aucune portion créée'))) {
+      throw StateError('les portions sont dans la gestion des analyses');
     }
     if (texts.any((text) => text.contains('titre de chapitre'))) {
       throw StateError('les chapitres ne sont plus proposés');
@@ -74,7 +76,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('old detected passages are hidden, hand-made ones are listed', (
+  testWidgets('the episode stays listed without its passages', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -148,7 +150,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Générique'), findsOneWidget);
+    expect(find.text('Générique'), findsNothing);
     expect(find.text('Refrain'), findsNothing);
     expect(find.text('Episode pub'), findsOneWidget);
     expect(find.byType(ExpansionTile), findsNothing);
@@ -218,7 +220,10 @@ void main() {
     expect(find.text('Décodage de l’audio'), findsOneWidget);
     expect(find.text('Détail des analyses'), findsNothing);
     expect(find.text('Analyse en cours (2 restants)'), findsNothing);
-    expect(find.text('Analyser automatiquement les téléchargements'), findsOneWidget);
+    expect(
+      find.text('Analyser automatiquement les téléchargements'),
+      findsOneWidget,
+    );
     final button = find.widgetWithText(
       FilledButton,
       'Analyser les épisodes téléchargés',
@@ -242,11 +247,155 @@ void main() {
       tester.widget<ExpansionTile>(find.byType(ExpansionTile)).enabled,
       isTrue,
     );
+    expect(find.byIcon(Icons.expand_more), findsNothing);
+    final rights = [
+      for (final element in find.byType(AnalysisStatusMark).evaluate())
+        tester.getRect(find.byWidget(element.widget)).right,
+    ];
+    expect(rights, isNotEmpty);
+    for (final edge in rights) {
+      expect(edge, rights.first);
+    }
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1));
   });
+
+  testWidgets('the analysis percent stays visible during a download', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(
+      const FeedDraft(
+        feedUrl: 'https://example.com/feed.xml',
+        title: 'Essai',
+        author: 'Auteur',
+        description: 'Description',
+        episodes: [
+          EpisodeDraft(
+            guid: 'a',
+            title: 'Podchiasse les applis de rencontre et les lourds jets',
+            description: 'Notes',
+            audioUrl: 'https://example.com/a.mp3',
+          ),
+        ],
+      ),
+    )).podcastId;
+    final episodeId = (await database.episodesForPodcast(podcastId)).single.id;
+    final progress = AudioAnalysisProgress(
+      runningEpisodeId: episodeId,
+      runningPodcastId: podcastId,
+      runningDurationSeconds: 6606,
+      runningSince: DateTime.now().subtract(const Duration(seconds: 30)),
+      step: AnalysisStep.decoding,
+      stepAt: DateTime.now(),
+      decodeSamples: 1000,
+      decodeExpected: 10000,
+      decodeSampleRate: 11025,
+      decodeStarted: DateTime.now().subtract(const Duration(seconds: 20)),
+    );
+
+    tester.view.physicalSize = const Size(411, 891);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          databaseProvider.overrideWithValue(database),
+          podcastAnalysisKickProvider.overrideWith((ref, id) {}),
+          audioAnalysisProvider.overrideWith(() => _FixedAnalysis(progress)),
+          downloadProgressProvider.overrideWith(
+            () => _FixedDownloads({episodeId: 0.42}),
+          ),
+        ],
+        child: MaterialApp(home: SkipClassificationPage(podcastId: podcastId)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final percent = find.text('12 %');
+    expect(percent, findsOneWidget);
+    expect(find.text('0 %'), findsNothing);
+    final rect = tester.getRect(percent);
+    expect(rect.right, lessThanOrEqualTo(411));
+    expect(rect.left, greaterThanOrEqualTo(0));
+    expect(rect.width, greaterThan(0));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('a download hides the analysis indicator', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(
+      const FeedDraft(
+        feedUrl: 'https://example.com/feed.xml',
+        title: 'Essai',
+        author: 'Auteur',
+        description: 'Description',
+        episodes: [
+          EpisodeDraft(
+            guid: 'a',
+            title: 'Un',
+            description: 'Notes',
+            audioUrl: 'https://example.com/a.mp3',
+          ),
+        ],
+      ),
+    )).podcastId;
+    final episodeId = (await database.episodesForPodcast(podcastId)).single.id;
+
+    tester.view.physicalSize = const Size(411, 891);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          databaseProvider.overrideWithValue(database),
+          podcastAnalysisKickProvider.overrideWith((ref, id) {}),
+          downloadProgressProvider.overrideWith(
+            () => _FixedDownloads({episodeId: 0.42}),
+          ),
+        ],
+        child: MaterialApp(home: SkipClassificationPage(podcastId: podcastId)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('0 %'), findsNothing);
+    expect(find.byType(AnalysisStatusMark), findsNothing);
+    expect(find.byType(DownloadProgressRing), findsOneWidget);
+    expect(find.byType(ExpansionTile), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+}
+
+class _FixedDownloads extends DownloadProgressNotifier {
+  _FixedDownloads(this.values);
+
+  final Map<int, double> values;
+
+  @override
+  Map<int, double> build() => values;
 }
 
 class _FixedAnalysis extends AudioAnalysisController {

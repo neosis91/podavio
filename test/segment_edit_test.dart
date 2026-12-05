@@ -565,8 +565,8 @@ void main() {
       await tester.tap(find.byKey(const Key('end-plus')));
       await tester.tap(find.byKey(const Key('end-plus')));
       await tester.pump();
-      expect(find.text('0:19.5'), findsOneWidget);
-      expect(find.text('0:31.0'), findsOneWidget);
+      expect(find.text('0:19.500'), findsOneWidget);
+      expect(find.text('0:31.000'), findsOneWidget);
       await tester.tap(find.text('Enregistrer'));
       await tester.pump();
       expect(saved, [(19500, 31000)]);
@@ -581,7 +581,7 @@ void main() {
         Offset(box.width / 10, 0),
       );
       await tester.pump();
-      expect(find.text('0:10.0'), findsOneWidget);
+      expect(find.text('0:10.000'), findsOneWidget);
       await tester.tap(find.text('Enregistrer'));
       await tester.pump();
       expect(saved, [(20000, 30000)]);
@@ -617,8 +617,8 @@ void main() {
       final playhead = ValueNotifier<int?>(12000);
       addTearDown(playhead.dispose);
       final saved = await pump(tester, listened: listened, playhead: playhead);
-      // Durée du passage et début de vue : les deux affichent 0:10.0.
-      expect(find.text('0:10.0'), findsNWidgets(2));
+      // Durée du passage et début de vue : les deux affichent 0:10.000.
+      expect(find.text('0:10.000'), findsNWidgets(2));
 
       playhead.value = 25000;
       await tester.pump();
@@ -629,8 +629,8 @@ void main() {
 
       await tester.tap(find.byTooltip('Zoomer'));
       await tester.pump();
-      // La vue s’est resserrée : seul le libellé de durée reste à 0:10.0.
-      expect(find.text('0:10.0'), findsOneWidget);
+      // La vue s’est resserrée : seul le libellé de durée reste à 0:10.000.
+      expect(find.text('0:10.000'), findsOneWidget);
 
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);

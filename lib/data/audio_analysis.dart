@@ -129,7 +129,18 @@ final podcastAnalysisKickProvider = Provider.family<void, int>((
   );
 });
 
-enum AnalysisStep { preparing, decoding, saving, matching }
+/// Même ordre que [EpisodeAnalysisPhase]. L’écran s’aligne sur l’index.
+enum AnalysisStep {
+  preparing,
+  decoding,
+  fingerprint,
+  spectrogram,
+  saving,
+  savingWaveform,
+  savingSpectrogram,
+  matching,
+  savingMatches,
+}
 
 /// Rythme observé sur ce téléphone avant la première mesure de la session :
 /// 1447 s d’audio en 217 s, 1512 s en 211 s, 321 s en 53 s.
@@ -188,6 +199,7 @@ class AudioAnalysisProgress {
     this.decodeSampleRate,
     this.decodeStarted,
     this.decodeReportedAt,
+    this.stepMsByEpisode = const {},
   });
 
   final int? runningEpisodeId;
@@ -207,7 +219,12 @@ class AudioAnalysisProgress {
   final DateTime? decodeStarted;
 
   /// Dernière mesure d’échantillons. Le temps restant part de là.
+  /// Dernière mesure d’échantillons.
   final DateTime? decodeReportedAt;
+
+  /// Durée exacte, en millisecondes, des étapes déjà finies dans cette
+  /// session. La clé est l’épisode.
+  final Map<int, Map<AnalysisStep, int>> stepMsByEpisode;
 
   Duration? remainingFor(int podcastId, DateTime now) {
     return estimateAnalysisRemaining(
@@ -242,11 +259,17 @@ class _Job {
     required this.durationSeconds,
     required this.force,
     required this.automatic,
+    this.growingPath,
+    this.untilBytes,
   });
 
   final int episodeId;
   final int podcastId;
   final int? durationSeconds;
+
+  /// Fichier encore en cours d’écriture, et sa taille finale.
+  final String? growingPath;
+  final int? untilBytes;
   bool force;
   final bool automatic;
   var finished = false;
@@ -357,6 +380,11 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
   int? _decodeSampleRate;
   DateTime? _decodeStarted;
   DateTime? _decodeReportedAt;
+  final _stepMsByEpisode = <int, Map<AnalysisStep, int>>{};
+  var _stepOpen = false;
+
+  /// Étapes envoyées par l’isolate du décodage (`fingerprint`, `spectrogram`).
+  void Function(String phase)? _decodePhase;
   Future<void>? _pumpFuture;
   final _comparisons = ComparisonPassQueue();
   Future<void> _comparisonTurn = Future<void>.value();
@@ -418,7 +446,8 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
   }
 
   /// Un délai de test plus court que le plancher est respecté tel quel.
-  Duration _budgetFor(int? durationSeconds) {
+  Duration _budgetFor(int? durationSeconds, {bool growing = false}) {
+    if (growing) return audioAnalysisBudgetCeiling;
     final configured = _budget;
     if (configured < audioAnalysisBudget) return configured;
     return analysisBudgetFor(durationSeconds, floor: configured);
@@ -493,14 +522,34 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
   }
 
   /// [force] recalcule l’empreinte. [automatic] respecte le réglage.
+  /// Le téléchargement est fini. Attend l’analyse commencée sur le fichier
+  /// partiel, puis la recommence sur le fichier complet si elle n’a pas abouti.
+  Future<void> completeDownloadedEpisode(int episodeId) async {
+    await enqueueEpisode(episodeId, automatic: true);
+    if (!ref.mounted) return;
+    final database = ref.read(databaseProvider);
+    final stored = await database.fingerprintForEpisode(episodeId);
+    final mel = await database.logMelForEpisode(episodeId);
+    final status = await database.fingerprintStatus(episodeId);
+    final ready =
+        stored != null &&
+        isChromaprintPrint(stored.data) &&
+        stored.speech != null &&
+        mel != null &&
+        status == 'done';
+    if (ready) return;
+    await enqueueEpisode(episodeId, force: true, automatic: true);
+  }
+
   Future<void> enqueueEpisode(
     int episodeId, {
     bool force = false,
     bool automatic = false,
+    String? growingPath,
+    int? untilBytes,
   }) async {
     try {
-      if (!ref.mounted) return;
-      if (automatic && !_automaticAllowed) return;
+      if (!ref.mounted || (automatic && !_automaticAllowed)) return;
       if (_reserved.contains(episodeId)) {
         await _join(episodeId, force: force);
         return;
@@ -512,7 +561,12 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
         return;
       }
       final path = episode.downloadPath?.trim() ?? '';
-      if (path.isEmpty) {
+      final growing =
+          path.isEmpty &&
+          growingPath != null &&
+          untilBytes != null &&
+          untilBytes > 0;
+      if (path.isEmpty && !growing) {
         _release(episodeId);
         return;
       }
@@ -522,6 +576,8 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
         durationSeconds: episode.durationSeconds,
         force: force || _joinForce.remove(episodeId),
         automatic: automatic,
+        growingPath: growing ? growingPath : null,
+        untilBytes: growing ? untilBytes : null,
       );
       final waiting = _joiners.remove(episodeId);
       if (waiting != null) job.followers.addAll(waiting);
@@ -767,6 +823,10 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
       decodeSampleRate: _decodeSampleRate,
       decodeStarted: _decodeStarted,
       decodeReportedAt: _decodeReportedAt,
+      stepMsByEpisode: {
+        for (final entry in _stepMsByEpisode.entries)
+          entry.key: Map<AnalysisStep, int>.of(entry.value),
+      },
       pending: [
         for (final waiting in _wait)
           (
@@ -794,11 +854,24 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     _measuredAudioSeconds += seconds;
   }
 
-  void _step(AnalysisStep step) {
-    if (!ref.mounted || state.runningEpisodeId == null || state.step == step) {
-      return;
-    }
+  void _beginStep(AnalysisStep step) {
+    if (!ref.mounted || _running == null || _running!.stopped) return;
+    if (_stepOpen && state.step == step) return;
+    _closeStep();
+    _stepOpen = true;
     _emit(_view(step: step, stepAt: DateTime.now()));
+  }
+
+  /// Fige la durée de l’étape en cours. Un second appel ne la rallonge pas.
+  void _closeStep() {
+    if (!_stepOpen) return;
+    _stepOpen = false;
+    final step = state.step;
+    final started = state.stepAt;
+    final episodeId = _running?.episodeId;
+    if (step == null || started == null || episodeId == null) return;
+    final ms = DateTime.now().difference(started).inMilliseconds;
+    (_stepMsByEpisode[episodeId] ??= {})[step] = ms < 0 ? 0 : ms;
   }
 
   Future<void> _ensurePump() {
@@ -816,12 +889,16 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
         }
         _running = job;
         _runningSince = DateTime.now();
-        _emit(_view(step: AnalysisStep.preparing, stepAt: _runningSince));
+        _stepMsByEpisode[job.episodeId] = {};
+        _stepOpen = false;
+        _beginStep(AnalysisStep.preparing);
         try {
           await _analyze(job);
         } catch (error, stack) {
           debugPrint('Analyse audio: $error\n$stack');
         } finally {
+          _closeStep();
+          _decodePhase = null;
           _running = null;
           if (job.again &&
               ref.mounted &&
@@ -832,6 +909,8 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
               durationSeconds: job.durationSeconds,
               force: true,
               automatic: job.automatic,
+              growingPath: job.growingPath,
+              untilBytes: job.untilBytes,
             );
             next.followers.addAll(job.followers);
             job.followers.clear();
@@ -864,7 +943,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     final database = ref.read(databaseProvider);
     final episode = await database.episodeById(job.episodeId);
     if (episode == null || stopped()) return;
-    _step(AnalysisStep.matching);
+    _beginStep(AnalysisStep.matching);
     final match = Stopwatch()..start();
     await _alone(
       () => syncPodcastAnalysis(
@@ -873,8 +952,16 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
         focusEpisodeId: episode.id,
         offUi: _offUiMatch,
         stopped: stopped,
+        onPhase: (phase) {
+          if (stopped() || phase != 'save') return;
+          _beginStep(AnalysisStep.savingMatches);
+        },
       ),
     );
+    if (!stopped() && state.step != AnalysisStep.savingMatches) {
+      _beginStep(AnalysisStep.savingMatches);
+    }
+    _closeStep();
     if (stopped()) return;
     job.finished = true;
     debugPrint(
@@ -898,18 +985,21 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     }());
     var timedOut = false;
     _budgetTimer?.cancel();
-    _budgetTimer = Timer(_budgetFor(job.durationSeconds), () {
-      if (done.isCompleted) return;
-      timedOut = true;
-      _epoch++;
-      _decodeWorker?.kill();
-      _decodeSamples = null;
-      _decodeExpected = null;
-      _decodeSampleRate = null;
-      _decodeStarted = null;
-      _decodeReportedAt = null;
-      done.complete();
-    });
+    _budgetTimer = Timer(
+      _budgetFor(job.durationSeconds, growing: job.untilBytes != null),
+      () {
+        if (done.isCompleted) return;
+        timedOut = true;
+        _epoch++;
+        _decodeWorker?.kill();
+        _decodeSamples = null;
+        _decodeExpected = null;
+        _decodeSampleRate = null;
+        _decodeStarted = null;
+        _decodeReportedAt = null;
+        done.complete();
+      },
+    );
     try {
       await done.future;
     } finally {
@@ -934,7 +1024,8 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     try {
       final episode = await database.episodeById(job.episodeId);
       if (!live() || episode == null) return false;
-      final path = episode.downloadPath?.trim() ?? '';
+      final published = episode.downloadPath?.trim() ?? '';
+      final path = published.isNotEmpty ? published : (job.growingPath ?? '');
       if (path.isEmpty) return false;
       final existing = job.force
           ? null
@@ -946,15 +1037,35 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
       final needPrint = existing == null || !isChromaprintPrint(existing.data);
       final needSpeech = existing == null || existing.speech == null;
       if (needPrint || mel == null || needSpeech) {
-        _step(AnalysisStep.decoding);
+        _beginStep(AnalysisStep.decoding);
         await database.markFingerprintRunning(episode.id);
         if (!live()) return false;
+        _decodePhase = (phase) {
+          if (!live() || _running?.episodeId != episode.id) return;
+          switch (phase) {
+            case 'fingerprint':
+              _beginStep(AnalysisStep.fingerprint);
+            case 'spectrogram':
+              _beginStep(AnalysisStep.spectrogram);
+          }
+        };
+        var postponed = false;
         final analyzed = await _analyzeDecoded(
           ref.read(pcmDecoderProvider),
           path,
           paced: true,
           offUi: _offUiPaced,
-          budget: nativeDecodeBudgetFor(_budgetFor(episode.durationSeconds)),
+          budget: nativeDecodeBudgetFor(
+            _budgetFor(
+              episode.durationSeconds,
+              growing: published.isEmpty && job.untilBytes != null,
+            ),
+          ),
+          untilBytes: published.isEmpty ? job.untilBytes : null,
+          onPostponed: () {
+            postponed = true;
+          },
+          onPhase: _decodePhase,
           onProgress: (samples, expected, sampleRate) {
             if (!live() || _running?.episodeId != episode.id) return;
             final total = expected > 0
@@ -968,6 +1079,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
             _emit(_view(step: state.step, stepAt: state.stepAt));
           },
         );
+        _decodePhase = null;
         _decodeSamples = null;
         _decodeExpected = null;
         _decodeSampleRate = null;
@@ -975,6 +1087,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
         _decodeReportedAt = null;
         if (!live()) return false;
         if (analyzed == null) {
+          if (postponed) return false;
           await database.markFingerprintFailed(episode.id);
           debugPrint(
             'Analyse audio: pas d’empreinte pour l’épisode ${episode.id}.',
@@ -992,8 +1105,8 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
           'rss ${analyzed.peakRss} o, retenu ${analyzed.retainedBytes} o',
         );
         if (!live()) return false;
+        _beginStep(AnalysisStep.saving);
         if (needPrint || job.force || needSpeech) {
-          _step(AnalysisStep.saving);
           await database.upsertEpisodeFingerprint(
             episodeId: episode.id,
             data: encodeFingerprint(analyzed.fingerprint),
@@ -1002,10 +1115,12 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
           );
         }
         if (!live()) return false;
+        _beginStep(AnalysisStep.savingWaveform);
         if (analyzed.envelope.isNotEmpty) {
           await database.setFingerprintEnvelope(episode.id, analyzed.envelope);
         }
         if (!live()) return false;
+        _beginStep(AnalysisStep.savingSpectrogram);
         if (analyzed.logMel != null) {
           await database.upsertEpisodeLogMel(
             episodeId: episode.id,
@@ -1046,7 +1161,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     void Function(List<Object?> message) entry,
     Object? message,
   ) {
-    return _spawnTracked(entry, message, paced: true);
+    return _spawnTracked(entry, message, paced: true, onPhase: _decodePhase);
   }
 
   Future<Object?> _spawnTracked(
@@ -1054,9 +1169,14 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     Object? message, {
     required bool paced,
     bool match = false,
+    void Function(String phase)? onPhase,
   }) async {
-    final tracked = await trackAnalysisIsolate(entry, message, paced: paced);
-    _tracked.add(tracked);
+    final tracked = await trackAnalysisIsolate(
+      entry,
+      message,
+      paced: paced,
+      onPhase: onPhase,
+    );
     if (paced) _decodeWorker = tracked;
     if (match) _matchWorker = tracked;
     try {
@@ -1112,6 +1232,7 @@ Future<TrackedAnalysis> trackAnalysisIsolate(
   void Function(List<Object?> message) entry,
   Object? message, {
   bool paced = false,
+  void Function(String phase)? onPhase,
 }) async {
   final port = ReceivePort();
   final errors = ReceivePort();
@@ -1162,6 +1283,10 @@ Future<TrackedAnalysis> trackAnalysisIsolate(
       });
       return;
     }
+    if (onPhase != null && event is String) {
+      onPhase(event);
+      return;
+    }
     if (!incoming.isCompleted) {
       grace?.cancel();
       incoming.complete(event);
@@ -1199,13 +1324,45 @@ Future<PcmAnalysis?> _analyzeDecoded(
   Duration budget = nativeDecodeBudget,
   Future<Object?> Function(void Function(List<Object?>), Object?)? offUi,
   void Function(int samples, int expected, int sampleRate)? onProgress,
+  void Function(String phase)? onPhase,
+  int? untilBytes,
+  void Function()? onPostponed,
 }) async {
+  Future<Object?>? followed;
+  String? livePath;
+  void startFollow(String pcmPath) {
+    if (followed != null || pcmPath.isEmpty) return;
+    livePath = pcmPath;
+    followed = (offUi ?? _spawn)(
+      paced ? analyzePcmPacedEntry : analyzePcmEntry,
+      <Object?>[pcmPath, true],
+    );
+  }
+
   final decoded = await decoder.decode(
     path,
     budget: budget,
     onProgress: onProgress,
+    untilBytes: untilBytes,
+    onPostponed: onPostponed,
+    onPcmPath: startFollow,
   );
-  if (decoded == null) return null;
+  final started = followed;
+  if (decoded == null) {
+    if (livePath != null) {
+      try {
+        await File('$livePath.fail').writeAsString('');
+      } catch (_) {}
+    }
+    if (started != null) {
+      try {
+        await started.timeout(const Duration(seconds: 2));
+      } catch (_) {}
+    }
+    if (livePath != null) await _deleteDecoded(livePath!);
+    return null;
+  }
+  var consumed = false;
   try {
     if (decoded.sampleRate != chromaprintSampleRate) {
       debugPrint(
@@ -1213,10 +1370,14 @@ Future<PcmAnalysis?> _analyzeDecoded(
       );
       return null;
     }
-    final raw = await (offUi ?? _spawn)(
-      paced ? analyzePcmPacedEntry : analyzePcmEntry,
-      decoded.path,
-    );
+    if (started == null) onPhase?.call('fingerprint');
+    final raw = started != null
+        ? await started
+        : await (offUi ?? _spawn)(
+            paced ? analyzePcmPacedEntry : analyzePcmEntry,
+            decoded.path,
+          );
+    consumed = started != null;
     if (raw is! List || raw.length < 9 || raw.first == 'error') return null;
     return PcmAnalysis(
       fingerprint: (raw[0]! as List).cast<int>(),
@@ -1234,6 +1395,11 @@ Future<PcmAnalysis?> _analyzeDecoded(
     );
   } finally {
     await _deleteDecoded(decoded.path);
+    if (started != null && !consumed) {
+      try {
+        await started;
+      } catch (_) {}
+    }
   }
 }
 
@@ -1270,7 +1436,17 @@ void analyzePcmEntry(List<Object?> args) {
 /// Le [ReceivePort] ouvert garde l’isolate en vie le temps du calcul.
 void analyzePcmPacedEntry(List<Object?> args) {
   final send = args[0]! as SendPort;
-  final path = args[1]! as String;
+  final message = args[1];
+  final String path;
+  var follow = false;
+  if (message is String) {
+    path = message;
+  } else if (message is List && message.isNotEmpty && message.first is String) {
+    path = message.first! as String;
+    follow = message.length > 1 && message[1] == true;
+  } else {
+    Isolate.exit(send, <Object?>['error', 'chemin PCM absent', '']);
+  }
   final inbox = ReceivePort();
   send.send(inbox.sendPort);
   var mode = 'fast';
@@ -1279,7 +1455,12 @@ void analyzePcmPacedEntry(List<Object?> args) {
   });
   unawaited(() async {
     try {
-      final result = await analyzePcmFilePaced(path, () => mode);
+      final result = await analyzePcmFilePaced(
+        path,
+        () => mode,
+        onPhase: (phase) => send.send(phase),
+        sealed: follow ? () => File('$path.done').existsSync() : null,
+      );
       Isolate.exit(send, _pcmMessage(result));
     } catch (error, stack) {
       Isolate.exit(send, <Object?>['error', '$error', '$stack']);
@@ -1333,9 +1514,13 @@ void traceAnalysis(String message) {
 
 Future<void> _deleteDecoded(String path) async {
   if (!path.contains('podavio-pcm-')) return;
-  final file = File(path);
-  if (await file.exists()) {
-    await file.delete();
+  for (final suffix in ['', '.done', '.fail']) {
+    final file = File('$path$suffix');
+    if (await file.exists()) {
+      try {
+        await file.delete();
+      } catch (_) {}
+    }
   }
 }
 
@@ -1359,6 +1544,7 @@ Future<void> syncPodcastAnalysis(
   Future<Object?> Function(void Function(List<Object?>), Object?)? offUi,
   Set<int>? onlyTemplateIds,
   bool Function()? stopped,
+  void Function(String phase)? onPhase,
 }) async {
   if (stopped?.call() == true) return;
   var ownSearched = await database.manualTemplateIds(podcastId);
@@ -1467,6 +1653,7 @@ Future<void> syncPodcastAnalysis(
         : await offUi(planAnalysisEntry, message);
     if (stopped?.call() == true) return;
     if (raw is Map) {
+      onPhase?.call('save');
       final plan = decodeAnalysisPlan(Map<Object?, Object?>.from(raw));
       await applyAnalysisPlan(
         database,

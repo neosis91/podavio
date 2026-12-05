@@ -1,14 +1,76 @@
 import 'analysis_overview.dart';
 
 /// Étapes montrées pour un épisode, dans l’ordre où l’analyse les fait.
-enum EpisodeAnalysisPhase { preparing, decoding, saving, matching }
+///
+/// Même ordre et mêmes noms que `AnalysisStep`.
+enum EpisodeAnalysisPhase {
+  preparing,
+  decoding,
+  fingerprint,
+  spectrogram,
+  saving,
+  savingWaveform,
+  savingSpectrogram,
+  matching,
+  savingMatches,
+}
 
 const episodeAnalysisPhaseLabel = <EpisodeAnalysisPhase, String>{
   EpisodeAnalysisPhase.preparing: 'Preparing the episode',
   EpisodeAnalysisPhase.decoding: 'Decoding the audio',
+  EpisodeAnalysisPhase.fingerprint:
+      'Computing the fingerprint, speech and waveform',
+  EpisodeAnalysisPhase.spectrogram: 'Computing the spectrogram',
   EpisodeAnalysisPhase.saving: 'Saving the fingerprint',
+  EpisodeAnalysisPhase.savingWaveform: 'Saving the waveform',
+  EpisodeAnalysisPhase.savingSpectrogram: 'Saving the spectrogram',
   EpisodeAnalysisPhase.matching: 'Comparing episodes',
+  EpisodeAnalysisPhase.savingMatches: 'Saving the found passages',
 };
+
+/// Texte exact d’une durée mesurée.
+///
+/// Une étape en cours suit l’horloge à la seconde. Une étape finie
+/// garde les millisecondes : `5.723 s`, ou `850 ms` sous la seconde.
+({String key, Map<String, String> params}) analysisDurationText(
+  int milliseconds, {
+  required bool running,
+}) {
+  final ms = milliseconds < 0 ? 0 : milliseconds;
+  if (!running && ms < 1000) {
+    return (key: '{milliseconds} ms', params: {'milliseconds': '$ms'});
+  }
+  final whole = ms ~/ 1000;
+  final fraction = ms % 1000;
+  final hours = whole ~/ 3600;
+  final minutes = (whole % 3600) ~/ 60;
+  final seconds = whole % 60;
+  final showFraction = !running && fraction != 0;
+  final padded = hours > 0 || minutes > 0;
+  final secondText = StringBuffer(
+    padded ? seconds.toString().padLeft(2, '0') : '$seconds',
+  );
+  if (showFraction) {
+    secondText.write('.${fraction.toString().padLeft(3, '0')}');
+  }
+  if (hours > 0) {
+    return (
+      key: '{hours} h {minutes} min {seconds} s',
+      params: {
+        'hours': '$hours',
+        'minutes': '$minutes',
+        'seconds': secondText.toString(),
+      },
+    );
+  }
+  if (minutes > 0) {
+    return (
+      key: '{minutes} min {seconds} s',
+      params: {'minutes': '$minutes', 'seconds': secondText.toString()},
+    );
+  }
+  return (key: '{seconds} s', params: {'seconds': secondText.toString()});
+}
 
 /// Ce que la base sait d’un épisode téléchargé, sans l’état en direct.
 class EpisodeAnalysisSnapshot {
@@ -89,7 +151,8 @@ List<EpisodeAnalysisStep> _steps(
   int? runningPhase,
 }) {
   if (running) {
-    final current = (runningPhase ?? 0).clamp(0, 3);
+    final last = EpisodeAnalysisPhase.values.length - 1;
+    final current = (runningPhase ?? 0).clamp(0, last);
     return [
       for (var index = 0; index < EpisodeAnalysisPhase.values.length; index++)
         EpisodeAnalysisStep(
@@ -112,7 +175,9 @@ List<EpisodeAnalysisStep> _steps(
     ];
   }
   if (episode.fingerprintStatus == 'failed') {
-    final failedAt = episode.chromaprint ? 2 : 1;
+    final failedAt = episode.chromaprint
+        ? EpisodeAnalysisPhase.saving.index
+        : EpisodeAnalysisPhase.decoding.index;
     return [
       for (var index = 0; index < EpisodeAnalysisPhase.values.length; index++)
         EpisodeAnalysisStep(
@@ -126,7 +191,9 @@ List<EpisodeAnalysisStep> _steps(
     ];
   }
   if (episode.fingerprintStatus == 'running') {
-    final current = episode.chromaprint ? 2 : 1;
+    final current = episode.chromaprint
+        ? EpisodeAnalysisPhase.saving.index
+        : EpisodeAnalysisPhase.decoding.index;
     return [
       for (var index = 0; index < EpisodeAnalysisPhase.values.length; index++)
         EpisodeAnalysisStep(
@@ -145,11 +212,10 @@ List<EpisodeAnalysisStep> _steps(
   ];
 }
 
-/// Pourcentage déjà fait sur les quatre étapes, chacune pour un quart.
+/// Pourcentage déjà fait, chaque étape comptant pour la même part.
 ///
-/// Le décodage en cours ajoute la part d’audio déjà écrite, donc cette
-/// étape avance de 25 % à 50 %. Les autres étapes en cours comptent
-/// quand elles sont finies.
+/// Le décodage en cours ajoute la part d’audio déjà écrite. Les autres
+/// étapes en cours comptent quand elles sont finies.
 int groupedStepPercent(
   List<EpisodeAnalysisStep> steps, {
   double? decodeFraction,

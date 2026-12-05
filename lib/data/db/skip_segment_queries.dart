@@ -1,5 +1,20 @@
 part of '../app_database.dart';
 
+/// Passage actif d’un podcast, avec le titre de l’épisode et le nom posé.
+class PodcastPassageRow {
+  const PodcastPassageRow({
+    required this.segment,
+    required this.episodeTitle,
+    required this.label,
+  });
+
+  final SkipSegment segment;
+  final String episodeTitle;
+
+  /// Nom du gabarit, vide s’il n’a pas été ajouté.
+  final String? label;
+}
+
 /// Segment sans modèle, avec le titre de l’épisode pour l’écran de revue.
 class LooseSkipSegment {
   const LooseSkipSegment({
@@ -146,6 +161,34 @@ mixin _SkipSegmentQueries on _$AppDatabase {
 
   Stream<List<SkipSegment>> watchActiveSkipSegments(int episodeId) {
     return _activeSegments(episodeId).watch();
+  }
+
+  /// Passages actifs du podcast, du plus récent épisode au plus ancien.
+  Stream<List<PodcastPassageRow>> watchPodcastPassages(int podcastId) {
+    final query =
+        select(skipSegments).join([
+            innerJoin(episodes, episodes.id.equalsExp(skipSegments.episodeId)),
+            leftOuterJoin(
+              segmentTemplates,
+              segmentTemplates.id.equalsExp(skipSegments.templateId),
+            ),
+          ])
+          ..where(episodes.podcastId.equals(podcastId) & _activeSegment)
+          ..orderBy([
+            OrderingTerm.desc(episodes.publishedAt),
+            OrderingTerm.asc(episodes.id),
+            OrderingTerm.asc(skipSegments.startMs),
+          ]);
+    return query.watch().map((rows) {
+      return [
+        for (final row in rows)
+          PodcastPassageRow(
+            segment: row.readTable(skipSegments),
+            episodeTitle: row.read(episodes.title) ?? '',
+            label: row.read(segmentTemplates.label),
+          ),
+      ];
+    });
   }
 
   SimpleSelectStatement<$SkipSegmentsTable, SkipSegment> _activeSegments(

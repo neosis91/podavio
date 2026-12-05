@@ -73,12 +73,28 @@ PcmAnalysis analyzePcmFileSync(String path) {
 /// l’ordonnancement. `fast` ne s’arrête presque pas.
 Future<PcmAnalysis> analyzePcmFilePaced(
   String path,
-  String Function() slow,
-) async {
-  final reader = _PcmReader(path);
+  String Function() slow, {
+  void Function(String phase)? onPhase,
+  bool Function()? sealed,
+}) async {
+  final reader = _PcmReader(
+    path,
+    melSamples: sealed == null
+        ? null
+        : (logMelSearchWindowMs * logMelSampleRate) ~/ 1000,
+  );
   var chunks = 0;
   try {
-    while (reader.pull()) {
+    while (true) {
+      if (!reader.pull()) {
+        if (sealed == null) break;
+        if (File('$path.fail').existsSync()) {
+          throw StateError('PCM disparu');
+        }
+        if (sealed()) break;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        continue;
+      }
       chunks++;
       final mode = slow();
       if (mode == 'play') {
@@ -91,7 +107,7 @@ Future<PcmAnalysis> analyzePcmFilePaced(
         await Future<void>.delayed(Duration.zero);
       }
     }
-    return reader.finish();
+    return reader.finish(onPhase: onPhase);
   } finally {
     reader.close();
   }
@@ -101,11 +117,11 @@ Future<PcmAnalysis> analyzePcmFilePaced(
 /// rééchantillonnage avancent ensemble. Seules les 180 premières secondes
 /// du log-mel sont gardées.
 class _PcmReader {
-  _PcmReader(String path)
+  _PcmReader(String path, {int? melSamples})
     : _watch = Stopwatch()..start(),
       _input = File(path).openSync(),
       _resampler = LogMelResampler(
-        maxSamples: _melCap(File(path).lengthSync()),
+        maxSamples: melSamples ?? _melCap(File(path).lengthSync()),
       ),
       _peakRss = _rss();
 
@@ -124,7 +140,6 @@ class _PcmReader {
   final EnergyEnvelopeBuilder _envelope = EnergyEnvelopeBuilder();
   final LogMelResampler _resampler;
   final Uint8List _raw = Uint8List(8192 * 2);
-  final Int16List _piece = Int16List(8192);
   var _retained = 0;
   var _peakRss = 0;
   var _fingerprintUs = 0;
@@ -137,15 +152,12 @@ class _PcmReader {
 
   bool pull() {
     final read = _input.readIntoSync(_raw);
-    if (read < 2) return false;
-    final samples = read ~/ 2;
-    final view = ByteData.sublistView(_raw, 0, samples * 2);
-    for (var i = 0; i < samples; i++) {
-      _piece[i] = view.getInt16(i * 2, Endian.little);
+    final even = read & ~1;
+    if (even < 2) return false;
+    if (even < read) {
+      _input.setPositionSync(_input.positionSync() - 1);
     }
-    final slice = samples == _piece.length
-        ? _piece
-        : Int16List.sublistView(_piece, 0, samples);
+    final slice = Int16List.sublistView(_raw, 0, even);
     final finger = Stopwatch()..start();
     _hasher.add(slice);
     _fingerprintUs += finger.elapsedMicroseconds;
@@ -166,7 +178,8 @@ class _PcmReader {
     return true;
   }
 
-  PcmAnalysis finish() {
+  PcmAnalysis finish({void Function(String phase)? onPhase}) {
+    onPhase?.call('spectrogram');
     final fingerprint = _hasher.finish();
     final melWatch = Stopwatch()..start();
     final clip = computeLogMel(_resampler.output);

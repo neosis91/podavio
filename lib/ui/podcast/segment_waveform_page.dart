@@ -13,8 +13,8 @@ typedef PassageListener = Future<void> Function(int fromMs, int toMs);
 /// Écoute depuis le curseur.
 const cursorPlayMs = 10000;
 
-/// Fenêtre la plus étroite du zoom.
-const minWaveViewMs = 4000;
+/// Fenêtre la plus étroite du zoom : une milliseconde.
+const minWaveViewMs = 1;
 
 /// Distance autour d’une poignée où le doigt la saisit.
 const _handleSlop = 28.0;
@@ -32,10 +32,10 @@ class WaveformSpan {
   final Color color;
 }
 
-/// Forme d’onde autour d’un passage, avec poignées de début et de fin.
+/// Forme d’onde autour d’un passage, avec les traits de début et de fin.
 ///
 /// L’onde vient de l’enveloppe RMS 20 ms calculée à l’analyse, stockée avec
-/// l’empreinte : rien à redécoder. Une poignée se glisse, le reste de la
+/// l’empreinte : rien à redécoder. Un trait se glisse, le reste de la
 /// vue se déplace, et deux doigts zooment. L’enregistrement reste sur la
 /// page qui contient ce bloc.
 class SegmentWaveform extends StatefulWidget {
@@ -51,6 +51,7 @@ class SegmentWaveform extends StatefulWidget {
     this.accent,
     this.others = const [],
     this.selecting = true,
+    this.frameKey,
   });
 
   final Uint8List? envelope;
@@ -63,14 +64,17 @@ class SegmentWaveform extends StatefulWidget {
   /// Position de lecture dans cet épisode, `null` s’il ne joue pas.
   final ValueListenable<int?>? playhead;
 
-  /// Couleur du passage. Sans elle, les poignées restent neutres.
+  /// Couleur du passage. Sans elle, les traits restent neutres.
   final Color? accent;
 
   /// Autres passages du même épisode. Un épisode peut en porter plusieurs.
   final List<WaveformSpan> others;
 
-  /// Faux : l’onde se regarde, sans bornes ni poignées d’un nouveau passage.
+  /// Faux : l’onde se regarde, sans bornes d’un nouveau passage.
   final bool selecting;
+
+  /// Change quand un autre passage est choisi : la vue se recadre dessus.
+  final Object? frameKey;
 
   @override
   State<SegmentWaveform> createState() => _SegmentWaveformState();
@@ -86,6 +90,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   late int _viewEnd;
   _Handle? _dragging;
   int? _dragMs;
+  int? _dragOriginMs;
   var _gestureX = 0.0;
   var _gestureView = 0;
   var _gestureSpan = 1;
@@ -134,6 +139,12 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   @override
   void didUpdateWidget(SegmentWaveform oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.frameKey != oldWidget.frameKey) {
+      _dragging = null;
+      _settled = false;
+      _frame();
+      return;
+    }
     if (_dragging != null) return;
     if (!_settled && !_sameWaveSpans(widget.others, oldWidget.others)) {
       _frame();
@@ -179,14 +190,16 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     _settled = true;
     setState(() {
       final span = ((_viewEnd - _viewStart) * factor).round();
-      final focus = (widget.startMs + widget.endMs) ~/ 2;
+      final focus = widget.selecting
+          ? (widget.startMs + widget.endMs) ~/ 2
+          : (_viewStart + _viewEnd) ~/ 2;
       _setView(focus - span ~/ 2, focus + span - span ~/ 2);
     });
   }
 
   void _reveal(int ms) {
     final span = _viewEnd - _viewStart;
-    final margin = math.max(500, (span * 0.12).round());
+    final margin = math.max(1, (span * 0.12).round());
     if (ms < _viewStart + margin) {
       _setView(ms - margin, ms - margin + span);
     } else if (ms > _viewEnd - margin) {
@@ -243,11 +256,13 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
       _gestureView = _viewStart;
       _gestureSpan = math.max(1, _viewEnd - _viewStart);
       _dragging = widget.selecting ? _handleAt(_gestureX, width) : null;
-      _dragMs = _dragging == null ? null : _boundOf(_dragging!);
+      _dragOriginMs = _dragging == null ? null : _boundOf(_dragging!);
+      _dragMs = _dragOriginMs;
       return;
     }
     _dragging = null;
     _dragMs = null;
+    _dragOriginMs = null;
     _gestureSpan = math.max(1, _viewEnd - _viewStart);
     _gestureView = _viewStart;
     _gestureX = _pointerMid().dx;
@@ -273,11 +288,15 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     }
     final handle = _dragging;
     if (handle != null) {
-      final span = math.max(1, _viewEnd - _viewStart);
+      final origin = _dragOriginMs;
+      if (origin == null) return;
+      // Depuis le doigt posé : un zoom fort fait moins d’une milliseconde
+      // par événement, et les arrondir un par un les annulait.
+      final span = math.max(1, _gestureSpan);
       final delta = ((event.localPosition.dx - _gestureX) / width * span)
           .round();
-      _gestureX = event.localPosition.dx;
-      if (delta != 0) _move(handle, (_dragMs ?? _boundOf(handle)) + delta);
+      final target = origin + delta;
+      if (target != _boundOf(handle)) _move(handle, target);
       return;
     }
     final shift = -((event.localPosition.dx - _gestureX) / width * _gestureSpan)
@@ -292,6 +311,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     if (_pointers.length == 1) {
       _dragging = null;
       _dragMs = null;
+      _dragOriginMs = null;
       _pinchBase = null;
       _gestureX = _pointers.values.first.dx;
       _gestureView = _viewStart;
@@ -303,6 +323,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     final moved = _pointerMoved;
     _dragging = null;
     _dragMs = null;
+    _dragOriginMs = null;
     _pinchBase = null;
     if (moved >= 8) return;
     if (handle != null) {
@@ -385,6 +406,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                       _pointers.remove(event.pointer);
                       _dragging = null;
                       _dragMs = null;
+                      _dragOriginMs = null;
                       _pinchBase = null;
                     },
                     child: Stack(
@@ -432,7 +454,6 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                                 startMs: widget.startMs,
                                 endMs: widget.endMs,
                                 accent: accent,
-                                ink: scheme.onSurface,
                                 active: _dragging,
                               ),
                               child: const SizedBox.expand(),
@@ -499,12 +520,15 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   }
 }
 
-String _clock(int ms) {
-  final tenths = (ms % 1000) ~/ 100;
-  return '${formatClock(Duration(milliseconds: ms))}.$tenths';
+/// Heure d’une coupe, à la milliseconde.
+String passageClock(int ms) {
+  final millis = (ms % 1000).toString().padLeft(3, '0');
+  return '${formatClock(Duration(milliseconds: ms))}.$millis';
 }
 
-/// Une borne : heure au dixième, ±0,5 s, écoute autour de la coupe.
+String _clock(int ms) => passageClock(ms);
+
+/// Une borne : heure à la milliseconde, pas de 1 ms et de 0,5 s.
 class BoundControls extends StatelessWidget {
   const BoundControls({
     super.key,
@@ -528,39 +552,92 @@ class BoundControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(label),
-      subtitle: Text(_clock(valueMs)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (onHere != null)
-            IconButton(
-              key: Key('$id-here'),
-              tooltip: context.tr('Set to the playback position'),
-              icon: const Icon(Icons.my_location),
-              onPressed: onHere,
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(label),
+          subtitle: Text(_clock(valueMs)),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (onHere != null)
+                IconButton(
+                  key: Key('$id-here'),
+                  tooltip: context.tr('Set to the playback position'),
+                  icon: const Icon(Icons.my_location),
+                  onPressed: onHere,
+                ),
+              IconButton(
+                tooltip: context.tr('Listen around the cut'),
+                icon: const Icon(Icons.hearing),
+                onPressed: onListen,
+              ),
+            ],
+          ),
+        ),
+        Row(
+          children: [
+            Text('1 ms', style: Theme.of(context).textTheme.labelSmall),
+            _BoundStep(
+              id: '$id-minus-ms',
+              tooltip: context.tr('1 ms earlier'),
+              icon: Icons.remove,
+              onPressed: () => onStep(-1),
             ),
-          IconButton(
-            key: Key('$id-minus'),
-            tooltip: context.tr('0.5 s earlier'),
-            icon: const Icon(Icons.remove),
-            onPressed: () => onStep(-boundaryStepMs),
-          ),
-          IconButton(
-            key: Key('$id-plus'),
-            tooltip: context.tr('0.5 s later'),
-            icon: const Icon(Icons.add),
-            onPressed: () => onStep(boundaryStepMs),
-          ),
-          IconButton(
-            tooltip: context.tr('Listen around the cut'),
-            icon: const Icon(Icons.hearing),
-            onPressed: onListen,
-          ),
-        ],
-      ),
+            _BoundStep(
+              id: '$id-plus-ms',
+              tooltip: context.tr('1 ms later'),
+              icon: Icons.add,
+              onPressed: () => onStep(1),
+            ),
+            const Spacer(),
+            Text(
+              InterfaceLocale.maybeOf(context)?.languageCode == 'en'
+                  ? '0.5 s'
+                  : '0,5 s',
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+            _BoundStep(
+              id: '$id-minus',
+              tooltip: context.tr('0.5 s earlier'),
+              icon: Icons.remove,
+              onPressed: () => onStep(-boundaryStepMs),
+            ),
+            _BoundStep(
+              id: '$id-plus',
+              tooltip: context.tr('0.5 s later'),
+              icon: Icons.add,
+              onPressed: () => onStep(boundaryStepMs),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _BoundStep extends StatelessWidget {
+  const _BoundStep({
+    required this.id,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String id;
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      key: Key(id),
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      onPressed: onPressed,
+      icon: Icon(icon),
     );
   }
 }
@@ -619,9 +696,7 @@ class _WaveformPainter extends CustomPainter {
         Paint()..color = span.color,
       );
     }
-    final left = selection
-        ? _x(startMs, size).clamp(0.0, size.width)
-        : 1.0;
+    final left = selection ? _x(startMs, size).clamp(0.0, size.width) : 1.0;
     final right = selection ? _x(endMs, size).clamp(0.0, size.width) : 0.0;
     if (selection) {
       canvas.drawRect(
@@ -745,7 +820,6 @@ class _HandlePainter extends CustomPainter {
     required this.startMs,
     required this.endMs,
     required this.accent,
-    required this.ink,
     required this.active,
   });
 
@@ -754,7 +828,6 @@ class _HandlePainter extends CustomPainter {
   final int startMs;
   final int endMs;
   final Color accent;
-  final Color ink;
   final _Handle? active;
 
   void _handle(Canvas canvas, Size size, int ms, bool active) {
@@ -766,22 +839,6 @@ class _HandlePainter extends CustomPainter {
       Paint()
         ..color = accent
         ..strokeWidth = active ? 3 : 2,
-    );
-    final knob = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(x, size.height / 2),
-        width: active ? 18 : 14,
-        height: active ? 44 : 36,
-      ),
-      const Radius.circular(8),
-    );
-    canvas.drawRRect(knob, Paint()..color = accent);
-    canvas.drawRRect(
-      knob,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = ink.withValues(alpha: 0.85),
     );
   }
 

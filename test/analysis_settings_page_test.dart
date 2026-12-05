@@ -4,14 +4,18 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:podavio/data/analysis_overview.dart';
 import 'package:podavio/data/app_database.dart';
 import 'package:podavio/data/models.dart';
 import 'package:podavio/data/providers.dart';
 import 'package:podavio/data/skip_segments.dart';
+import 'package:podavio/ui/router.dart';
 import 'package:podavio/ui/settings/analysis_settings_page.dart';
+import 'package:podavio/ui/settings/skip_kinds_page.dart';
 import 'package:podavio/ui/widgets/cover.dart';
 import 'package:podavio/ui/settings/analysis_status_mark.dart';
+import 'package:podavio/ui/skip_kind_mark.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -65,6 +69,7 @@ void main() {
     final templateId = await database.insertSegmentTemplate(
       podcastId: shownId,
       kind: SkipSegmentKind.ad,
+      label: 'Spot radio',
       durationMs: 15000,
       occurrences: 1,
     );
@@ -75,6 +80,20 @@ void main() {
       kind: SkipSegmentKind.ad,
       source: SkipSegmentSource.manual,
       templateId: templateId,
+    );
+    final introId = await database.insertSegmentTemplate(
+      podcastId: shownId,
+      kind: SkipSegmentKind.intro,
+      durationMs: 29000,
+      occurrences: 1,
+    );
+    await database.insertSkipSegment(
+      episodeId: episode.id,
+      startMs: 50000,
+      endMs: 79000,
+      kind: SkipSegmentKind.intro,
+      source: SkipSegmentSource.manual,
+      templateId: introId,
     );
     await database.insertSegmentTemplate(
       podcastId: shownId,
@@ -113,13 +132,30 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final router = GoRouter(
+      initialLocation: AppRoutes.analysisSettings,
+      routes: [
+        GoRoute(
+          path: AppRoutes.analysisSettings,
+          builder: (context, state) => const AnalysisSettingsPage(),
+          routes: [
+            GoRoute(
+              path: 'kinds',
+              builder: (context, state) => const SkipKindsPage(),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(preferences),
           databaseProvider.overrideWithValue(database),
         ],
-        child: const MaterialApp(home: AnalysisSettingsPage()),
+        child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pump();
@@ -131,18 +167,27 @@ void main() {
         .whereType<String>()
         .toList();
     expect(texts, contains('Gestion des analyses'));
+    expect(texts, contains('Types à sauter'));
     expect(texts.any((text) => text == 'Saut automatique'), isFalse);
     expect(texts, contains('Un téléchargement'));
+    expect(texts, isNot(contains('Spot radio')));
     expect(texts, contains('Même hébergeur'));
     expect(texts.any((text) => text.contains('Suivi sans fichier')), isFalse);
     expect(texts.where((text) => text == 'Audiomeans'), hasLength(1));
     expect(texts.any((text) => text.contains('En attente')), isFalse);
     expect(texts.any((text) => text.contains('Analysé')), isFalse);
-    expect(texts.any((text) => text.contains('Publicité')), isTrue);
+    expect(texts.any((text) => text.contains('Publicité')), isFalse);
+    expect(
+      tester
+          .widgetList<SkipKindCount>(find.byType(SkipKindCount))
+          .map((count) => count.kind),
+      [SkipSegmentKind.intro, SkipSegmentKind.ad],
+    );
     expect(texts.any((text) => text.contains('À la main')), isFalse);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('1'), findsNWidgets(2));
     expect(texts.any((text) => text.contains('Rien n’est détecté')), isTrue);
-    expect(find.byIcon(Icons.chevron_right), findsNothing);
+    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    expect(find.byIcon(Icons.content_cut), findsNothing);
     final covers = tester
         .widgetList<ListTile>(find.byType(ListTile))
         .where((tile) => tile.leading is PodcastCover);
@@ -159,6 +204,13 @@ void main() {
         .toList();
     expect(marks, contains(AnalysisOverviewStatus.pending));
     expect(marks, contains(AnalysisOverviewStatus.analysed));
+
+    await tester.tap(find.text('Types à sauter'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Publicité'), findsOneWidget);
+    expect(find.text('Début (intro)'), findsOneWidget);
+    expect(find.text('S’applique à tous les podcasts.'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();

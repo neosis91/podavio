@@ -23,6 +23,21 @@ void main() {
       ],
       segments: const [
         AnalysisSegmentFact(podcastId: 2, kind: SkipSegmentKind.ad, count: 2),
+        AnalysisSegmentFact(
+          podcastId: 2,
+          kind: SkipSegmentKind.intro,
+          count: 1,
+        ),
+        AnalysisSegmentFact(
+          podcastId: 2,
+          kind: SkipSegmentKind.selfPromo,
+          count: 3,
+        ),
+        AnalysisSegmentFact(
+          podcastId: 2,
+          kind: SkipSegmentKind.other,
+          count: 4,
+        ),
         AnalysisSegmentFact(podcastId: 1, kind: SkipSegmentKind.ad, count: 4),
       ],
     );
@@ -34,6 +49,9 @@ void main() {
     expect(rows.single.hostingSource, 'audiomeans');
     expect(rows.single.status, AnalysisOverviewStatus.pending);
     expect(rows.single.countOf(SkipSegmentKind.ad), 2);
+    expect(rows.single.countOf(SkipSegmentKind.intro), 1);
+    expect(rows.single.countOf(SkipSegmentKind.selfPromo), 3);
+    expect(rows.single.countOf(SkipSegmentKind.other), 4);
     expect(rows.single.countOf(SkipSegmentKind.jingle), 0);
   });
 
