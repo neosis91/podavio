@@ -238,6 +238,30 @@ int groupedStepPercent(
   return percent.round();
 }
 
+/// Part du fichier déjà décodée, pendant l’étape de décodage de cet épisode.
+double? runningDecodeFraction({
+  required bool decoding,
+  int? samples,
+  int? expected,
+}) {
+  if (!decoding || samples == null || expected == null) return null;
+  if (expected <= 0 || samples <= 0) return null;
+  return samples / expected;
+}
+
+/// Texte « 12 % », ou rien quand l’épisode est déjà analysé.
+({String key, Map<String, String> params})? analysisPercentText(
+  EpisodeAnalysisView view, {
+  double? decodeFraction,
+}) {
+  if (view.status == AnalysisOverviewStatus.analysed) return null;
+  final percent = groupedStepPercent(
+    view.steps,
+    decodeFraction: decodeFraction,
+  );
+  return (key: '{percent} %', params: {'percent': '$percent'});
+}
+
 /// Vitesse mesurée sur le décodage en cours.
 class DecodePace {
   const DecodePace({

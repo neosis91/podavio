@@ -69,15 +69,6 @@ PlayerCutChoice playerCutChoice({
   return const PlayerCutSaved();
 }
 
-String _analysisLabel(AnalysisOverviewStatus status) {
-  return switch (status) {
-    AnalysisOverviewStatus.analysed => 'Analysed',
-    AnalysisOverviewStatus.pending => 'Pending',
-    AnalysisOverviewStatus.failed => 'Failed',
-    AnalysisOverviewStatus.inProgress => 'In progress',
-  };
-}
-
 /// Bouton du grand lecteur : téléchargement, indicateur, ou ciseaux.
 class PlayerCutAction extends ConsumerWidget {
   const PlayerCutAction({super.key, required this.episodeId});
@@ -169,7 +160,7 @@ class PlayerCutAction extends ConsumerWidget {
           ),
         );
       case PlayerCutAnalysis(:final status):
-        final label = context.tr(_analysisLabel(status));
+        final label = context.tr(analysisStatusLabel(status));
         return IconButton(
           tooltip: label,
           onPressed: entry == null

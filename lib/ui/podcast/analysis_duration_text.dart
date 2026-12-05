@@ -6,6 +6,7 @@ import '../../data/analysis_overview.dart';
 import '../../data/audio_analysis.dart';
 import '../../data/episode_analysis.dart';
 import '../../l10n/l10n.dart';
+import '../settings/analysis_status_mark.dart';
 
 /// Temps qui reste au décodage, recalculé chaque seconde.
 class AnalysisDurationText extends StatefulWidget {
@@ -59,6 +60,82 @@ class _AnalysisDurationTextState extends State<AnalysisDurationText> {
       context.tr(text.key, text.params),
       style: theme.textTheme.bodySmall?.copyWith(
         color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+}
+
+/// Pourcentage affiché sur la ligne d’un épisode en cours d’analyse.
+String? analysisPercentLabel(
+  BuildContext context,
+  EpisodeAnalysisView view,
+  AudioAnalysisProgress progress,
+  int episodeId,
+) {
+  final text = analysisPercentText(
+    view,
+    decodeFraction: runningDecodeFraction(
+      decoding:
+          progress.runningEpisodeId == episodeId &&
+          progress.step == AnalysisStep.decoding,
+      samples: progress.decodeSamples,
+      expected: progress.decodeExpected,
+    ),
+  );
+  if (text == null) return null;
+  return context.tr(text.key, text.params);
+}
+
+/// Une étape : son nom, le temps qui reste, et sa pastille.
+///
+/// [markAtEnd] aligne la pastille sur la colonne de droite de la page
+/// « Sauter pubs ». Sinon elle reste à gauche, comme le détail d’analyse.
+class AnalysisStepRow extends StatelessWidget {
+  const AnalysisStepRow({
+    super.key,
+    required this.step,
+    required this.progress,
+    required this.episodeId,
+    this.markAtEnd = false,
+    this.padding = const EdgeInsets.symmetric(vertical: 6),
+  });
+
+  final EpisodeAnalysisStep step;
+  final AudioAnalysisProgress progress;
+  final int episodeId;
+  final bool markAtEnd;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final mark = AnalysisStatusMark(
+      status: step.status,
+      label: context.tr(analysisStatusLabel(step.status)),
+      size: 20,
+    );
+    final name = Expanded(
+      child: Text(context.tr(episodeAnalysisPhaseLabel[step.phase]!)),
+    );
+    final duration = AnalysisDurationText(
+      pace: analysisRemainingPace(
+        step: step,
+        episodeId: episodeId,
+        progress: progress,
+      ),
+    );
+    return Padding(
+      padding: padding,
+      child: Row(
+        children: [
+          if (!markAtEnd) ...[mark, const SizedBox(width: 12)],
+          name,
+          const SizedBox(width: 12),
+          duration,
+          if (markAtEnd) ...[
+            const SizedBox(width: 8),
+            SizedBox(width: 24, height: 24, child: Center(child: mark)),
+          ],
+        ],
       ),
     );
   }

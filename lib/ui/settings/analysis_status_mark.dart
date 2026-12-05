@@ -22,6 +22,16 @@ import '../../data/analysis_overview.dart';
   );
 }
 
+/// Clé anglaise du libellé d’un état d’analyse.
+String analysisStatusLabel(AnalysisOverviewStatus status) {
+  return switch (status) {
+    AnalysisOverviewStatus.analysed => 'Analysed',
+    AnalysisOverviewStatus.pending => 'Pending',
+    AnalysisOverviewStatus.failed => 'Failed',
+    AnalysisOverviewStatus.inProgress => 'In progress',
+  };
+}
+
 /// Indicateur d’analyse, à la place du chevron.
 ///
 /// Coche verte : analysé. Horloge ambre : pas encore. Point dans un anneau

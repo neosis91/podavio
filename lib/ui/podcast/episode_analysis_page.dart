@@ -95,7 +95,6 @@ class _AnalysisList extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = this.progress;
     final queued = {for (final job in progress.pending) job.episodeId};
-    final pace = _pace(progress);
     final views = [
       for (final row in rows)
         describeEpisodeAnalysis(
@@ -119,56 +118,17 @@ class _AnalysisList extends StatelessWidget {
               open:
                   focusEpisodeId == view.episodeId ||
                   view.status == AnalysisOverviewStatus.inProgress,
-              percent: _percentLabel(
+              percent: analysisPercentLabel(
                 context,
                 view,
-                decodeFraction:
-                    progress.runningEpisodeId == view.episodeId &&
-                        progress.step == AnalysisStep.decoding &&
-                        pace != null &&
-                        pace.expected > 0
-                    ? pace.samples / pace.expected
-                    : null,
+                progress,
+                view.episodeId,
               ),
             ),
           ),
       ],
     );
   }
-}
-
-DecodePace? _pace(AudioAnalysisProgress progress) {
-  final samples = progress.decodeSamples;
-  final expected = progress.decodeExpected;
-  final rate = progress.decodeSampleRate;
-  final started = progress.decodeStarted;
-  if (samples == null ||
-      expected == null ||
-      rate == null ||
-      started == null ||
-      samples <= 0) {
-    return null;
-  }
-  return DecodePace(
-    samples: samples,
-    expected: expected,
-    sampleRate: rate,
-    started: started,
-    reportedAt: progress.decodeReportedAt,
-  );
-}
-
-String? _percentLabel(
-  BuildContext context,
-  EpisodeAnalysisView view, {
-  double? decodeFraction,
-}) {
-  if (view.status == AnalysisOverviewStatus.analysed) return null;
-  final percent = groupedStepPercent(
-    view.steps,
-    decodeFraction: decodeFraction,
-  );
-  return context.tr('{percent} %', {'percent': '$percent'});
 }
 
 class _FocusedAnalysisTile extends StatefulWidget {
@@ -225,33 +185,7 @@ class _EpisodeAnalysisTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = context.tr(_statusLabel(view.status));
-    Widget stepRow(EpisodeAnalysisStep step) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            AnalysisStatusMark(
-              status: step.status,
-              label: context.tr(_statusLabel(step.status)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(context.tr(episodeAnalysisPhaseLabel[step.phase]!)),
-            ),
-            const SizedBox(width: 12),
-            AnalysisDurationText(
-              pace: analysisRemainingPace(
-                step: step,
-                episodeId: view.episodeId,
-                progress: progress,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
+    final label = context.tr(analysisStatusLabel(view.status));
     return ExpansionTile(
       key: open
           ? ValueKey('open-${view.episodeId}')
@@ -279,16 +213,14 @@ class _EpisodeAnalysisTile extends StatelessWidget {
         ],
       ),
       childrenPadding: const EdgeInsets.fromLTRB(28, 0, 16, 12),
-      children: [for (final step in view.steps) stepRow(step)],
+      children: [
+        for (final step in view.steps)
+          AnalysisStepRow(
+            step: step,
+            progress: progress,
+            episodeId: view.episodeId,
+          ),
+      ],
     );
   }
-}
-
-String _statusLabel(AnalysisOverviewStatus status) {
-  return switch (status) {
-    AnalysisOverviewStatus.analysed => 'Analysed',
-    AnalysisOverviewStatus.pending => 'Pending',
-    AnalysisOverviewStatus.failed => 'Failed',
-    AnalysisOverviewStatus.inProgress => 'In progress',
-  };
 }

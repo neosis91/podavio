@@ -275,7 +275,12 @@ class _EpisodeChoiceTile extends ConsumerWidget {
         !failed &&
         choice.downloaded &&
         view.status == AnalysisOverviewStatus.pending;
-    final percent = _analysisPercent(context, view, analysis, choice.episodeId);
+    final percent = analysisPercentLabel(
+      context,
+      view,
+      analysis,
+      choice.episodeId,
+    );
     final percentStyle = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final downloadRing = DownloadProgressRing(
@@ -302,7 +307,7 @@ class _EpisodeChoiceTile extends ConsumerWidget {
       label: context.tr(
         running || view.status == AnalysisOverviewStatus.inProgress
             ? 'In progress'
-            : _stepMarkLabel(view.status),
+            : analysisStatusLabel(view.status),
       ),
       size: 20,
     );
@@ -364,62 +369,21 @@ class _EpisodeChoiceTile extends ConsumerWidget {
       trailing: trailing,
       children: [
         for (final step in view.steps)
-          Padding(
+          AnalysisStepRow(
+            step: step,
+            progress: analysis,
+            episodeId: choice.episodeId,
+            markAtEnd: true,
             padding: const EdgeInsetsDirectional.only(
               start: 72,
               end: 24,
               top: 6,
               bottom: 6,
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.tr(episodeAnalysisPhaseLabel[step.phase]!),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                AnalysisDurationText(
-                  pace: analysisRemainingPace(
-                    step: step,
-                    episodeId: choice.episodeId,
-                    progress: analysis,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _indicatorSlot(
-                  AnalysisStatusMark(
-                    status: step.status,
-                    label: context.tr(_stepMarkLabel(step.status)),
-                    size: 20,
-                  ),
-                ),
-              ],
-            ),
           ),
       ],
     );
   }
-}
-
-String? _analysisPercent(
-  BuildContext context,
-  EpisodeAnalysisView view,
-  AudioAnalysisProgress progress,
-  int episodeId,
-) {
-  if (view.status == AnalysisOverviewStatus.analysed) return null;
-  double? fraction;
-  if (progress.runningEpisodeId == episodeId &&
-      progress.step == AnalysisStep.decoding) {
-    final samples = progress.decodeSamples;
-    final expected = progress.decodeExpected;
-    if (samples != null && expected != null && expected > 0 && samples > 0) {
-      fraction = samples / expected;
-    }
-  }
-  final percent = groupedStepPercent(view.steps, decodeFraction: fraction);
-  return context.tr('{percent} %', {'percent': '$percent'});
 }
 
 /// Crée une portion, ou propose le téléchargement si le fichier n’est pas là.
@@ -490,12 +454,3 @@ const _stopAnalysisIcon =
     'q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35'
     '-3.17,2.14T12,22Zm0-2q3.35,0 5.68-2.32T20,12T17.68,6.32T12,4T6.33,6.32'
     'T4,12t2.33,5.68T12,20Zm0-8Z"/></svg>';
-
-String _stepMarkLabel(AnalysisOverviewStatus status) {
-  return switch (status) {
-    AnalysisOverviewStatus.analysed => 'Analysed',
-    AnalysisOverviewStatus.pending => 'Pending',
-    AnalysisOverviewStatus.failed => 'Failed',
-    AnalysisOverviewStatus.inProgress => 'In progress',
-  };
-}

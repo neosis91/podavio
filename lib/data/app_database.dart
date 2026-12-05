@@ -15,6 +15,7 @@ import 'skip_segments.dart';
 part 'app_database.g.dart';
 part 'db/chapter_queries.dart';
 part 'db/episode_queries.dart';
+part 'db/fingerprint_queries.dart';
 part 'db/playlist_queries.dart';
 part 'db/podcast_queries.dart';
 part 'db/skip_segment_queries.dart';
@@ -348,6 +349,7 @@ class EpisodeEntry {
 )
 class AppDatabase extends _$AppDatabase
     with
+        _FingerprintQueries,
         _SkipSegmentQueries,
         _ChapterQueries,
         _EpisodeQueries,

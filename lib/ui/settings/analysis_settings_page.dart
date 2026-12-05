@@ -195,7 +195,7 @@ class _AnalysisPodcastTile extends StatelessWidget {
       ),
       trailing: AnalysisStatusMark(
         status: row.status,
-        label: context.tr(_statusLabel(row.status)),
+        label: context.tr(analysisStatusLabel(row.status)),
       ),
       onTap: () => context.push(AppRoutes.podcastSkipSegments(row.id)),
     );
@@ -213,13 +213,4 @@ int _countOf(AnalysisOverviewPodcast row, SkipSegmentKind kind) {
 String _downloadLabel(BuildContext context, int count) {
   if (count == 1) return context.tr('1 episode');
   return context.tr('{count} episodes', {'count': '$count'});
-}
-
-String _statusLabel(AnalysisOverviewStatus status) {
-  return switch (status) {
-    AnalysisOverviewStatus.analysed => 'Analysed',
-    AnalysisOverviewStatus.pending => 'Pending',
-    AnalysisOverviewStatus.failed => 'Failed',
-    AnalysisOverviewStatus.inProgress => 'In progress',
-  };
 }

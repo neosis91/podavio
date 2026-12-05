@@ -37,56 +37,6 @@ class SkipClassification {
 }
 
 mixin _SkipSegmentQueries on _$AppDatabase {
-  Future<void> upsertEpisodeFingerprint({
-    required int episodeId,
-    required Uint8List data,
-    required int hopMicros,
-    Uint8List? speech,
-    DateTime? createdAt,
-  }) {
-    return into(episodeFingerprints).insertOnConflictUpdate(
-      EpisodeFingerprintsCompanion.insert(
-        episodeId: Value(episodeId),
-        data: data,
-        hopMicros: hopMicros,
-        speech: speech == null ? const Value.absent() : Value(speech),
-        createdAt: createdAt ?? DateTime.now(),
-      ),
-    );
-  }
-
-  Future<void> setFingerprintEnvelope(int episodeId, Uint8List envelope) {
-    return customStatement(
-      'UPDATE episode_fingerprints SET envelope = ? WHERE episode_id = ?',
-      [envelope, episodeId],
-    );
-  }
-
-  /// Enveloppes déjà calculées. Une valeur absente ne relance pas le décodage.
-  Future<Map<int, Uint8List>> fingerprintEnvelopes(int podcastId) async {
-    final rows = await customSelect(
-      'SELECT f.episode_id AS episode_id, f.envelope AS envelope '
-      'FROM episode_fingerprints f '
-      'INNER JOIN episodes e ON e.id = f.episode_id '
-      'WHERE e.podcast_id = ? AND f.envelope IS NOT NULL',
-      variables: [Variable.withInt(podcastId)],
-      readsFrom: {episodeFingerprints, episodes},
-    ).get();
-    final found = <int, Uint8List>{};
-    for (final row in rows) {
-      final bytes = row.read<Uint8List?>('envelope');
-      if (bytes == null || bytes.isEmpty) continue;
-      found[row.read<int>('episode_id')] = bytes;
-    }
-    return found;
-  }
-
-  Future<EpisodeFingerprint?> fingerprintForEpisode(int episodeId) {
-    return (select(
-      episodeFingerprints,
-    )..where((table) => table.episodeId.equals(episodeId))).getSingleOrNull();
-  }
-
   Future<int> insertSegmentTemplate({
     required int podcastId,
     required SkipSegmentKind kind,
@@ -257,17 +207,6 @@ mixin _SkipSegmentQueries on _$AppDatabase {
       readsFrom: {segmentTemplates, skipSegments},
     ).get();
     return [for (final row in rows) segmentTemplates.map(row.data)];
-  }
-
-  /// Podcasts qui ont au moins une empreinte, pour y chercher une pub.
-  Future<List<int>> podcastIdsWithFingerprints() async {
-    final rows = await customSelect(
-      'SELECT DISTINCT e.podcast_id AS podcast_id '
-      'FROM episode_fingerprints f '
-      'INNER JOIN episodes e ON e.id = f.episode_id',
-      readsFrom: {episodeFingerprints, episodes},
-    ).get();
-    return [for (final row in rows) row.read<int>('podcast_id')];
   }
 
   /// Gabarits du podcast rattachés à au moins un passage posé à la main :
@@ -548,191 +487,6 @@ mixin _SkipSegmentQueries on _$AppDatabase {
         .get();
   }
 
-  Future<List<({Episode episode, EpisodeFingerprint fingerprint})>>
-  fingerprintedDownloads(int podcastId) async {
-    final query =
-        select(episodes).join([
-          innerJoin(
-            episodeFingerprints,
-            episodeFingerprints.episodeId.equalsExp(episodes.id),
-          ),
-        ])..where(
-          episodes.podcastId.equals(podcastId) &
-              episodes.downloadPath.isNotNull() &
-              episodes.downloadPath.length.isBiggerThanValue(0),
-        );
-    final rows = await query.get();
-    return [
-      for (final row in rows)
-        (
-          episode: row.readTable(episodes),
-          fingerprint: row.readTable(episodeFingerprints),
-        ),
-    ];
-  }
-
-  /// Téléchargements dont l’empreinte, la parole ou le spectrogramme
-  /// manque, ou dont la dernière analyse a échoué ou a été coupée.
-  ///
-  /// Ne charge pas les blobs : le bouton d’analyse s’en sert pour
-  /// enfiler les épisodes avant le rapprochement des gabarits.
-  Future<List<int>> episodesNeedingAnalysis(int podcastId) async {
-    final rows = await customSelect(
-      'SELECT e.id AS id '
-      'FROM episodes e '
-      'LEFT JOIN episode_fingerprints f ON f.episode_id = e.id '
-      'LEFT JOIN episode_log_mels m ON m.episode_id = e.id '
-      'WHERE e.podcast_id = ? '
-      'AND e.download_path IS NOT NULL AND length(trim(e.download_path)) > 0 '
-      'AND ('
-      'f.episode_id IS NULL '
-      'OR f.speech IS NULL '
-      'OR m.episode_id IS NULL '
-      'OR length(f.data) < 32 OR length(f.data) % 4 != 0 '
-      "OR substr(f.data, 1, 4) = X'4F6C6166' "
-      "OR f.status = 'failed' OR f.status = 'running'"
-      ') '
-      'ORDER BY e.published_at, e.id',
-      variables: [Variable.withInt(podcastId)],
-      readsFrom: {episodes, episodeFingerprints, episodeLogMels},
-    ).get();
-    return [for (final row in rows) row.read<int>('id')];
-  }
-
-  /// Épisodes téléchargés qui n’ont jamais été empreintés.
-  ///
-  /// Une ligne `running` ou `failed` n’est pas reprise au démarrage :
-  /// l’analyse précédente n’est pas terminée, ou elle a déjà échoué.
-  Future<List<({int id, int podcastId})>> downloadedEpisodesMissingFingerprint({
-    int? podcastId,
-  }) async {
-    final rows = await customSelect(
-      'SELECT e.id AS id, e.podcast_id AS podcast_id '
-      'FROM episodes e '
-      'LEFT JOIN episode_fingerprints f ON f.episode_id = e.id '
-      'WHERE e.download_path IS NOT NULL AND length(e.download_path) > 0 '
-      'AND f.episode_id IS NULL'
-      '${podcastId == null ? '' : ' AND e.podcast_id = ?'}',
-      variables: [if (podcastId != null) Variable.withInt(podcastId)],
-      readsFrom: {episodes, episodeFingerprints},
-    ).get();
-    return [
-      for (final row in rows)
-        (id: row.read<int>('id'), podcastId: row.read<int>('podcast_id')),
-    ];
-  }
-
-  /// Épisodes téléchargés du podcast, du plus récent au plus ancien,
-  /// avec l’état d’empreinte déjà écrit.
-  Future<
-    List<
-      ({
-        int episodeId,
-        String title,
-        String? fingerprintStatus,
-        bool chromaprint,
-      })
-    >
-  >
-  episodeAnalysisFacts(int podcastId) async {
-    final rows = await customSelect(
-      'SELECT e.id AS id, e.title AS title, f.status AS status, '
-      'CASE WHEN f.data IS NOT NULL '
-      'AND length(f.data) >= 32 AND length(f.data) % 4 = 0 '
-      "AND NOT (substr(f.data, 1, 4) = X'4F6C6166') "
-      'THEN 1 ELSE 0 END AS chromaprint '
-      'FROM episodes e '
-      'LEFT JOIN episode_fingerprints f ON f.episode_id = e.id '
-      'WHERE e.podcast_id = ? '
-      'AND e.download_path IS NOT NULL AND length(trim(e.download_path)) > 0 '
-      'ORDER BY e.published_at DESC, e.id DESC',
-      variables: [Variable.withInt(podcastId)],
-      readsFrom: {episodes, episodeFingerprints},
-    ).get();
-    return [
-      for (final row in rows)
-        (
-          episodeId: row.read<int>('id'),
-          title: row.read<String>('title'),
-          fingerprintStatus: row.read<String?>('status'),
-          chromaprint: row.read<int>('chromaprint') == 1,
-        ),
-    ];
-  }
-
-  Future<String?> fingerprintStatus(int episodeId) async {
-    final rows = await customSelect(
-      'SELECT status FROM episode_fingerprints WHERE episode_id = ?',
-      variables: [Variable.withInt(episodeId)],
-      readsFrom: {episodeFingerprints},
-    ).get();
-    if (rows.isEmpty) return null;
-    return rows.single.read<String>('status');
-  }
-
-  /// `null` tant qu’aucune empreinte n’est écrite pour l’épisode.
-  Stream<String?> watchFingerprintStatus(int episodeId) {
-    return customSelect(
-      'SELECT status FROM episode_fingerprints WHERE episode_id = ?',
-      variables: [Variable.withInt(episodeId)],
-      readsFrom: {episodeFingerprints},
-    ).watch().map((rows) {
-      if (rows.isEmpty) return null;
-      return rows.single.read<String>('status');
-    });
-  }
-
-  /// Pose `running` sans effacer une empreinte déjà bonne.
-  Future<void> markFingerprintRunning(int episodeId) async {
-    final existing = await fingerprintForEpisode(episodeId);
-    if (existing == null) {
-      await upsertEpisodeFingerprint(
-        episodeId: episodeId,
-        data: Uint8List(0),
-        hopMicros: 0,
-        speech: Uint8List(0),
-      );
-    }
-    await _setFingerprintStatus(episodeId, 'running');
-  }
-
-  Future<void> markFingerprintDone(int episodeId) {
-    return _setFingerprintStatus(episodeId, 'done');
-  }
-
-  /// Échec ou analyse interrompue. Une empreinte déjà `done` est gardée.
-  Future<void> markFingerprintFailed(int episodeId) async {
-    final status = await fingerprintStatus(episodeId);
-    if (status == 'done') return;
-    if (status == null) {
-      await upsertEpisodeFingerprint(
-        episodeId: episodeId,
-        data: Uint8List(0),
-        hopMicros: 0,
-        speech: Uint8List(0),
-      );
-    }
-    await _setFingerprintStatus(episodeId, 'failed');
-  }
-
-  /// Le `status` est hors schéma : un `customStatement` ne réveille pas les
-  /// écrans qui le suivent. `customUpdate` le fait.
-  Future<void> _setFingerprintStatus(int episodeId, String status) async {
-    await customUpdate(
-      'UPDATE episode_fingerprints SET status = ? WHERE episode_id = ?',
-      variables: [Variable.withString(status), Variable.withInt(episodeId)],
-      updates: {episodeFingerprints},
-    );
-  }
-
-  /// Au démarrage : une analyse tuée en cours ne repart pas toute seule.
-  Future<void> failInterruptedFingerprints() async {
-    await customUpdate(
-      "UPDATE episode_fingerprints SET status = 'failed' WHERE status = 'running'",
-      updates: {episodeFingerprints},
-    );
-  }
-
   Future<List<SkipSegment>> fingerprintSegmentsForPodcast(int podcastId) async {
     final query =
         select(skipSegments).join([
@@ -841,16 +595,6 @@ mixin _SkipSegmentQueries on _$AppDatabase {
     return [for (final row in rows) row.readTable(skipSegments)];
   }
 
-  Future<Uint8List?> envelopeForEpisode(int episodeId) async {
-    final row = await customSelect(
-      'SELECT envelope FROM episode_fingerprints WHERE episode_id = ?',
-      variables: [Variable.withInt(episodeId)],
-      readsFrom: {episodeFingerprints},
-    ).getSingleOrNull();
-    final bytes = row?.read<Uint8List?>('envelope');
-    return bytes == null || bytes.isEmpty ? null : bytes;
-  }
-
   /// Vérité terrain locale : bornes détectées puis corrigées, une ligne
   /// par enregistrement. Sert plus tard à régler les seuils, hors réseau.
   /// Sans source détectée, le passage a été créé à la main.
@@ -945,55 +689,6 @@ mixin _SkipSegmentQueries on _$AppDatabase {
       variables: [Variable.withInt(segmentId)],
     ).getSingleOrNull();
     return row != null;
-  }
-
-  Future<void> setTemplateLogMel(int id, Uint8List logMel) {
-    return (update(segmentTemplates)..where((row) => row.id.equals(id))).write(
-      SegmentTemplatesCompanion(logMel: Value(logMel)),
-    );
-  }
-
-  Future<void> upsertEpisodeLogMel({
-    required int episodeId,
-    required Uint8List data,
-    int hopMs = logMelHopMs,
-    DateTime? createdAt,
-  }) {
-    return into(episodeLogMels).insertOnConflictUpdate(
-      EpisodeLogMelsCompanion.insert(
-        episodeId: Value(episodeId),
-        data: data,
-        hopMs: hopMs,
-        createdAt: createdAt ?? DateTime.now(),
-      ),
-    );
-  }
-
-  Future<EpisodeLogMel?> logMelForEpisode(int episodeId) {
-    return (select(
-      episodeLogMels,
-    )..where((row) => row.episodeId.equals(episodeId))).getSingleOrNull();
-  }
-
-  Future<List<({int episodeId, int podcastId, Uint8List data})>>
-  logMelForPodcast(int podcastId) async {
-    final query =
-        select(episodeLogMels).join([
-          innerJoin(episodes, episodes.id.equalsExp(episodeLogMels.episodeId)),
-        ])..where(
-          episodes.podcastId.equals(podcastId) &
-              episodes.downloadPath.isNotNull() &
-              episodes.downloadPath.length.isBiggerThanValue(0),
-        );
-    final rows = await query.get();
-    return [
-      for (final row in rows)
-        (
-          episodeId: row.readTable(episodeLogMels).episodeId,
-          podcastId: podcastId,
-          data: row.readTable(episodeLogMels).data,
-        ),
-    ];
   }
 
   Future<
