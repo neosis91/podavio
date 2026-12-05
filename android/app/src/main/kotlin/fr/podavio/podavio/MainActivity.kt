@@ -7,6 +7,7 @@ import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
+import io.flutter.embedding.engine.FlutterShellArgs
 
 class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,6 +19,13 @@ class MainActivity : FlutterActivity() {
         super.onDestroy()
         AnalysisKeepAlive.activityCount =
             (AnalysisKeepAlive.activityCount - 1).coerceAtLeast(0)
+    }
+
+    /// Sur Mali, Impeller Vulkan fait tomber le pilote. Skia reste en place.
+    override fun getFlutterEngineFlags(): List<String> {
+        val flags = super.getFlutterEngineFlags()
+        if (!MaliRenderer.disablesImpeller()) return flags
+        return flags + FlutterShellArgs.ARG_DISABLE_IMPELLER
     }
 
     /// Seulement pendant une analyse : sinon une nouvelle activité

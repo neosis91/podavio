@@ -235,6 +235,7 @@ class _EpisodeChoiceTile extends ConsumerWidget {
       runningPhase: running ? analysis.step?.index : null,
       queued: queued,
     );
+    final failed = view.status == AnalysisOverviewStatus.failed;
     final title = Text(
       choice.title,
       maxLines: 2,
@@ -242,7 +243,9 @@ class _EpisodeChoiceTile extends ConsumerWidget {
     );
     final subtitle = Text(
       context.tr(
-        choice.analysed
+        failed
+            ? 'Failed'
+            : choice.analysed
             ? 'Analysed'
             : choice.downloaded
             ? 'Not analysed yet'
@@ -296,7 +299,7 @@ class _EpisodeChoiceTile extends ConsumerWidget {
     final indicator = _indicatorSlot(
       downloading
           ? downloadRing
-          : showAnalysis
+          : showAnalysis || failed
           ? analysisMark
           : idleIcon,
     );

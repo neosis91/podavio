@@ -329,6 +329,62 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('a failed analysis shows the error mark', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(
+      const FeedDraft(
+        feedUrl: 'https://example.com/feed.xml',
+        title: 'Essai',
+        author: 'Auteur',
+        description: 'Description',
+        episodes: [
+          EpisodeDraft(
+            guid: 'a',
+            title: 'Un',
+            description: 'Notes',
+            audioUrl: 'https://example.com/a.mp3',
+          ),
+        ],
+      ),
+    )).podcastId;
+    final episodeId = (await database.episodesForPodcast(podcastId)).single.id;
+    await database.setDownloadPath(episodeId, '/tmp/a.mp3');
+    await database.markFingerprintFailed(episodeId);
+
+    tester.view.physicalSize = const Size(411, 891);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          databaseProvider.overrideWithValue(database),
+          podcastAnalysisKickProvider.overrideWith((ref, id) {}),
+        ],
+        child: MaterialApp(home: SkipClassificationPage(podcastId: podcastId)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Échec'), findsOneWidget);
+    expect(find.text('Pas encore analysé'), findsNothing);
+    expect(
+      tester.widget<AnalysisStatusMark>(find.byType(AnalysisStatusMark)).status,
+      AnalysisOverviewStatus.failed,
+    );
+    expect(find.byType(ExpansionTile), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('a download hides the analysis indicator', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
