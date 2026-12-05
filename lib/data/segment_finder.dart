@@ -20,7 +20,8 @@ const _minVotes = 4;
 
 /// En dessous, le gabarit est une virgule : on la cherche par distance,
 /// pas par valeur exacte. Une deuxième diffusion n’est pas bit à bit.
-const _shortNeedleMax = 24;
+/// Au-delà, deux motifs différents à quelques bits se confondent.
+const _shortNeedleMax = 16;
 
 /// Décalages vérifiés au plus, les mieux dotés d’abord.
 const _maxCandidateDeltas = 64;

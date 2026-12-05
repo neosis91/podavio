@@ -89,7 +89,6 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   late int _viewStart;
   late int _viewEnd;
   _Handle? _dragging;
-  int? _dragMs;
   int? _dragOriginMs;
   var _gestureX = 0.0;
   var _gestureView = 0;
@@ -212,7 +211,6 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
         ? clampBounds(ms, widget.endMs, durationMs: widget.durationMs)
         : clampBounds(widget.startMs, ms, durationMs: widget.durationMs);
     final moved = handle == _Handle.start ? bounds.startMs : bounds.endMs;
-    _dragMs = moved;
     _reveal(moved);
     widget.onBounds(bounds.startMs, bounds.endMs);
   }
@@ -257,11 +255,9 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
       _gestureSpan = math.max(1, _viewEnd - _viewStart);
       _dragging = widget.selecting ? _handleAt(_gestureX, width) : null;
       _dragOriginMs = _dragging == null ? null : _boundOf(_dragging!);
-      _dragMs = _dragOriginMs;
       return;
     }
     _dragging = null;
-    _dragMs = null;
     _dragOriginMs = null;
     _gestureSpan = math.max(1, _viewEnd - _viewStart);
     _gestureView = _viewStart;
@@ -310,7 +306,6 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     final position = _pointers.remove(event.pointer) ?? event.localPosition;
     if (_pointers.length == 1) {
       _dragging = null;
-      _dragMs = null;
       _dragOriginMs = null;
       _pinchBase = null;
       _gestureX = _pointers.values.first.dx;
@@ -322,7 +317,6 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     final handle = _dragging;
     final moved = _pointerMoved;
     _dragging = null;
-    _dragMs = null;
     _dragOriginMs = null;
     _pinchBase = null;
     if (moved >= 8) return;
@@ -405,7 +399,6 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                     onPointerCancel: (event) {
                       _pointers.remove(event.pointer);
                       _dragging = null;
-                      _dragMs = null;
                       _dragOriginMs = null;
                       _pinchBase = null;
                     },
