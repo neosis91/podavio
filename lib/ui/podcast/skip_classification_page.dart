@@ -265,6 +265,16 @@ class _EpisodeChoiceTile extends ConsumerWidget {
     final showAnalysis =
         view.status == AnalysisOverviewStatus.inProgress ||
         (downloading && (running || queued));
+    final wave =
+        analysis.runningPodcastId == podcast.id ||
+        analysis.pending.any((job) => job.podcastId == podcast.id);
+    final waiting =
+        wave &&
+        !running &&
+        !downloading &&
+        !failed &&
+        choice.downloaded &&
+        view.status == AnalysisOverviewStatus.pending;
     final percent = _analysisPercent(context, view, analysis, choice.episodeId);
     final percentStyle = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
@@ -299,7 +309,7 @@ class _EpisodeChoiceTile extends ConsumerWidget {
     final indicator = _indicatorSlot(
       downloading
           ? downloadRing
-          : showAnalysis || failed
+          : showAnalysis || failed || waiting
           ? analysisMark
           : idleIcon,
     );

@@ -329,6 +329,110 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('a waiting download shows the clock while analysis runs', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(
+      const FeedDraft(
+        feedUrl: 'https://example.com/feed.xml',
+        title: 'Essai',
+        author: 'Auteur',
+        description: 'Description',
+        episodes: [
+          EpisodeDraft(
+            guid: 'a',
+            title: 'Un',
+            description: 'Notes',
+            audioUrl: 'https://example.com/a.mp3',
+          ),
+          EpisodeDraft(
+            guid: 'b',
+            title: 'Deux',
+            description: 'Notes',
+            audioUrl: 'https://example.com/b.mp3',
+          ),
+          EpisodeDraft(
+            guid: 'c',
+            title: 'Trois',
+            description: 'Notes',
+            audioUrl: 'https://example.com/c.mp3',
+          ),
+        ],
+      ),
+    )).podcastId;
+    final episodes = await database.episodesForPodcast(podcastId);
+    final runningId = episodes
+        .singleWhere((episode) => episode.title == 'Un')
+        .id;
+    final waitingId = episodes
+        .singleWhere((episode) => episode.title == 'Deux')
+        .id;
+    await database.setDownloadPath(runningId, '/tmp/a.mp3');
+    await database.setDownloadPath(waitingId, '/tmp/b.mp3');
+    final progress = AudioAnalysisProgress(
+      runningEpisodeId: runningId,
+      runningPodcastId: podcastId,
+      runningDurationSeconds: 600,
+      runningSince: DateTime.now(),
+      step: AnalysisStep.decoding,
+      stepAt: DateTime.now(),
+    );
+
+    tester.view.physicalSize = const Size(411, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          databaseProvider.overrideWithValue(database),
+          podcastAnalysisKickProvider.overrideWith((ref, id) {}),
+          audioAnalysisProvider.overrideWith(() => _FixedAnalysis(progress)),
+        ],
+        child: MaterialApp(home: SkipClassificationPage(podcastId: podcastId)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    AnalysisStatusMark markOf(String title) {
+      final tile = find.ancestor(
+        of: find.text(title),
+        matching: find.byType(ListTile),
+      );
+      return tester.widget<AnalysisStatusMark>(
+        find.descendant(
+          of: tile.first,
+          matching: find.byType(AnalysisStatusMark),
+        ),
+      );
+    }
+
+    expect(markOf('Un').status, AnalysisOverviewStatus.inProgress);
+    expect(markOf('Deux').status, AnalysisOverviewStatus.pending);
+    expect(find.text('Pas encore analysé'), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find
+            .ancestor(of: find.text('Trois'), matching: find.byType(ListTile))
+            .first,
+        matching: find.byType(AnalysisStatusMark),
+      ),
+      findsNothing,
+    );
+    expect(find.byIcon(Icons.cloud_outlined), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('a failed analysis shows the error mark', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
