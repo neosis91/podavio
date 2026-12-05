@@ -21,15 +21,8 @@ import 'passage_creation.dart';
 
 final passageEpisodeChoicesProvider =
     FutureProvider.family<List<PassageEpisodeChoice>, int>((ref, podcastId) {
-      ref.watch(
-        audioAnalysisProvider.select(
-          (progress) => (
-            progress.runningEpisodeId,
-            progress.step,
-            progress.pending.length,
-          ),
-        ),
-      );
+      // L’analyse ne recharge pas cette liste : son ordre met les épisodes
+      // analysés en tête, et la fin d’une analyse déplacerait toutes les lignes.
       // La fin d’un téléchargement change le fichier, pas le pourcentage.
       ref.watch(
         downloadProgressProvider.select((items) {
@@ -169,8 +162,7 @@ class _EpisodeChoices extends ConsumerWidget {
     final analysis = ref.watch(audioAnalysisProvider);
     final snapshots = ref
         .watch(episodeAnalysisSnapshotsProvider(podcast.id))
-        .asData
-        ?.value;
+        .value;
     return choices.when(
       skipLoadingOnReload: true,
       loading: () => const Padding(
@@ -192,6 +184,7 @@ class _EpisodeChoices extends ConsumerWidget {
           children: [
             for (final choice in rows)
               _EpisodeChoiceTile(
+                key: ValueKey(choice.episodeId),
                 podcast: podcast,
                 choice: choice,
                 analysis: analysis,
@@ -208,6 +201,7 @@ class _EpisodeChoices extends ConsumerWidget {
 
 class _EpisodeChoiceTile extends ConsumerWidget {
   const _EpisodeChoiceTile({
+    super.key,
     required this.podcast,
     required this.choice,
     required this.analysis,
@@ -236,6 +230,9 @@ class _EpisodeChoiceTile extends ConsumerWidget {
       queued: queued,
     );
     final failed = view.status == AnalysisOverviewStatus.failed;
+    final analysed = snapshot == null
+        ? choice.analysed
+        : view.status == AnalysisOverviewStatus.analysed;
     final title = Text(
       choice.title,
       maxLines: 2,
@@ -245,7 +242,7 @@ class _EpisodeChoiceTile extends ConsumerWidget {
       context.tr(
         failed
             ? 'Failed'
-            : choice.analysed
+            : analysed
             ? 'Analysed'
             : choice.downloaded
             ? 'Not analysed yet'
@@ -291,12 +288,12 @@ class _EpisodeChoiceTile extends ConsumerWidget {
           ref.read(downloadProgressProvider.notifier).cancel(choice.episodeId),
     );
     final idleIcon = Icon(
-      choice.analysed
+      analysed
           ? Icons.graphic_eq
           : choice.downloaded
           ? Icons.block_outlined
           : Icons.cloud_outlined,
-      color: choice.downloaded && !choice.analysed
+      color: choice.downloaded && !analysed
           ? Theme.of(context).colorScheme.onSurfaceVariant
           : null,
     );

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -542,6 +544,107 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1));
   });
+
+  testWidgets(
+    'a finished analysis updates its row without reordering the list',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final podcastId = (await database.saveFeed(
+        FeedDraft(
+          feedUrl: 'https://example.com/feed.xml',
+          title: 'Essai',
+          author: 'Auteur',
+          description: 'Description',
+          episodes: [
+            EpisodeDraft(
+              guid: 'recent',
+              title: 'Récent',
+              description: 'Notes',
+              audioUrl: 'https://example.com/recent.mp3',
+              publishedAt: DateTime.utc(2024, 6, 1),
+            ),
+            EpisodeDraft(
+              guid: 'old',
+              title: 'Ancien',
+              description: 'Notes',
+              audioUrl: 'https://example.com/old.mp3',
+              publishedAt: DateTime.utc(2024, 1, 1),
+            ),
+          ],
+        ),
+      )).podcastId;
+      final episodes = await database.episodesForPodcast(podcastId);
+      final recentId = episodes.singleWhere((e) => e.title == 'Récent').id;
+      final oldId = episodes.singleWhere((e) => e.title == 'Ancien').id;
+      await database.setDownloadPath(recentId, '/tmp/recent.mp3');
+      await database.setDownloadPath(oldId, '/tmp/old.mp3');
+      final analysis = _StepAnalysis(
+        AudioAnalysisProgress(
+          runningEpisodeId: oldId,
+          runningPodcastId: podcastId,
+          step: AnalysisStep.decoding,
+          stepAt: DateTime.utc(2024, 6, 2),
+        ),
+      );
+
+      tester.view.physicalSize = const Size(411, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(preferences),
+            databaseProvider.overrideWithValue(database),
+            podcastAnalysisKickProvider.overrideWith((ref, id) {}),
+            audioAnalysisProvider.overrideWith(() => analysis),
+          ],
+          child: MaterialApp(
+            home: SkipClassificationPage(podcastId: podcastId),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(_episodeTitles(tester), ['Récent', 'Ancien']);
+
+      await database.upsertEpisodeFingerprint(
+        episodeId: oldId,
+        data: Uint8List(32),
+        hopMicros: 123809,
+        speech: Uint8List(1),
+      );
+      await database.markFingerprintDone(oldId);
+      await database.setFingerprintEnvelope(oldId, Uint8List.fromList([1]));
+      analysis.show(const AudioAnalysisProgress());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(_episodeTitles(tester), ['Récent', 'Ancien']);
+      expect(find.text('Analysé'), findsOneWidget);
+      expect(find.text('Pas encore analysé'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+    },
+  );
+}
+
+List<String> _episodeTitles(WidgetTester tester) {
+  return [
+    for (final tile in tester.widgetList<ListTile>(find.byType(ListTile)))
+      if (tile.title is Text &&
+          ((tile.title! as Text).data == 'Récent' ||
+              (tile.title! as Text).data == 'Ancien'))
+        (tile.title! as Text).data!,
+  ];
 }
 
 class _FixedDownloads extends DownloadProgressNotifier {
@@ -560,4 +663,18 @@ class _FixedAnalysis extends AudioAnalysisController {
 
   @override
   AudioAnalysisProgress build() => progress;
+}
+
+class _StepAnalysis extends AudioAnalysisController {
+  _StepAnalysis(this.progress);
+
+  AudioAnalysisProgress progress;
+
+  @override
+  AudioAnalysisProgress build() => progress;
+
+  void show(AudioAnalysisProgress next) {
+    progress = next;
+    state = next;
+  }
 }

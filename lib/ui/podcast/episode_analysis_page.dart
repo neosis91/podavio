@@ -15,11 +15,7 @@ final episodeAnalysisSnapshotsProvider =
     FutureProvider.family<List<EpisodeAnalysisSnapshot>, int>((ref, podcastId) {
       ref.watch(
         audioAnalysisProvider.select(
-          (progress) => (
-            progress.runningEpisodeId,
-            progress.step,
-            progress.pending.length,
-          ),
+          (progress) => (progress.runningEpisodeId, progress.pending.length),
         ),
       );
       return ref
@@ -57,6 +53,7 @@ class EpisodeAnalysisPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Analysis details'))),
       body: snapshots.when(
+        skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => EmptyState(
           title: context.tr('Analysis details'),
