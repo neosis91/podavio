@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podavio/data/app_database.dart';
@@ -733,6 +734,23 @@ void main() {
       await tester.tap(find.byTooltip('Écouter autour de la coupe').first);
       await tester.tap(find.text('Lire depuis le curseur'));
       expect(listened, [(18000, 22000), (20000, 30000)]);
+    });
+
+    testWidgets('la molette zoome sous le pointeur', (tester) async {
+      await pump(tester);
+      final wave = find.byKey(const Key('waveform'));
+      final box = tester.getRect(wave);
+      // Vue 10–40 s. À 75 % de la largeur, le temps est 32,5 s.
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: Offset(box.left + box.width * 0.75, box.center.dy),
+          scrollDelta: const Offset(0, -120),
+        ),
+      );
+      await tester.pump();
+      // 32,5 s reste sous le pointeur : la fenêtre passe de 10–40 s à ceci.
+      expect(find.text('0:19.460'), findsOneWidget);
+      expect(find.text('0:36.847'), findsOneWidget);
     });
 
     testWidgets('zoom, cursor and playhead keep working', (tester) async {

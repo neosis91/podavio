@@ -43,7 +43,8 @@ class WaveformSpan {
 ///
 /// L’onde vient de l’enveloppe RMS 20 ms calculée à l’analyse, stockée avec
 /// l’empreinte : rien à redécoder. Un trait se glisse, le reste de la
-/// vue se déplace, et deux doigts zooment. Un appui long sur une portion
+/// vue se déplace, et deux doigts zooment. La molette zoome à l’endroit
+/// du pointeur. Un appui long sur une portion
 /// la décale entière, jusqu’à toucher la portion voisine. L’enregistrement
 /// reste sur la page qui contient ce bloc.
 class SegmentWaveform extends StatefulWidget {
@@ -232,6 +233,25 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
           : (_viewStart + _viewEnd) ~/ 2;
       _setView(focus - span ~/ 2, focus + span - span ~/ 2);
     });
+  }
+
+  /// [factor] < 1 rapproche. Le temps sous [x] reste à la même place.
+  void _zoomAt(double factor, double x, double width) {
+    _settled = true;
+    setState(() {
+      final span0 = math.max(1, _viewEnd - _viewStart);
+      final span = (span0 * factor).round();
+      final ratio = width <= 0 ? 0.5 : (x / width).clamp(0.0, 1.0);
+      final focus = _viewStart + (ratio * span0).round();
+      final left = focus - (span * ratio).round();
+      _setView(left, left + span);
+    });
+  }
+
+  void _onWheel(PointerScrollEvent event, double width) {
+    final dy = event.scrollDelta.dy;
+    if (dy == 0) return;
+    _zoomAt(math.exp(dy / 220), event.localPosition.dx, width);
   }
 
   void _reveal(int ms) {
@@ -528,6 +548,16 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                       _dragging = null;
                       _dragOriginMs = null;
                       _pinchBase = null;
+                    },
+                    onPointerSignal: (event) {
+                      if (event is! PointerScrollEvent) return;
+                      GestureBinding.instance.pointerSignalResolver.register(
+                        event,
+                        (signal) {
+                          if (signal is! PointerScrollEvent) return;
+                          _onWheel(signal, width);
+                        },
+                      );
                     },
                     child: Stack(
                       fit: StackFit.expand,
