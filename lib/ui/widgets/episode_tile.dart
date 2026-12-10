@@ -95,19 +95,6 @@ class EpisodeTile extends ConsumerWidget {
     final ecoFromShow =
         this.ecoFromShow &&
         ref.watch(settingsProvider.select((s) => s.ecoMode));
-    final playback = ref.watch(
-      playerProvider.select((state) {
-        if (state.episodeId != episode.id) return null;
-        return (position: state.position, duration: state.duration);
-      }),
-    );
-    final duration = playback != null && playback.duration > Duration.zero
-        ? playback.duration
-        : (episode.durationSeconds == null
-              ? null
-              : Duration(seconds: episode.durationSeconds!));
-    final position =
-        playback?.position ?? Duration(milliseconds: episode.positionMs);
     return _QueueStyleRow(
       entry: entry,
       density: density,
@@ -118,8 +105,6 @@ class EpisodeTile extends ConsumerWidget {
       reorderIndex: selecting ? null : reorderIndex,
       highlightQuery: highlightQuery,
       showPodcast: showPodcast,
-      position: position,
-      duration: duration,
       selecting: selecting,
       selected: selected,
       onLongPress: onLongPress,
@@ -254,23 +239,28 @@ class EpisodeListSubtitle extends ConsumerWidget {
 
 /// Barre toujours présente. À gauche le temps déjà lu, à droite le reste.
 class _ListenProgress extends ConsumerWidget {
-  const _ListenProgress({
-    required this.episodeId,
-    required this.position,
-    required this.duration,
-    required this.played,
-    required this.style,
-  });
+  const _ListenProgress({required this.episode, required this.style});
 
-  final int episodeId;
-  final Duration position;
-  final Duration? duration;
-  final bool played;
+  final Episode episode;
   final TextStyle? style;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final playback = ref.watch(
+      playerProvider.select((state) {
+        if (state.episodeId != episode.id) return null;
+        return (position: state.position, duration: state.duration);
+      }),
+    );
+    final duration = playback != null && playback.duration > Duration.zero
+        ? playback.duration
+        : (episode.durationSeconds == null
+              ? null
+              : Duration(seconds: episode.durationSeconds!));
+    final position =
+        playback?.position ?? Duration(milliseconds: episode.positionMs);
     final total = duration;
+    final played = episode.played;
     final known = total != null && total > Duration.zero;
     final finished = played && position <= Duration.zero;
     final fraction = !known
@@ -290,7 +280,7 @@ class _ListenProgress extends ConsumerWidget {
         : total - shown;
 
     final spans = spansForSegments(
-      ref.watch(activeSkipSegmentsProvider(episodeId)).value ?? const [],
+      ref.watch(activeSkipSegmentsProvider(episode.id)).value ?? const [],
     );
     final bar = SegmentProgressBar(
       fraction: fraction,
@@ -320,8 +310,6 @@ class EpisodeLine extends StatelessWidget {
     required this.entry,
     required this.density,
     required this.preferPodcastCover,
-    required this.position,
-    required this.duration,
     this.coverSize = 48,
     this.showPodcast = true,
     this.highlightQuery = '',
@@ -333,8 +321,6 @@ class EpisodeLine extends StatelessWidget {
   final EpisodeEntry entry;
   final EpisodeListDensity density;
   final bool preferPodcastCover;
-  final Duration position;
-  final Duration? duration;
   final double coverSize;
   final bool showPodcast;
   final String highlightQuery;
@@ -419,13 +405,7 @@ class EpisodeLine extends StatelessWidget {
                 children: [
                   subtitle,
                   const SizedBox(height: 6),
-                  _ListenProgress(
-                    episodeId: episode.id,
-                    position: position,
-                    duration: duration,
-                    played: episode.played,
-                    style: meta,
-                  ),
+                  _ListenProgress(episode: episode, style: meta),
                 ],
               ),
             ),
@@ -447,8 +427,6 @@ class _QueueStyleRow extends StatelessWidget {
     required this.reorderIndex,
     required this.highlightQuery,
     required this.showPodcast,
-    required this.position,
-    required this.duration,
     required this.onTap,
     required this.onCancelDownload,
     required this.onMore,
@@ -466,8 +444,6 @@ class _QueueStyleRow extends StatelessWidget {
   final int? reorderIndex;
   final String highlightQuery;
   final bool showPodcast;
-  final Duration position;
-  final Duration? duration;
   final VoidCallback onTap;
   final VoidCallback onCancelDownload;
   final VoidCallback? onMore;
@@ -496,8 +472,6 @@ class _QueueStyleRow extends StatelessWidget {
                 ecoFromShow: ecoFromShow,
                 highlightQuery: highlightQuery,
                 showPodcast: showPodcast,
-                position: position,
-                duration: duration,
               ),
             ),
           ],

@@ -62,25 +62,37 @@ mixin _FingerprintQueries on _$AppDatabase {
     return [for (final row in rows) row.read<int>('podcast_id')];
   }
 
-  Future<List<({Episode episode, EpisodeFingerprint fingerprint})>>
+  /// Empreintes des épisodes téléchargés, sans la fiche ni les notes.
+  Future<
+    List<
+      ({
+        int episodeId,
+        int? durationSeconds,
+        Uint8List data,
+        int hopMicros,
+        Uint8List? speech,
+      })
+    >
+  >
   fingerprintedDownloads(int podcastId) async {
-    final query =
-        select(episodes).join([
-          innerJoin(
-            episodeFingerprints,
-            episodeFingerprints.episodeId.equalsExp(episodes.id),
-          ),
-        ])..where(
-          episodes.podcastId.equals(podcastId) &
-              episodes.downloadPath.isNotNull() &
-              episodes.downloadPath.length.isBiggerThanValue(0),
-        );
-    final rows = await query.get();
+    final rows = await customSelect(
+      'SELECT e.id AS episode_id, e.duration_seconds AS duration_seconds, '
+      'f.data AS data, f.hop_micros AS hop_micros, f.speech AS speech '
+      'FROM episodes e '
+      'INNER JOIN episode_fingerprints f ON f.episode_id = e.id '
+      'WHERE e.podcast_id = ? '
+      'AND e.download_path IS NOT NULL AND length(e.download_path) > 0',
+      variables: [Variable.withInt(podcastId)],
+      readsFrom: {episodes, episodeFingerprints},
+    ).get();
     return [
       for (final row in rows)
         (
-          episode: row.readTable(episodes),
-          fingerprint: row.readTable(episodeFingerprints),
+          episodeId: row.read<int>('episode_id'),
+          durationSeconds: row.read<int?>('duration_seconds'),
+          data: row.read<Uint8List>('data'),
+          hopMicros: row.read<int>('hop_micros'),
+          speech: row.read<Uint8List?>('speech'),
         ),
     ];
   }
@@ -285,23 +297,34 @@ mixin _FingerprintQueries on _$AppDatabase {
     )..where((row) => row.episodeId.equals(episodeId))).getSingleOrNull();
   }
 
-  Future<List<({int episodeId, int podcastId, Uint8List data})>>
-  logMelForPodcast(int podcastId) async {
-    final query =
-        select(episodeLogMels).join([
-          innerJoin(episodes, episodes.id.equalsExp(episodeLogMels.episodeId)),
-        ])..where(
-          episodes.podcastId.equals(podcastId) &
-              episodes.downloadPath.isNotNull() &
-              episodes.downloadPath.length.isBiggerThanValue(0),
-        );
-    final rows = await query.get();
+  /// Spectrogrammes des téléchargements, du plus récent au plus ancien.
+  ///
+  /// [limit] évite de charger tout le podcast : la comparaison n’en
+  /// garde qu’une douzaine.
+  Future<List<({int episodeId, int podcastId, int durationMs, Uint8List data})>>
+  logMelForPodcast(int podcastId, {int? limit}) async {
+    final rows = await customSelect(
+      'SELECT m.episode_id AS episode_id, '
+      'e.duration_seconds AS duration_seconds, m.data AS data '
+      'FROM episode_log_mels m '
+      'INNER JOIN episodes e ON e.id = m.episode_id '
+      'WHERE e.podcast_id = ? '
+      'AND e.download_path IS NOT NULL AND length(e.download_path) > 0 '
+      'ORDER BY m.episode_id DESC'
+      '${limit == null ? '' : ' LIMIT ?'}',
+      variables: [
+        Variable.withInt(podcastId),
+        if (limit != null) Variable.withInt(limit),
+      ],
+      readsFrom: {episodeLogMels, episodes},
+    ).get();
     return [
       for (final row in rows)
         (
-          episodeId: row.readTable(episodeLogMels).episodeId,
+          episodeId: row.read<int>('episode_id'),
           podcastId: podcastId,
-          data: row.readTable(episodeLogMels).data,
+          durationMs: (row.read<int?>('duration_seconds') ?? 0) * 1000,
+          data: row.read<Uint8List>('data'),
         ),
     ];
   }

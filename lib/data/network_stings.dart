@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
@@ -23,14 +22,7 @@ Future<List<NamedLogMel>> loadBundledNetworkStings() async {
       try {
         final data = await rootBundle.load('assets/stings/$file');
         final frames = decodeLogMel(data.buffer.asUint8List());
-        stings.add(
-          NamedLogMel(
-            name: name,
-            clip: LogMelClip([
-              for (final frame in frames) Float64List.fromList(frame),
-            ]),
-          ),
-        );
+        stings.add(NamedLogMel(name: name, clip: LogMelClip(frames)));
       } catch (_) {
         continue;
       }

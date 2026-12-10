@@ -95,25 +95,25 @@ Future<void> syncPodcastAnalysis(
   if (searched.isEmpty) return;
   final stored = await database.fingerprintedDownloads(podcastId);
   final cohort = [...stored];
-  final focusEpisodeIds = {for (final row in stored) row.episode.id};
+  final focusEpisodeIds = {for (final row in stored) row.episodeId};
   final envelopes = await database.fingerprintEnvelopes(podcastId);
   final marks = await database.chapterMarksForEpisodes([
-    for (final row in cohort) row.episode.id,
+    for (final row in cohort) row.episodeId,
   ]);
   final episodes = <Object?>[];
   final printsById = <int, ({Uint8List bytes, int hopMicros})>{};
   for (final row in cohort) {
-    final bytes = row.fingerprint.data;
+    final bytes = row.data;
     if (!isChromaprintPrint(bytes)) continue;
-    final hop = row.fingerprint.hopMicros;
+    final hop = row.hopMicros;
     final fromPrint = hop <= 0 ? 0 : bytes.lengthInBytes ~/ 4 * hop ~/ 1000;
-    final fromRss = (row.episode.durationSeconds ?? 0) * 1000;
+    final fromRss = (row.durationSeconds ?? 0) * 1000;
     final durationMs = fromPrint > fromRss ? fromPrint : fromRss;
     final preRoll = approximateInsertedAdMs(
       rssDurationMs: fromRss > 0 ? fromRss : null,
       fileDurationMs: fromPrint > 0 ? fromPrint : fromRss,
     );
-    final chapters = marks[row.episode.id] ?? const [];
+    final chapters = marks[row.episodeId] ?? const [];
     final encoded = <Object?>[];
     for (var i = 0; i < chapters.length; i++) {
       final end = i + 1 < chapters.length
@@ -123,16 +123,16 @@ Future<void> syncPodcastAnalysis(
       encoded.add(<Object?>[chapters[i].startMs, end, chapters[i].title]);
     }
     episodes.add(<Object?>[
-      row.episode.id,
+      row.episodeId,
       hop,
       durationMs,
       preRoll,
       bytes,
-      row.fingerprint.speech,
-      envelopes[row.episode.id],
+      row.speech,
+      envelopes[row.episodeId],
       encoded,
     ]);
-    printsById[row.episode.id] = (bytes: bytes, hopMicros: hop);
+    printsById[row.episodeId] = (bytes: bytes, hopMicros: hop);
   }
   if (episodes.isNotEmpty) {
     final templates = <Object?>[];
@@ -503,22 +503,15 @@ Future<void> applyLogMelFindings(
   int podcastId, {
   Future<Object?> Function(void Function(List<Object?>), Object?)? offUi,
 }) async {
-  final stored = await database.logMelForPodcast(podcastId);
+  final stored = await database.logMelForPodcast(
+    podcastId,
+    limit: logMelCompareEpisodeCap,
+  );
   if (stored.isEmpty) return;
-  final ranked = [...stored]
-    ..sort((a, b) => b.episodeId.compareTo(a.episodeId));
-  final episodeRows = <Object?>[];
-  for (final row in ranked.take(logMelCompareEpisodeCap)) {
-    final episode = await database.episodeById(row.episodeId);
-    if (episode == null) continue;
-    episodeRows.add(<Object?>[
-      row.episodeId,
-      podcastId,
-      row.data,
-      (episode.durationSeconds ?? 0) * 1000,
-      null,
-    ]);
-  }
+  final episodeRows = <Object?>[
+    for (final row in stored)
+      <Object?>[row.episodeId, podcastId, row.data, row.durationMs, null],
+  ];
   if (episodeRows.isEmpty) return;
   final templates = await database.listSegmentTemplates(podcastId);
   final bundled = await loadBundledNetworkStings();

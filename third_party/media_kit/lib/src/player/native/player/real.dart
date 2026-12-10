@@ -2438,7 +2438,9 @@ class NativePlayer extends PlatformPlayer {
           },
           'title': configuration.title,
           'demuxer-max-bytes': configuration.bufferSize.toString(),
-          'demuxer-max-back-bytes': configuration.bufferSize.toString(),
+          // Quelques secondes derrière la tête suffisent pour un retour
+          // arrière. Le cache avant reste [PlayerConfiguration.bufferSize].
+          'demuxer-max-back-bytes': '${2 * 1024 * 1024}',
           if (configuration.vo != null) 'vo': '${configuration.vo}',
           'demuxer-lavf-o': [
             'seg_max_retry=5',

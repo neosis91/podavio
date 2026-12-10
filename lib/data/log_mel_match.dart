@@ -1109,17 +1109,24 @@ LogMelClip _clipRange(Uint8List bytes, int startMs, int endMs) {
   if (start < 0) start = 0;
   if (end > frameCount) end = frameCount;
   if (end <= start) return const LogMelClip([]);
+  final count = end - start;
+  final flat = Float64List(count * logMelBandCount);
   final view = ByteData.sublistView(bytes);
-  final frames = <Float64List>[];
-  for (var frame = start; frame < end; frame++) {
-    final row = Float64List(logMelBandCount);
-    final offset = frame * width;
+  for (var frame = 0; frame < count; frame++) {
+    final base = frame * logMelBandCount;
+    final offset = (start + frame) * width;
     for (var band = 0; band < logMelBandCount; band++) {
-      row[band] = view.getFloat32(offset + band * 4, Endian.little);
+      flat[base + band] = view.getFloat32(offset + band * 4, Endian.little);
     }
-    frames.add(row);
   }
-  return LogMelClip(frames);
+  return LogMelClip([
+    for (var frame = 0; frame < count; frame++)
+      Float64List.sublistView(
+        flat,
+        frame * logMelBandCount,
+        (frame + 1) * logMelBandCount,
+      ),
+  ]);
 }
 
 double _bestScore(LogMelClip left, LogMelClip right) {

@@ -679,7 +679,6 @@ class _QueueNowPlaying extends ConsumerWidget {
     final density = ref.watch(
       settingsProvider.select((settings) => settings.episodeListDensity),
     );
-    final timing = _episodeLineTiming(ref, entry.episode);
     return Material(
       color: scheme.primaryContainer.withValues(alpha: 0.35),
       child: InkWell(
@@ -699,8 +698,6 @@ class _QueueNowPlaying extends ConsumerWidget {
                   entry: entry,
                   density: density,
                   preferPodcastCover: preferPodcastCover,
-                  position: timing.$1,
-                  duration: timing.$2,
                   coverSize: _queueWide(context) ? 72 : 55,
                   titleStyle: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
@@ -780,7 +777,6 @@ class _QueueRow extends ConsumerWidget {
     final density = ref.watch(
       settingsProvider.select((settings) => settings.episodeListDensity),
     );
-    final timing = _episodeLineTiming(ref, entry.episode);
     final wide = _queueWide(context);
     return InkWell(
       onTap: () => ref.read(playerProvider.notifier).playOrPauseEntry(entry),
@@ -795,8 +791,6 @@ class _QueueRow extends ConsumerWidget {
           entry: entry,
           density: density,
           preferPodcastCover: preferPodcastCover,
-          position: timing.$1,
-          duration: timing.$2,
           coverSize: wide ? 64 : 48,
           titleStyle:
               (wide ? theme.textTheme.titleMedium : theme.textTheme.titleSmall)
@@ -808,21 +802,4 @@ class _QueueRow extends ConsumerWidget {
       ),
     );
   }
-}
-
-(Duration, Duration?) _episodeLineTiming(WidgetRef ref, Episode episode) {
-  final playback = ref.watch(
-    playerProvider.select((state) {
-      if (state.episodeId != episode.id) return null;
-      return (position: state.position, duration: state.duration);
-    }),
-  );
-  final duration = playback != null && playback.duration > Duration.zero
-      ? playback.duration
-      : (episode.durationSeconds == null
-            ? null
-            : Duration(seconds: episode.durationSeconds!));
-  final position =
-      playback?.position ?? Duration(milliseconds: episode.positionMs);
-  return (position, duration);
 }

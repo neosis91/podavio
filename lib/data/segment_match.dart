@@ -391,18 +391,27 @@ Uint8List encodeLogMel(List<List<double>> frames) {
   return bytes;
 }
 
-List<List<double>> decodeLogMel(Uint8List bytes) {
+List<Float64List> decodeLogMel(Uint8List bytes) {
   final width = logMelBandCount * 4;
   if (bytes.lengthInBytes % width != 0) {
     throw ArgumentError('Gabarit log-mel tronqué.');
   }
+  final frameCount = bytes.lengthInBytes ~/ width;
+  final flat = Float64List(frameCount * logMelBandCount);
   final view = ByteData.sublistView(bytes);
-  final frames = <List<double>>[];
-  for (var offset = 0; offset < bytes.lengthInBytes; offset += width) {
-    frames.add([
-      for (var band = 0; band < logMelBandCount; band++)
-        view.getFloat32(offset + band * 4, Endian.little),
-    ]);
+  for (var frame = 0; frame < frameCount; frame++) {
+    final base = frame * logMelBandCount;
+    final offset = frame * width;
+    for (var band = 0; band < logMelBandCount; band++) {
+      flat[base + band] = view.getFloat32(offset + band * 4, Endian.little);
+    }
   }
-  return frames;
+  return [
+    for (var frame = 0; frame < frameCount; frame++)
+      Float64List.sublistView(
+        flat,
+        frame * logMelBandCount,
+        (frame + 1) * logMelBandCount,
+      ),
+  ];
 }
