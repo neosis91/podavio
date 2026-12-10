@@ -8,6 +8,8 @@
 
 #include <jni.h>
 
+#include "analysis.h"
+
 #include <dirent.h>
 #include <sched.h>
 #include <sys/resource.h>
@@ -297,4 +299,71 @@ Java_fr_podavio_podavio_PcmNative_finish(JNIEnv* env, jclass, jlong handle, jobj
 extern "C" JNIEXPORT void JNICALL
 Java_fr_podavio_podavio_PcmNative_destroy(JNIEnv*, jclass, jlong handle) {
     delete from(handle);
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_fr_podavio_podavio_PcmNative_analysisCreate(JNIEnv*, jclass) {
+    return reinterpret_cast<jlong>(podavio_analysis_create());
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_fr_podavio_podavio_PcmNative_analysisAdd(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jbyteArray bytes,
+    jint length) {
+    if (handle == 0 || bytes == nullptr || length < 2) return;
+    int size = env->GetArrayLength(bytes);
+    if (length > size) length = size;
+    jbyte* raw = env->GetByteArrayElements(bytes, nullptr);
+    if (raw == nullptr) return;
+    podavio_analysis_add_s16le(reinterpret_cast<PodavioAnalysis*>(handle), raw, length);
+    env->ReleaseByteArrayElements(bytes, raw, JNI_ABORT);
+}
+
+extern "C" JNIEXPORT jobject JNICALL
+Java_fr_podavio_podavio_PcmNative_analysisFinish(JNIEnv* env, jclass, jlong handle) {
+    if (handle == 0) return nullptr;
+    jclass cls = env->FindClass("fr/podavio/podavio/NativeAnalysis");
+    if (cls == nullptr) return nullptr;
+    jmethodID ctor = env->GetMethodID(cls, "<init>", "([B[BII)V");
+    if (ctor == nullptr) return nullptr;
+    PodavioAnalysisBytes out;
+    std::memset(&out, 0, sizeof(out));
+    podavio_analysis_finish(reinterpret_cast<PodavioAnalysis*>(handle), &out);
+    jbyteArray fingerprint = env->NewByteArray(out.fingerprint_bytes > 0 ? out.fingerprint_bytes : 0);
+    if (fingerprint != nullptr && out.fingerprint != nullptr && out.fingerprint_bytes > 0) {
+        env->SetByteArrayRegion(
+            fingerprint,
+            0,
+            out.fingerprint_bytes,
+            reinterpret_cast<const jbyte*>(out.fingerprint));
+    }
+    jobject logMel = nullptr;
+    if (out.log_mel != nullptr && out.log_mel_bytes > 0) {
+        jbyteArray bytes = env->NewByteArray(out.log_mel_bytes);
+        if (bytes != nullptr) {
+            env->SetByteArrayRegion(
+                bytes,
+                0,
+                out.log_mel_bytes,
+                reinterpret_cast<const jbyte*>(out.log_mel));
+            logMel = bytes;
+        }
+    }
+    jobject result = env->NewObject(
+        cls,
+        ctor,
+        fingerprint,
+        logMel,
+        out.fingerprint_ms,
+        out.log_mel_ms);
+    podavio_analysis_bytes_free(&out);
+    return result;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_fr_podavio_podavio_PcmNative_analysisDestroy(JNIEnv*, jclass, jlong handle) {
+    podavio_analysis_destroy(reinterpret_cast<PodavioAnalysis*>(handle));
 }

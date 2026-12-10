@@ -449,6 +449,82 @@ void main() {
     expect(starts[1], closeTo(_ms(800), 800));
   });
 
+  test('a short sting is dropped when only its start resembles the print', () {
+    final motif = _motif(12, 5);
+    final values = _noise(800, 3);
+    _write(values, 40, motif);
+    _write(values, 400, [
+      for (var i = 0; i < motif.length; i++) motif[i] ^ (i < 6 ? 0x3F : 0x03FF),
+    ]);
+    final plan = buildAnalysisPlan(
+      episodes: [
+        FingerprintEpisode(
+          episodeId: 1,
+          values: values,
+          hopMicros: hop,
+          durationMs: 400000,
+        ),
+      ],
+      templates: [
+        KnownTemplate(
+          id: 2,
+          kind: SkipSegmentKind.sting,
+          fingerprint: motif,
+          durationMs: _ms(12),
+        ),
+      ],
+      discover: false,
+    );
+    final hits = plan.patterns.single.segments;
+    expect(hits, hasLength(1));
+    expect(hits.single.startMs, closeTo(_ms(40), 800));
+  });
+
+  test('a later sting is placed on the repeated waveform', () {
+    final motif = _motif(12, 5);
+    final values = _noise(4000, 3);
+    _write(values, 40, motif);
+    const durationMs = 400000;
+    final envelope = Uint8List(durationMs ~/ envelopeHopMs);
+    final shape = Uint8List(80);
+    for (var i = 0; i < shape.length; i++) {
+      shape[i] = i < 40 ? i : 80 - i;
+    }
+    void paint(int ms) {
+      final at = ms ~/ envelopeHopMs;
+      envelope.setRange(at, at + shape.length, shape);
+    }
+
+    paint(_ms(40));
+    paint(200000);
+    final plan = buildAnalysisPlan(
+      episodes: [
+        FingerprintEpisode(
+          episodeId: 1,
+          values: values,
+          hopMicros: hop,
+          durationMs: durationMs,
+          envelope: envelope,
+        ),
+      ],
+      templates: [
+        KnownTemplate(
+          id: 2,
+          kind: SkipSegmentKind.sting,
+          fingerprint: motif,
+          durationMs: _ms(12),
+        ),
+      ],
+      discover: false,
+    );
+    final starts =
+        plan.patterns.single.segments.map((hit) => hit.startMs).toList()
+          ..sort();
+    expect(starts, hasLength(2));
+    expect(starts[0], closeTo(_ms(40), 800));
+    expect(starts[1], closeTo(envelopeIndexToMs(200000 ~/ envelopeHopMs), 800));
+  });
+
   test('an intro keeps the shared opening when the rest changes', () {
     final motif = _motif(80, 9);
     final full = _noise(900, 1);

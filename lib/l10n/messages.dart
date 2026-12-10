@@ -267,6 +267,7 @@ const _fr = <String, String>{
   'Episode': 'Épisode',
   'Episode cache': 'Cache d’épisodes',
   'Episode downloads': 'Téléchargement des épisodes',
+  'Episode segmentation': 'Segmentation de l’épisode',
   'Episodes': 'Épisodes',
   'Errors': 'Erreurs',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':

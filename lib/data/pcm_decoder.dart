@@ -17,12 +17,25 @@ class DecodedPcm {
     required this.sampleRate,
     required this.samples,
     required this.durationMs,
+    this.fingerprint,
+    this.logMel,
+    this.fingerprintMs = 0,
+    this.logMelMs = 0,
   });
 
   final String path;
   final int sampleRate;
   final int samples;
   final int durationMs;
+
+  /// uint32 little-endian. Présent quand le plugin a calculé l’empreinte,
+  /// même si elle est vide. Absent : Dart la calcule encore.
+  final Uint8List? fingerprint;
+
+  /// Float32 little-endian. Absent si le passage est trop court.
+  final Uint8List? logMel;
+  final int fingerprintMs;
+  final int logMelMs;
 }
 
 /// Décode un épisode téléchargé, y compris une URI `content:`.
@@ -349,11 +362,19 @@ DecodedPcm? _fromMap(Object? raw) {
   if (path is! String || path.isEmpty) return null;
   if (rate is! num || samples is! num || duration is! num) return null;
   if (samples <= 0) return null;
+  final fingerprint = raw['fingerprint'];
+  final logMel = raw['logMel'];
   return DecodedPcm(
     path: path,
     sampleRate: rate.toInt(),
     samples: samples.toInt(),
     durationMs: duration.toInt(),
+    fingerprint: fingerprint is Uint8List && fingerprint.lengthInBytes % 4 == 0
+        ? fingerprint
+        : null,
+    logMel: logMel is Uint8List && logMel.isNotEmpty ? logMel : null,
+    fingerprintMs: _asInt(raw['fingerprintMs']) ?? 0,
+    logMelMs: _asInt(raw['logMelMs']) ?? 0,
   );
 }
 

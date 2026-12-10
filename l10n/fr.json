@@ -642,6 +642,7 @@
   "This passage no longer exists.": "Ce passage n’existe plus.",
   "Saved bounds are kept by later analyses and become the reference for this passage.": "Les bornes enregistrées sont gardées par les analyses suivantes et deviennent la référence de ce passage.",
   "New passage": "Nouvelle portion",
+  "Episode segmentation": "Segmentation de l’épisode",
   "Kind": "Type",
   "Name (optional)": "Nom (facultatif)",
   "Set to the playback position": "Placer à la position de lecture",

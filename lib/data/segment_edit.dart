@@ -14,6 +14,58 @@ const minEditedSegmentMs = 1000;
 /// Écoute autour d’une coupe : de 2 s avant à 2 s après.
 const cutPreviewMs = 2000;
 
+/// Passages à ne pas sauter pendant l’écoute de [fromMs]–[toMs].
+///
+/// [selectedId] est le passage choisi, même si ses bornes enregistrées
+/// ont bougé. Les autres sont ceux qui couvrent encore cet intervalle.
+Set<int> previewHoldIds({
+  required int fromMs,
+  required int toMs,
+  int? selectedId,
+  required Iterable<({int id, int startMs, int endMs})> segments,
+}) {
+  return {
+    ?selectedId,
+    for (final row in segments)
+      if (row.endMs > fromMs && row.startMs < toMs) row.id,
+  };
+}
+
+/// Décale [startMs]–[endMs] de [deltaMs] sans changer sa durée.
+///
+/// La portion s’arrête au bord de l’épisode et au bord d’une portion de
+/// [blockedBy], à la milliseconde : elle peut la toucher, pas la couvrir.
+/// Une portion déjà à cheval sur le passage déplacé n’est pas un mur.
+({int startMs, int endMs}) slidePortion(
+  int startMs,
+  int endMs, {
+  required int deltaMs,
+  required int durationMs,
+  List<({int startMs, int endMs})> blockedBy = const [],
+}) {
+  final length = endMs - startMs;
+  if (length <= 0 || durationMs <= 0) {
+    return (startMs: startMs, endMs: endMs);
+  }
+  if (length >= durationMs) return (startMs: 0, endMs: durationMs);
+  var start = startMs + deltaMs;
+  if (start < 0) start = 0;
+  if (start + length > durationMs) start = durationMs - length;
+  var left = 0;
+  var right = durationMs;
+  for (final block in blockedBy) {
+    if (block.endMs <= startMs) {
+      if (block.endMs > left) left = block.endMs;
+    } else if (block.startMs >= endMs) {
+      if (block.startMs < right) right = block.startMs;
+    }
+  }
+  if (right - left < length) return (startMs: startMs, endMs: endMs);
+  if (start < left) start = left;
+  if (start + length > right) start = right - length;
+  return (startMs: start, endMs: start + length);
+}
+
 /// Bornes ramenées dans l’épisode, avec au moins [minEditedSegmentMs].
 ({int startMs, int endMs}) clampBounds(
   int startMs,
@@ -89,7 +141,9 @@ Future<SegmentEditTarget?> _loadTarget(
   final entry = await database.getEpisode(episodeId);
   if (entry == null) return null;
   final envelope = await database.envelopeForEpisode(episodeId);
-  final fromEnvelope = envelope == null ? 0 : envelope.length * envelopeHopMs;
+  final fromEnvelope = envelope == null
+      ? 0
+      : envelopeIndexToMs(envelope.length);
   final declared = (entry.episode.durationSeconds ?? 0) * 1000;
   return SegmentEditTarget(
     segment: segment,
@@ -314,10 +368,10 @@ List<WaveColumn> waveformColumns(
   final span = (endMs - startMs) / columns;
   final out = <WaveColumn>[];
   for (var c = 0; c < columns; c++) {
-    final from = ((startMs + c * span) / envelopeHopMs).floor();
+    final from = msToEnvelopeIndex((startMs + c * span).floor());
     final to = math.max(
       from + 1,
-      ((startMs + (c + 1) * span) / envelopeHopMs).ceil(),
+      msToEnvelopeIndex((startMs + (c + 1) * span).ceil()),
     );
     var peak = 0;
     var sum = 0.0;

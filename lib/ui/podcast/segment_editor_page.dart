@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../data/app_database.dart';
 import '../../data/audio_analysis.dart';
@@ -136,13 +137,26 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
       );
       return;
     }
+    final rows =
+        ref.read(activeSkipSegmentsProvider(target.entry.episode.id)).value ??
+        const <SkipSegment>[];
+    final selectedId = _creating ? null : _activeId;
     await ref
         .read(playerProvider.notifier)
         .previewPassage(
           target.entry,
           position: Duration(milliseconds: fromMs),
           end: Duration(milliseconds: toMs),
-          segmentId: target.segment?.id,
+          segmentId: selectedId,
+          holdIds: previewHoldIds(
+            fromMs: fromMs,
+            toMs: toMs,
+            selectedId: selectedId,
+            segments: [
+              for (final row in rows)
+                (id: row.id, startMs: row.startMs, endMs: row.endMs),
+            ],
+          ),
         );
   }
 
@@ -269,6 +283,13 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     return true;
   }
 
+  Future<void> _commit() async {
+    final saved = await _save(_start, _end);
+    if (saved && mounted && !widget.browsing) {
+      Navigator.of(context).pop(true);
+    }
+  }
+
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -334,42 +355,31 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                   )
                   .value ??
               const <PodcastPassageRow>[];
-    SkipSegment? active;
-    for (final row in segments) {
-      if (row.id == _activeId) active = row;
-    }
-    if (active == null && target?.segment?.id == _activeId) {
-      active = target?.segment;
-    }
-    final manual = active != null && sourceIsProtected(active.source);
     final editing = _creating || _activeId != null;
+    final theme = Theme.of(context);
+    final episodeTitle = target?.entry.episode.title ?? '';
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          _creating
-              ? context.tr('New passage')
-              : widget.browsing
-              ? (target?.entry.episode.title ?? '')
-              : context.tr('Adjust bounds'),
+        toolbarHeight: 72,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.tr('Episode segmentation'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (episodeTitle.isNotEmpty)
+              Text(
+                episodeTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+          ],
         ),
-        actions: [
-          if (target != null && manual)
-            IconButton(
-              tooltip: context.tr('Delete'),
-              icon: const Icon(Icons.delete_outline),
-              onPressed: _delete,
-            ),
-          if (target != null && editing)
-            TextButton(
-              onPressed: () async {
-                final saved = await _save(_start, _end);
-                if (saved && context.mounted && !widget.browsing) {
-                  Navigator.of(context).pop(true);
-                }
-              },
-              child: Text(context.tr('Save')),
-            ),
-        ],
       ),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
@@ -377,6 +387,12 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
           ? Center(child: Text(context.tr('This passage no longer exists.')))
           : Column(
               children: [
+                SegmentEditorToolbar(
+                  onCreate: _beginPlacement,
+                  onSave: editing ? _commit : null,
+                  onDelete: _activeId != null && !_creating ? _delete : null,
+                ),
+                const Divider(height: 1),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: SegmentWaveform(
@@ -389,11 +405,20 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                       for (final row in segments)
                         if (row.id != _activeId && row.endMs > row.startMs)
                           WaveformSpan(
+                            id: row.id,
                             startMs: row.startMs,
                             endMs: row.endMs,
                             color: Color(skipKindArgb(row.kind)),
                           ),
                     ],
+                    onActivate: (id) {
+                      for (final row in segments) {
+                        if (row.id == id) {
+                          _select(row);
+                          return;
+                        }
+                      }
+                    },
                     playhead: _playhead,
                     selecting: editing,
                     frameKey: _placing ? 'new' : _activeId,
@@ -408,40 +433,18 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      Text(
-                        context.tr('Passages'),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      if (passages.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                            context.tr('No passage on this episode.'),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+                      EpisodePassageSelect(
+                        passages: _episodePassages(
+                          passages,
+                          episodeId: target.entry.episode.id,
+                          episodeTitle: target.entry.episode.title,
+                          fallback: target.segment,
                         ),
-                      EpisodePassageGroups(
-                        passages: passages,
-                        currentEpisodeId: target.entry.episode.id,
+                        creating: _creating,
                         selectedId: _activeId,
-                        onCurrent: _select,
-                        onOther: (segment) {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<bool>(
-                              builder: (_) =>
-                                  SegmentEditorPage(segmentId: segment.id),
-                            ),
-                          );
-                        },
+                        onCreate: _beginPlacement,
+                        onSelect: _select,
                       ),
-                      if (!_creating) ...[
-                        const SizedBox(height: 8),
-                        FilledButton.icon(
-                          onPressed: _beginPlacement,
-                          icon: const Icon(Icons.content_cut),
-                          label: Text(context.tr('Create a passage')),
-                        ),
-                      ],
                       if (editing) ...[
                         const SizedBox(height: 12),
                         DropdownButtonFormField<SkipSegmentKind>(
@@ -548,66 +551,253 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
   }
 }
 
-/// Portions du podcast, regroupées par épisode. Le nom posé s’affiche
-/// à la place du type lorsqu’il a été ajouté.
-class EpisodePassageGroups extends StatelessWidget {
-  const EpisodePassageGroups({
+/// Portions de l’épisode en cours, du début à la fin, plus le passage neuf.
+List<PodcastPassageRow> _episodePassages(
+  List<PodcastPassageRow> passages, {
+  required int episodeId,
+  required String episodeTitle,
+  SkipSegment? fallback,
+}) {
+  final rows = [
+    for (final row in passages)
+      if (row.segment.episodeId == episodeId) row,
+  ];
+  if (fallback != null &&
+      fallback.episodeId == episodeId &&
+      !rows.any((row) => row.segment.id == fallback.id)) {
+    rows.add(
+      PodcastPassageRow(
+        segment: fallback,
+        episodeTitle: episodeTitle,
+        label: null,
+      ),
+    );
+  }
+  rows.sort((a, b) => a.segment.startMs.compareTo(b.segment.startMs));
+  return rows;
+}
+
+/// Actions du passage en cours, juste sous le titre.
+///
+/// Créer reste à gauche. Supprimer et enregistrer portent sur la portion
+/// affichée : enregistrer est l’action principale, supprimer attend qu’une
+/// portion déjà enregistrée soit choisie.
+class SegmentEditorToolbar extends StatelessWidget {
+  const SegmentEditorToolbar({
     super.key,
-    required this.passages,
-    required this.currentEpisodeId,
-    required this.selectedId,
-    required this.onCurrent,
-    required this.onOther,
+    required this.onCreate,
+    required this.onSave,
+    required this.onDelete,
   });
 
-  final List<PodcastPassageRow> passages;
-  final int currentEpisodeId;
-  final int? selectedId;
-  final ValueChanged<SkipSegment> onCurrent;
-  final ValueChanged<SkipSegment> onOther;
+  final VoidCallback onCreate;
+  final VoidCallback? onSave;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final order = <int>[];
-    final groups = <int, List<PodcastPassageRow>>{};
-    for (final row in passages) {
-      groups
-          .putIfAbsent(row.segment.episodeId, () {
-            order.add(row.segment.episodeId);
-            return [];
-          })
-          .add(row);
-    }
-    final titleStyle = Theme.of(context).textTheme.titleSmall;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Row(
+          children: [
+            Expanded(
+              child: _ToolbarAction(
+                key: const Key('segment-toolbar-create'),
+                icon: Icons.add,
+                label: context.tr('New passage'),
+                onPressed: onCreate,
+              ),
+            ),
+            Expanded(
+              child: _ToolbarAction(
+                key: const Key('segment-toolbar-delete'),
+                icon: Icons.delete_outline,
+                label: context.tr('Delete'),
+                onPressed: onDelete,
+                foreground: theme.colorScheme.error,
+              ),
+            ),
+            Expanded(
+              child: _ToolbarAction(
+                key: const Key('segment-toolbar-save'),
+                icon: Icons.save_outlined,
+                label: context.tr('Save'),
+                onPressed: onSave,
+                filled: true,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolbarAction extends StatelessWidget {
+  const _ToolbarAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.foreground,
+    this.filled = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final Color? foreground;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = ButtonStyle(
+      visualDensity: VisualDensity.compact,
+      foregroundColor: onPressed == null || foreground == null
+          ? null
+          : WidgetStatePropertyAll(foreground),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      ),
+    );
+    final child = Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        for (final episodeId in order) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 4),
-            child: Text(
-              groups[episodeId]!.first.episodeTitle,
-              style: titleStyle,
+        Icon(icon, size: 22),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+    if (filled) {
+      return FilledButton.tonal(
+        onPressed: onPressed,
+        style: style,
+        child: child,
+      );
+    }
+    return TextButton(onPressed: onPressed, style: style, child: child);
+  }
+}
+
+const _newPassage = 'new';
+
+const _plusIcon =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+    '<path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>';
+
+/// Sélecteur des portions de l’épisode. « Nouvelle portion » est en tête.
+class EpisodePassageSelect extends StatelessWidget {
+  const EpisodePassageSelect({
+    super.key,
+    required this.passages,
+    required this.creating,
+    required this.selectedId,
+    required this.onCreate,
+    required this.onSelect,
+  });
+
+  final List<PodcastPassageRow> passages;
+  final bool creating;
+  final int? selectedId;
+  final VoidCallback onCreate;
+  final ValueChanged<SkipSegment> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final known = passages.any((row) => row.segment.id == selectedId);
+    final selected = creating
+        ? _newPassage
+        : known
+        ? selectedId
+        : null;
+    return DropdownButtonFormField<Object>(
+      key: ValueKey(selected ?? 'none'),
+      initialValue: selected,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: context.tr('Passages')),
+      items: [
+        DropdownMenuItem(
+          value: _newPassage,
+          child: _PassageOption(
+            icon: SvgPicture.string(
+              _plusIcon,
+              key: const Key('episode-passage-plus'),
+              width: 18,
+              height: 18,
+              colorFilter: ColorFilter.mode(
+                Theme.of(context).colorScheme.onSurface,
+                BlendMode.srcIn,
+              ),
+            ),
+            label: context.tr('New passage'),
+          ),
+        ),
+        for (final row in passages)
+          DropdownMenuItem(
+            value: row.segment.id,
+            child: _PassageOption(
+              icon: SkipKindMark(shownSkipKind(row.segment.kind)),
+              label: _passageTitle(context, row),
+              detail:
+                  '${passageClock(row.segment.startMs)} – ${passageClock(row.segment.endMs)}',
             ),
           ),
-          for (final row in groups[episodeId]!)
-            ListTile(
-              selected:
-                  episodeId == currentEpisodeId && row.segment.id == selectedId,
-              contentPadding: EdgeInsets.zero,
-              leading: SkipKindMark(shownSkipKind(row.segment.kind)),
-              title: Text(
-                _passageTitle(context, row),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      ],
+      onChanged: (value) {
+        if (value == null || value == _newPassage) {
+          if (!creating) onCreate();
+          return;
+        }
+        final id = value as int;
+        if (!creating && id == selectedId) return;
+        for (final row in passages) {
+          if (row.segment.id == id) {
+            onSelect(row.segment);
+            return;
+          }
+        }
+      },
+    );
+  }
+}
+
+class _PassageOption extends StatelessWidget {
+  const _PassageOption({required this.icon, required this.label, this.detail});
+
+  final Widget icon;
+  final String label;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        icon,
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        if (detail != null) ...[
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              detail!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-              subtitle: Text(
-                '${passageClock(row.segment.startMs)} – ${passageClock(row.segment.endMs)}',
-              ),
-              onTap: () => episodeId == currentEpisodeId
-                  ? onCurrent(row.segment)
-                  : onOther(row.segment),
             ),
+          ),
         ],
       ],
     );

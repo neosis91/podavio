@@ -268,11 +268,35 @@ AnalysisPlan buildAnalysisPlan({
 
   for (final template in templates) {
     if (template.fingerprint.length < 8) continue;
+    if (template.fingerprint.length <= _shortNeedleMax &&
+        template.kind == SkipSegmentKind.sting) {
+      final placed = _planShortSting(template, usable, hop, byId);
+      if (placed == null) continue;
+      for (final segment in placed) {
+        known.add(segment.episodeId);
+        (claimed[segment.episodeId] ??= []).add(
+          _Range(segment.startMs, segment.endMs),
+        );
+      }
+      patterns.add(
+        _withMatches(
+          PlannedPattern(
+            templateId: template.id,
+            kind: template.kind,
+            fingerprint: template.fingerprint,
+            durationMs: template.durationMs,
+            segments: placed,
+            confidence: _templateConfidence(template),
+          ),
+        ),
+      );
+      continue;
+    }
     final segments = <PlannedSegment>[];
     for (final episode in usable) {
       if (episode.hopMicros != hop && hop != 0) continue;
       var ranges = template.fingerprint.length <= _shortNeedleMax
-          ? _matchShortNeedle(template.fingerprint, episode.values)
+          ? _matchShortNeedle(template.fingerprint, episode.values).ranges
           : oncePerEpisode(template.kind)
           ? _matchOncePerEpisode(
               template.fingerprint,
@@ -1259,49 +1283,243 @@ void _vote(Map<int, _Tally> votes, int delta, int index) {
 ///
 /// Une intro marquée contient souvent un indicatif commun, puis le
 /// nom de l’invité. Exiger tout le passage ne le retrouve nulle part.
+/// Corrélation d’enveloppe à partir de laquelle une virgule déjà reconnue
+/// est la même forme, plus loin dans l’épisode. En dessous, un crescendo
+/// quelconque.
+const _stingShapeCorrelation = 0.96;
+
+/// Une ancre d’enveloppe : toutes les trames collent, et la distance
+/// moyenne reste sous 4 bits. Au-delà, la forme d’onde n’est pas fiable.
+const _stingAnchorBits = 4;
+
+class _ShortNeedleHits {
+  const _ShortNeedleHits(this.ranges, {this.anchor, this.anchorDistance});
+
+  final List<_Range> ranges;
+
+  /// Index de la copie dont chaque trame reste dans le budget.
+  final int? anchor;
+  final int? anchorDistance;
+}
+
 /// Toutes les copies d’un passage court. L’index exact rate une virgule
 /// dont aucune valeur n’est identique, alors que la plupart restent
-/// à quelques bits.
-List<_Range> _matchShortNeedle(List<int> needle, List<int> haystack) {
-  if (needle.length < 8 || haystack.length < needle.length) return const [];
+/// à quelques bits. La moitié des trames ne suffit pas : le reste du
+/// passage doit rester dans le même budget, sinon une voix quelconque
+/// est prise pour l’empreinte.
+_ShortNeedleHits _matchShortNeedle(List<int> needle, List<int> haystack) {
+  if (needle.length < 8 || haystack.length < needle.length) {
+    return const _ShortNeedleHits([]);
+  }
   final need = (needle.length + 1) ~/ 2;
+  final maxDistance = needle.length * chromaprintMaxHammingBits;
+  final anchorBudget = needle.length * _stingAnchorBits;
   final found = <_Range>[];
+  var anchor = -1;
+  var anchorDistance = anchorBudget + 1;
   var start = 0;
   while (start + needle.length <= haystack.length) {
-    final matches = _needleMatches(needle, haystack, start);
-    if (matches < need) {
+    final first = _needleScore(needle, haystack, start);
+    if (first.matches < need) {
       start++;
       continue;
     }
-    var bestStart = start;
-    var best = matches;
+    var bestStart = -1;
+    var best = -1;
+    var bestDistance = maxDistance + 1;
     final limit = start + needle.length;
     for (
-      var at = start + 1;
+      var at = start;
       at <= limit && at + needle.length <= haystack.length;
       at++
     ) {
-      final count = _needleMatches(needle, haystack, at);
-      if (count < need) continue;
-      if (count >= best) {
-        best = count;
+      final score = at == start ? first : _needleScore(needle, haystack, at);
+      if (score.matches == needle.length && score.distance < anchorDistance) {
+        anchor = at;
+        anchorDistance = score.distance;
+      }
+      if (score.matches < need || score.distance > maxDistance) continue;
+      if (score.matches > best ||
+          (score.matches == best && score.distance < bestDistance)) {
+        best = score.matches;
+        bestDistance = score.distance;
         bestStart = at;
       }
+    }
+    if (bestStart < 0) {
+      start++;
+      continue;
     }
     if (_distinctive(haystack, bestStart, bestStart + needle.length)) {
       found.add(_Range(bestStart, bestStart + needle.length, best));
     }
     start = bestStart + needle.length;
   }
-  return _mergeRanges(found);
+  return _ShortNeedleHits(
+    _mergeRanges(found),
+    anchor: anchor < 0 ? null : anchor,
+    anchorDistance: anchor < 0 ? null : anchorDistance,
+  );
 }
 
-int _needleMatches(List<int> needle, List<int> haystack, int start) {
-  var matches = 0;
-  for (var i = 0; i < needle.length; i++) {
-    if (chromaprintValuesMatch(needle[i], haystack[start + i])) matches++;
+/// Chromaprint ne retrouve qu’une virgule sur quatre : les autres ont la
+/// même enveloppe d’énergie, mais plus les mêmes bits. On prend la copie
+/// dont l’empreinte colle, et on repose cette forme partout où l’onde
+/// la répète.
+List<PlannedSegment>? _planShortSting(
+  KnownTemplate template,
+  List<FingerprintEpisode> episodes,
+  int hop,
+  Map<int, FingerprintEpisode> byId,
+) {
+  final byEpisode = <int, List<_Range>>{};
+  Uint8List? shape;
+  var shapeDistance = 1 << 30;
+  for (final episode in episodes) {
+    if (episode.hopMicros != hop && hop != 0) continue;
+    final found = _matchShortNeedle(template.fingerprint, episode.values);
+    byEpisode[episode.episodeId] = found.ranges;
+    final anchor = found.anchor;
+    final distance = found.anchorDistance;
+    final envelope = episode.envelope;
+    if (anchor == null ||
+        distance == null ||
+        envelope == null ||
+        distance >= shapeDistance) {
+      continue;
+    }
+    final slice = _stingShape(
+      envelope,
+      _indexMs(anchor, episode.hopMicros),
+      template.durationMs,
+    );
+    if (slice == null) continue;
+    shape = slice;
+    shapeDistance = distance;
   }
-  return matches;
+  final segments = <PlannedSegment>[];
+  for (final episode in episodes) {
+    final ranges = byEpisode[episode.episodeId];
+    if (ranges == null) continue;
+    final envelope = episode.envelope;
+    final copies = shape == null || envelope == null
+        ? const <int>[]
+        : _stingShapeStarts(envelope, shape);
+    final taken = <int>[];
+    for (final range in ranges) {
+      final startMs = _indexMs(range.start, episode.hopMicros);
+      final endMs = _indexMs(range.end, episode.hopMicros);
+      if (endMs <= startMs) continue;
+      final copy = _takeNear(copies, startMs, template.durationMs);
+      if (shape != null && envelope != null && copy == null) continue;
+      final start = copy ?? startMs;
+      final end = copy == null ? endMs : start + template.durationMs;
+      taken.add(start);
+      segments.add(
+        PlannedSegment(
+          episodeId: episode.episodeId,
+          startMs: start,
+          endMs: end,
+          kind: template.kind,
+          matches: range.matches,
+          confidence: _templateConfidence(template),
+        ),
+      );
+    }
+    for (final start in copies) {
+      if (taken.any((at) => (at - start).abs() <= template.durationMs)) {
+        continue;
+      }
+      if (episode.durationMs > 0 && start >= episode.durationMs) continue;
+      var end = start + template.durationMs;
+      if (episode.durationMs > 0 && end > episode.durationMs) {
+        end = episode.durationMs;
+      }
+      if (end - start < template.durationMs ~/ 2) continue;
+      segments.add(
+        PlannedSegment(
+          episodeId: episode.episodeId,
+          startMs: start,
+          endMs: end,
+          kind: template.kind,
+          matches: template.fingerprint.length,
+          confidence: _templateConfidence(template),
+        ),
+      );
+    }
+  }
+  if (segments.isEmpty) return null;
+  return _refinePlanned(segments, byId);
+}
+
+Uint8List? _stingShape(Uint8List envelope, int startMs, int durationMs) {
+  if (durationMs < envelopeHopMs * 8) return null;
+  final from = msToEnvelopeIndex(startMs);
+  final count = (durationMs / envelopeHopMs).ceil();
+  if (from < 0 || count < 8 || from + count > envelope.length) return null;
+  return Uint8List.sublistView(envelope, from, from + count);
+}
+
+/// Débuts, en millisecondes, où [shape] se répète dans l’épisode.
+List<int> _stingShapeStarts(Uint8List envelope, Uint8List shape) {
+  if (shape.length < 8 || envelope.length < shape.length) return const [];
+  final starts = <int>[];
+  var index = 0;
+  const step = 4;
+  while (index + shape.length <= envelope.length) {
+    final first = _pearson(envelope, shape, index, index + shape.length, index);
+    if (first < _stingShapeCorrelation) {
+      index += step;
+      continue;
+    }
+    var bestAt = index;
+    var best = first;
+    final limit = math.min(
+      index + shape.length,
+      envelope.length - shape.length,
+    );
+    for (var at = index + 1; at <= limit; at++) {
+      final score = _pearson(envelope, shape, at, at + shape.length, at);
+      if (score > best) {
+        best = score;
+        bestAt = at;
+      }
+    }
+    if (best >= _stingShapeCorrelation) {
+      starts.add(envelopeIndexToMs(bestAt));
+    }
+    index = bestAt + shape.length;
+  }
+  return starts;
+}
+
+int? _takeNear(List<int> starts, int target, int slack) {
+  var bestIndex = -1;
+  var bestGap = slack + 1;
+  for (var i = 0; i < starts.length; i++) {
+    final gap = (starts[i] - target).abs();
+    if (gap <= slack && gap < bestGap) {
+      bestGap = gap;
+      bestIndex = i;
+    }
+  }
+  if (bestIndex < 0) return null;
+  return starts.removeAt(bestIndex);
+}
+
+({int matches, int distance}) _needleScore(
+  List<int> needle,
+  List<int> haystack,
+  int start,
+) {
+  var matches = 0;
+  var distance = 0;
+  for (var i = 0; i < needle.length; i++) {
+    final bits = hammingDistance32(needle[i], haystack[start + i]);
+    distance += bits;
+    if (bits <= chromaprintMaxHammingBits) matches++;
+  }
+  return (matches: matches, distance: distance);
 }
 
 List<_Range> _matchOncePerEpisode(

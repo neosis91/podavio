@@ -212,6 +212,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
   int? _skipInFlightTarget;
   DateTime? _skipInFlightSince;
   int? _previewHoldId;
+  Set<int> _previewHoldIds = const {};
   Duration? _previewSeek;
   Duration? _previewFrom;
   Duration? _previewUntil;
@@ -405,8 +406,10 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     required Duration position,
     required Duration end,
     int? segmentId,
+    Set<int> holdIds = const {},
   }) async {
     _previewHoldId = segmentId;
+    _previewHoldIds = holdIds;
     _previewSeek = position;
     _previewFrom = position;
     _previewUntil = end;
@@ -416,6 +419,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
       await playEntry(entry);
     } finally {
       _previewHoldId = null;
+      _previewHoldIds = const {};
       _previewSeek = null;
       _previewArmed = false;
     }
@@ -1094,6 +1098,9 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
       await _player.setSpeed(_ui.speed);
       await _player.setVolume(_ui.volume);
       if (downloaded) {
+        // Avant le flux : un aperçu tient déjà les passages à entendre.
+        if (_previewHoldId != null) _heldSegmentIds.add(_previewHoldId!);
+        _heldSegmentIds.addAll(_previewHoldIds);
         // La liste n’est plus lue une fois : un passage trouvé pendant
         // la lecture doit pouvoir être sauté. Le flux SQL redonne les
         // lignes de cet épisode à chaque écriture.
@@ -1105,7 +1112,6 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
         _previewSeek = null;
         _emit(_ui.copyWith(position: start));
       }
-      if (_previewHoldId != null) _heldSegmentIds.add(_previewHoldId!);
       _segmentWatchMs = start.inMilliseconds;
       if (start > Duration.zero) {
         _armSkipTarget(start.inMilliseconds);

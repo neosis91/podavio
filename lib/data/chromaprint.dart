@@ -87,6 +87,26 @@ List<int> chromaprintFingerprint(Int16List samples) {
   return hasher.finish();
 }
 
+/// Octets uint32 little-endian, le format renvoyé par le cœur natif.
+Uint8List fingerprintBytes(List<int> values) {
+  final bytes = Uint8List(values.length * 4);
+  final view = ByteData.sublistView(bytes);
+  for (var i = 0; i < values.length; i++) {
+    view.setUint32(i * 4, values[i], Endian.little);
+  }
+  return bytes;
+}
+
+/// Inverse de [fingerprintBytes]. Une longueur tronquée donne une liste vide.
+List<int> fingerprintFromBytes(Uint8List bytes) {
+  if (bytes.lengthInBytes < 4 || bytes.lengthInBytes % 4 != 0) {
+    return const [];
+  }
+  final view = ByteData.sublistView(bytes);
+  final count = bytes.lengthInBytes ~/ 4;
+  return [for (var i = 0; i < count; i++) view.getUint32(i * 4, Endian.little)];
+}
+
 /// Nombre de trames FFT complètes dans [sampleCount] échantillons.
 int chromaprintFrameCount(int sampleCount) {
   if (sampleCount < chromaprintFrameSize) return 0;

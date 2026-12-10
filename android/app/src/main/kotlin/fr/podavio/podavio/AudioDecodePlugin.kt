@@ -174,6 +174,7 @@ object AudioDecodePlugin {
             reportPcmPath(outFile.absolutePath)
             FileOutputStream(outFile).use { stream ->
                 val writer = PcmWriter(targetRate, stream)
+                try {
                 if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE) ||
                     format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)
                 ) {
@@ -281,12 +282,10 @@ object AudioDecodePlugin {
                     return null
                 }
                 markPcmReady(outFile)
-                return mapOf(
-                    "path" to outFile.absolutePath,
-                    "sampleRate" to targetRate,
-                    "samples" to writer.written,
-                    "durationMs" to writer.written * 1000L / targetRate,
-                )
+                return writer.decoded(outFile.absolutePath, targetRate)
+                } finally {
+                    writer.close()
+                }
             }
         } catch (error: Exception) {
             forgetPcm(outFile)
@@ -339,6 +338,7 @@ object AudioDecodePlugin {
             reportPcmPath(outFile.absolutePath)
             FileOutputStream(outFile).use { stream ->
                 val writer = PcmWriter(targetRate, stream)
+                try {
                 val info = MediaCodec.BufferInfo()
                 var pending: ByteArray? = first
                 var pts = 0L
@@ -448,18 +448,15 @@ object AudioDecodePlugin {
                     }
                 }
                 writer.finish()
-                writer.close()
                 if (failed || writer.written <= 0L) {
                     forgetPcm(outFile)
                     return null
                 }
                 markPcmReady(outFile)
-                return mapOf(
-                    "path" to outFile.absolutePath,
-                    "sampleRate" to targetRate,
-                    "samples" to writer.written,
-                    "durationMs" to writer.written * 1000L / targetRate,
-                )
+                return writer.decoded(outFile.absolutePath, targetRate)
+                } finally {
+                    writer.close()
+                }
             }
         } catch (_: Mp3Rejected) {
             forgetPcm(outFile)
@@ -619,6 +616,7 @@ private class PcmWriter(
 ) {
     private val out = stream.buffered()
     private val native = PcmNative.create(targetRate)
+    private val analysis = if (targetRate == 11025) PcmNative.analysisCreate() else 0L
     private var sink = ByteBuffer.allocateDirect(4096)
     private var scratch = ByteBuffer.allocateDirect(0)
     private var transfer = ByteArray(8192)
@@ -677,6 +675,7 @@ private class PcmWriter(
         if (closed) return
         closed = true
         PcmNative.destroy(native)
+        PcmNative.analysisDestroy(analysis)
     }
 
     private fun maxOut(frames: Int): Int {
@@ -715,6 +714,25 @@ private class PcmWriter(
         sink.get(transfer, 0, nbytes)
         out.write(transfer, 0, nbytes)
         written += samples.toLong()
+        if (analysis != 0L) PcmNative.analysisAdd(analysis, transfer, nbytes)
+    }
+
+    /// Empreinte et log-mel des échantillons déjà écrits. Vide si le cœur
+    /// n’a pas pu démarrer : Dart reprend alors le calcul.
+    fun decoded(path: String, rate: Int): Map<String, Any?> {
+        val map = linkedMapOf<String, Any?>(
+            "path" to path,
+            "sampleRate" to rate,
+            "samples" to written,
+            "durationMs" to written * 1000L / rate.coerceAtLeast(1),
+        )
+        if (analysis == 0L) return map
+        val native = PcmNative.analysisFinish(analysis) ?: return map
+        map["fingerprint"] = native.fingerprint
+        map["fingerprintMs"] = native.fingerprintMs
+        map["logMelMs"] = native.logMelMs
+        if (native.logMel != null) map["logMel"] = native.logMel
+        return map
     }
 }
 
@@ -752,6 +770,26 @@ private object PcmNative {
 
     @JvmStatic
     external fun relaxCores()
+
+    @JvmStatic
+    external fun analysisCreate(): Long
+
+    @JvmStatic
+    external fun analysisAdd(handle: Long, bytes: ByteArray, length: Int)
+
+    @JvmStatic
+    external fun analysisFinish(handle: Long): NativeAnalysis?
+
+    @JvmStatic
+    external fun analysisDestroy(handle: Long)
 }
+
+/** Octets d’empreinte et de log-mel, produits pendant le décodage. */
+class NativeAnalysis(
+    val fingerprint: ByteArray,
+    val logMel: ByteArray?,
+    val fingerprintMs: Int,
+    val logMelMs: Int,
+)
 
 private enum class DecodePace { FAST, NORMAL, QUIET }

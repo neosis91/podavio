@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podavio/data/app_database.dart';
+import 'package:podavio/data/envelope.dart';
 import 'package:podavio/data/audio_analysis.dart';
 import 'package:podavio/data/models.dart';
 import 'package:podavio/data/segment_edit.dart';
@@ -39,6 +40,85 @@ AnalysisPlan _plan(int episodeId, int templateId, List<(int, int)> spans) {
 
 void main() {
   group('bornes', () {
+    test('previewHoldIds tient le passage choisi et ceux qu’il couvre', () {
+      final segments = [
+        (id: 1, startMs: 0, endMs: 5000),
+        (id: 2, startMs: 20000, endMs: 30000),
+        (id: 3, startMs: 22000, endMs: 32000),
+      ];
+      expect(
+        previewHoldIds(
+          fromMs: 10000,
+          toMs: 25000,
+          selectedId: 2,
+          segments: segments,
+        ),
+        {2, 3},
+      );
+      expect(
+        previewHoldIds(
+          fromMs: 10000,
+          toMs: 18000,
+          selectedId: null,
+          segments: segments,
+        ),
+        isEmpty,
+      );
+      expect(
+        previewHoldIds(
+          fromMs: 10000,
+          toMs: 18000,
+          selectedId: 2,
+          segments: segments,
+        ),
+        {2},
+      );
+    });
+
+    test('slidePortion décale sans couvrir la portion voisine', () {
+      expect(slidePortion(20000, 30000, deltaMs: -1, durationMs: 60000), (
+        startMs: 19999,
+        endMs: 29999,
+      ));
+      expect(
+        slidePortion(
+          20000,
+          30000,
+          deltaMs: -5,
+          durationMs: 60000,
+          blockedBy: [(startMs: 0, endMs: 19999)],
+        ),
+        (startMs: 19999, endMs: 29999),
+      );
+      expect(
+        slidePortion(
+          20000,
+          30000,
+          deltaMs: 100000,
+          durationMs: 60000,
+          blockedBy: [(startMs: 32000, endMs: 40000)],
+        ),
+        (startMs: 22000, endMs: 32000),
+      );
+      expect(
+        slidePortion(
+          20000,
+          30000,
+          deltaMs: 1000,
+          durationMs: 60000,
+          blockedBy: [
+            (startMs: 0, endMs: 20000),
+            (startMs: 30000, endMs: 40000),
+          ],
+        ),
+        (startMs: 20000, endMs: 30000),
+      );
+      expect(slidePortion(5000, 15000, deltaMs: -100000, durationMs: 60000), (
+        startMs: 0,
+        endMs: 10000,
+      ));
+    });
+
     test('clampBounds garde l’épisode et une seconde au moins', () {
       expect(clampBounds(-800, 5000, durationMs: 60000), (
         startMs: 0,
@@ -94,6 +174,19 @@ void main() {
       expect(columns[1].rms, closeTo(columns[1].peak, 1e-9));
       expect(columns[4].rms, 0);
     });
+
+    test(
+      'quarante minutes d’onde suivent les échantillons, pas 20 ms pile',
+      () {
+        const index = 123088;
+        expect(
+          index * envelopeHopMs - envelopeIndexToMs(index),
+          greaterThan(5000),
+        );
+        final back = msToEnvelopeIndex(envelopeIndexToMs(index));
+        expect((back - index).abs(), lessThanOrEqualTo(1));
+      },
+    );
   });
 
   group('enregistrement', () {
@@ -535,6 +628,7 @@ void main() {
       WidgetTester tester, {
       List<(int, int)>? listened,
       ValueNotifier<int?>? playhead,
+      List<WaveformSpan> others = const [],
     }) async {
       final saved = <(int, int)>[];
       final envelope = Uint8List(60000 ~/ 20);
@@ -546,6 +640,7 @@ void main() {
           home: _WaveHost(
             envelope: envelope,
             playhead: playhead,
+            others: others,
             onListen: (from, to) async => listened?.add((from, to)),
             onSave: (start, end) {
               saved.add((start, end));
@@ -585,6 +680,34 @@ void main() {
       await tester.tap(find.text('Enregistrer'));
       await tester.pump();
       expect(saved, [(20000, 30000)]);
+    });
+
+    testWidgets('un appui long décale la portion jusqu’à la voisine', (
+      tester,
+    ) async {
+      final saved = await pump(
+        tester,
+        others: const [
+          WaveformSpan(startMs: 32000, endMs: 40000, color: Color(0xFF00D400)),
+        ],
+      );
+      final wave = find.byKey(const Key('waveform'));
+      final box = tester.getRect(wave);
+      // Vue 10–50 s : le milieu de la portion (25 s) est à 37,5 % de la largeur,
+      // loin des poignées.
+      final gesture = await tester.startGesture(
+        Offset(box.left + box.width * 0.375, box.center.dy),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await gesture.moveBy(Offset(box.width / 2, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      expect(find.text('0:22.000'), findsWidgets);
+      expect(find.text('0:32.000'), findsWidgets);
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pump();
+      expect(saved, [(22000, 32000)]);
     });
 
     testWidgets('glisser une poignée la déplace', (tester) async {
@@ -654,10 +777,12 @@ class _WaveHost extends StatefulWidget {
     required this.onListen,
     required this.onSave,
     this.playhead,
+    this.others = const [],
   });
 
   final Uint8List envelope;
   final ValueNotifier<int?>? playhead;
+  final List<WaveformSpan> others;
   final Future<void> Function(int from, int to) onListen;
   final void Function(int start, int end) onSave;
 
@@ -705,6 +830,7 @@ class _WaveHostState extends State<_WaveHost> {
             startMs: _start,
             endMs: _end,
             playhead: widget.playhead,
+            others: widget.others,
             onBounds: (start, end) => setState(() {
               _start = start;
               _end = end;

@@ -1383,6 +1383,9 @@ Future<PcmAnalysis?> _analyzeDecoded(
   String? livePath;
   void startFollow(String pcmPath) {
     if (followed != null || pcmPath.isEmpty) return;
+    // Le téléphone calcule l’empreinte dans le décodage. Le suivi Dart
+    // referait le même passage.
+    if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) return;
     livePath = pcmPath;
     followed = (offUi ?? _spawn)(
       paced ? analyzePcmPacedEntry : analyzePcmEntry,
@@ -1420,6 +1423,38 @@ Future<PcmAnalysis?> _analyzeDecoded(
         'Décodage audio: ${decoded.sampleRate} Hz au lieu de $chromaprintSampleRate.',
       );
       return null;
+    }
+    final native = decoded.fingerprint;
+    if (native != null) {
+      if (started != null) {
+        try {
+          await File('${decoded.path}.fail').writeAsString('');
+        } catch (_) {}
+        try {
+          await started.timeout(const Duration(seconds: 2));
+        } catch (_) {}
+        consumed = true;
+      }
+      onPhase?.call('fingerprint');
+      onPhase?.call('spectrogram');
+      final raw = await (offUi ?? _spawn)(
+        analyzePcmRemainderEntry,
+        decoded.path,
+      );
+      if (raw is! List || raw.length < 6 || raw.first == 'error') return null;
+      final restMs = raw[4]! as int;
+      return PcmAnalysis(
+        fingerprint: fingerprintFromBytes(native),
+        logMel: decoded.logMel,
+        speech: raw[0]! as Uint8List,
+        envelope: raw[1]! as Uint8List,
+        peakRss: raw[2]! as int,
+        retainedBytes: raw[3]! as int,
+        elapsedMs: decoded.fingerprintMs + decoded.logMelMs + restMs,
+        fingerprintMs: decoded.fingerprintMs,
+        logMelMs: decoded.logMelMs,
+        speechMs: raw[5]! as int,
+      );
     }
     if (started == null) onPhase?.call('fingerprint');
     final raw = started != null
@@ -1469,6 +1504,24 @@ Future<Object?> _spawn(
   } finally {
     isolate.kill(priority: Isolate.immediate);
     port.close();
+  }
+}
+
+void analyzePcmRemainderEntry(List<Object?> args) {
+  final send = args[0]! as SendPort;
+  final path = args[1]! as String;
+  try {
+    final rest = analyzePcmRemainderSync(path);
+    Isolate.exit(send, <Object?>[
+      rest.speech,
+      rest.envelope,
+      rest.peakRss,
+      rest.retainedBytes,
+      rest.elapsedMs,
+      rest.speechMs,
+    ]);
+  } catch (error, stack) {
+    Isolate.exit(send, <Object?>['error', '$error', '$stack']);
   }
 }
 

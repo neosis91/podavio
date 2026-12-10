@@ -113,6 +113,73 @@ Future<PcmAnalysis> analyzePcmFilePaced(
   }
 }
 
+/// Parole et enveloppe, une fois l’empreinte déjà calculée ailleurs.
+class PcmRemainder {
+  const PcmRemainder({
+    required this.speech,
+    required this.envelope,
+    required this.peakRss,
+    required this.retainedBytes,
+    required this.elapsedMs,
+    required this.speechMs,
+  });
+
+  final Uint8List speech;
+  final Uint8List envelope;
+  final int peakRss;
+  final int retainedBytes;
+  final int elapsedMs;
+  final int speechMs;
+}
+
+/// Lit [path] pour la parole et l’enveloppe seulement.
+///
+/// L’empreinte et le log-mel viennent du décodage natif. Le fichier est
+/// le même PCM 11 025 Hz que [analyzePcmFileSync].
+PcmRemainder analyzePcmRemainderSync(String path) {
+  final watch = Stopwatch()..start();
+  final input = File(path).openSync();
+  final speech = SpeechTimelineBuilder();
+  final envelope = EnergyEnvelopeBuilder();
+  final raw = Uint8List(8192 * 2);
+  var peakRss = _rss();
+  var retained = 0;
+  var speechUs = 0;
+  try {
+    while (true) {
+      final read = input.readIntoSync(raw);
+      final even = read & ~1;
+      if (even < 2) break;
+      if (even < read) {
+        input.setPositionSync(input.positionSync() - 1);
+      }
+      final slice = Int16List.sublistView(raw, 0, even);
+      final spoken = Stopwatch()..start();
+      speech.add(slice);
+      speechUs += spoken.elapsedMicroseconds;
+      envelope.add(slice);
+      final held = raw.length + speech.retainedBytes + envelope.retainedBytes;
+      if (held > retained) retained = held;
+      final rss = _rss();
+      if (rss > peakRss) peakRss = rss;
+    }
+  } finally {
+    input.closeSync();
+  }
+  final speechBytes = speech.finish();
+  final wave = envelope.finish();
+  final endHeld = speechBytes.length + wave.length;
+  if (endHeld > retained) retained = endHeld;
+  return PcmRemainder(
+    speech: speechBytes,
+    envelope: wave,
+    peakRss: peakRss,
+    retainedBytes: retained,
+    elapsedMs: watch.elapsedMilliseconds,
+    speechMs: speechUs ~/ 1000,
+  );
+}
+
 /// Lecteur de PCM par blocs. L’empreinte, la parole, l’enveloppe et le
 /// rééchantillonnage avancent ensemble. Seules les 180 premières secondes
 /// du log-mel sont gardées.

@@ -3,8 +3,24 @@ import 'dart:typed_data';
 
 import 'chromaprint.dart';
 
-/// Pas de l’enveloppe d’énergie gardée avec l’empreinte.
+/// Pas nominal de l’enveloppe, pour les fenêtres courtes.
+///
+/// Chaque octet couvre [envelopeHopSamples] échantillons, soit 220/11025 s
+/// et non 20 ms pile. L’écart, 1/441, décale l’onde de plusieurs secondes
+/// au bout d’un épisode. Le temps du fichier est [envelopeIndexToMs].
 const envelopeHopMs = 20;
+
+/// Début audio de l’octet [index], en millisecondes du fichier.
+int envelopeIndexToMs(int index) {
+  if (index <= 0) return 0;
+  return index * envelopeHopSamples * 1000 ~/ chromaprintSampleRate;
+}
+
+/// Octet d’enveloppe qui contient [ms], temps du fichier.
+int msToEnvelopeIndex(int ms) {
+  if (ms <= 0) return 0;
+  return ms * chromaprintSampleRate ~/ (envelopeHopSamples * 1000);
+}
 
 /// Déplacement maximum du recalage autour de la frontière Chromaprint.
 const boundaryRefineSlackMs = 1500;

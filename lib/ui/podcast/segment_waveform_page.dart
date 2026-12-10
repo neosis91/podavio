@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/format.dart';
 import '../../data/segment_edit.dart';
@@ -25,19 +28,24 @@ class WaveformSpan {
     required this.startMs,
     required this.endMs,
     required this.color,
+    this.id,
   });
 
   final int startMs;
   final int endMs;
   final Color color;
+
+  /// Identité du passage, pour le saisir par un appui long.
+  final int? id;
 }
 
 /// Forme d’onde autour d’un passage, avec les traits de début et de fin.
 ///
 /// L’onde vient de l’enveloppe RMS 20 ms calculée à l’analyse, stockée avec
 /// l’empreinte : rien à redécoder. Un trait se glisse, le reste de la
-/// vue se déplace, et deux doigts zooment. L’enregistrement reste sur la
-/// page qui contient ce bloc.
+/// vue se déplace, et deux doigts zooment. Un appui long sur une portion
+/// la décale entière, jusqu’à toucher la portion voisine. L’enregistrement
+/// reste sur la page qui contient ce bloc.
 class SegmentWaveform extends StatefulWidget {
   const SegmentWaveform({
     super.key,
@@ -52,6 +60,7 @@ class SegmentWaveform extends StatefulWidget {
     this.others = const [],
     this.selecting = true,
     this.frameKey,
+    this.onActivate,
   });
 
   final Uint8List? envelope;
@@ -76,6 +85,9 @@ class SegmentWaveform extends StatefulWidget {
   /// Change quand un autre passage est choisi : la vue se recadre dessus.
   final Object? frameKey;
 
+  /// Appui long sur un passage qui n’est pas celui en cours d’édition.
+  final ValueChanged<int>? onActivate;
+
   @override
   State<SegmentWaveform> createState() => _SegmentWaveformState();
 }
@@ -84,12 +96,31 @@ final _noPlayhead = ValueNotifier<int?>(null);
 
 enum _Handle { start, end }
 
+class _SpanHit {
+  const _SpanHit({
+    required this.startMs,
+    required this.endMs,
+    this.id,
+    this.active = false,
+  });
+
+  final int? id;
+  final bool active;
+  final int startMs;
+  final int endMs;
+}
+
 class _SegmentWaveformState extends State<SegmentWaveform> {
   late int _cursor = widget.startMs;
   late int _viewStart;
   late int _viewEnd;
   _Handle? _dragging;
   int? _dragOriginMs;
+  Timer? _shiftTimer;
+  var _shifting = false;
+  var _shiftStart = 0;
+  var _shiftEnd = 0;
+  List<({int startMs, int endMs})> _shiftBlocked = const [];
   var _gestureX = 0.0;
   var _gestureView = 0;
   var _gestureSpan = 1;
@@ -136,8 +167,15 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   }
 
   @override
+  void dispose() {
+    _shiftTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(SegmentWaveform oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_shifting) return;
     if (widget.frameKey != oldWidget.frameKey) {
       _dragging = null;
       _settled = false;
@@ -243,6 +281,74 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     return (ms - _viewStart) / (_viewEnd - _viewStart) * width;
   }
 
+  _SpanHit? _spanAt(int ms) {
+    if (widget.selecting && ms >= widget.startMs && ms <= widget.endMs) {
+      return _SpanHit(
+        startMs: widget.startMs,
+        endMs: widget.endMs,
+        active: true,
+      );
+    }
+    _SpanHit? found;
+    for (final span in widget.others) {
+      if (span.endMs <= span.startMs) continue;
+      if (ms < span.startMs || ms > span.endMs) continue;
+      found = _SpanHit(id: span.id, startMs: span.startMs, endMs: span.endMs);
+    }
+    return found;
+  }
+
+  List<({int startMs, int endMs})> _obstacles(_SpanHit hit) {
+    return [
+      if (widget.selecting && !hit.active)
+        (startMs: widget.startMs, endMs: widget.endMs),
+      for (final span in widget.others)
+        if (hit.active || span.id != hit.id)
+          if (span.endMs > span.startMs)
+            (startMs: span.startMs, endMs: span.endMs),
+    ];
+  }
+
+  void _armShift(double width) {
+    _shiftTimer?.cancel();
+    if (_dragging != null) return;
+    final hit = _spanAt(_msAt(_gestureX, width));
+    if (hit == null) return;
+    if (!hit.active && (hit.id == null || widget.onActivate == null)) return;
+    _shiftTimer = Timer(kLongPressTimeout, () {
+      if (!mounted || _pointers.length != 1) return;
+      _shifting = true;
+      _shiftStart = hit.startMs;
+      _shiftEnd = hit.endMs;
+      _shiftBlocked = _obstacles(hit);
+      if (!hit.active) widget.onActivate!(hit.id!);
+      HapticFeedback.mediumImpact();
+    });
+  }
+
+  void _cancelShift() {
+    _shiftTimer?.cancel();
+    _shiftTimer = null;
+    _shifting = false;
+  }
+
+  void _slide(double x, double width) {
+    final span = math.max(1, _gestureSpan);
+    final delta = ((x - _gestureX) / width * span).round();
+    final moved = slidePortion(
+      _shiftStart,
+      _shiftEnd,
+      deltaMs: delta,
+      durationMs: widget.durationMs,
+      blockedBy: _shiftBlocked,
+    );
+    if (moved.startMs == widget.startMs && moved.endMs == widget.endMs) {
+      return;
+    }
+    _reveal(delta >= 0 ? moved.endMs : moved.startMs);
+    widget.onBounds(moved.startMs, moved.endMs);
+  }
+
   void _pointerDown(PointerDownEvent event, double width) {
     _settled = true;
     final previous = _pointers[event.pointer];
@@ -255,8 +361,10 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
       _gestureSpan = math.max(1, _viewEnd - _viewStart);
       _dragging = widget.selecting ? _handleAt(_gestureX, width) : null;
       _dragOriginMs = _dragging == null ? null : _boundOf(_dragging!);
+      _armShift(width);
       return;
     }
+    _cancelShift();
     _dragging = null;
     _dragOriginMs = null;
     _gestureSpan = math.max(1, _viewEnd - _viewStart);
@@ -271,6 +379,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     _pointerMoved += (event.localPosition - previous).distance;
     _pointers[event.pointer] = event.localPosition;
     if (_pointers.length >= 2) {
+      _cancelShift();
       final base = _pinchBase;
       if (base == null || base < 1) return;
       final scale = _pointerSpread() / base;
@@ -281,6 +390,15 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
       final left = focus - (span * ratio).round();
       setState(() => _setView(left, left + span));
       return;
+    }
+    if (_shifting) {
+      _slide(event.localPosition.dx, width);
+      return;
+    }
+    if (_shiftTimer != null) {
+      if (_pointerMoved < kTouchSlop) return;
+      _shiftTimer?.cancel();
+      _shiftTimer = null;
     }
     final handle = _dragging;
     if (handle != null) {
@@ -304,6 +422,14 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
 
   void _pointerUp(PointerUpEvent event, double width) {
     final position = _pointers.remove(event.pointer) ?? event.localPosition;
+    final shifting = _shifting;
+    _cancelShift();
+    if (shifting) {
+      _dragging = null;
+      _dragOriginMs = null;
+      _pinchBase = null;
+      return;
+    }
     if (_pointers.length == 1) {
       _dragging = null;
       _dragOriginMs = null;
@@ -398,6 +524,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                     onPointerUp: (event) => _pointerUp(event, width),
                     onPointerCancel: (event) {
                       _pointers.remove(event.pointer);
+                      _cancelShift();
                       _dragging = null;
                       _dragOriginMs = null;
                       _pinchBase = null;
