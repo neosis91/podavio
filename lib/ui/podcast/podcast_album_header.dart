@@ -188,6 +188,7 @@ class PodcastLandscapeFrame extends ConsumerWidget {
     required this.listColor,
     required this.surface,
     required this.episodes,
+    this.equalColumns = false,
   });
 
   final Podcast podcast;
@@ -199,6 +200,9 @@ class PodcastLandscapeFrame extends ConsumerWidget {
   final Color listColor;
   final Color surface;
   final Widget episodes;
+
+  /// Pochette et liste à parts égales, pour un tiers de page chacune.
+  final bool equalColumns;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -220,6 +224,15 @@ class PodcastLandscapeFrame extends ConsumerWidget {
         final available = (height - top).clamp(0.0, height);
         // 32 de marge, 12 sous la pochette, 64 pour la rangée d’actions.
         final side = (available - 108).clamp(0.0, width * 0.42);
+        if (equalColumns) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _coverColumn(context, ref, headers, top)),
+              Expanded(child: _episodeColumn(top)),
+            ],
+          );
+        }
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -278,6 +291,74 @@ class PodcastLandscapeFrame extends ConsumerWidget {
           ],
         );
       },
+    );
+  }
+
+  Widget _coverColumn(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, String>? headers,
+    double top,
+  ) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, top + 16, 12, 16),
+      child: Column(
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final side = constraints.maxWidth < constraints.maxHeight
+                    ? constraints.maxWidth
+                    : constraints.maxHeight;
+                return Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: SizedBox.square(
+                      dimension: side,
+                      child: PodcastCover(
+                        url: podcast.imageUrl,
+                        localPath: podcast.imagePath,
+                        label: podcast.title,
+                        httpHeaders: headers,
+                        radius: 0,
+                        expand: true,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: PodcastActionRow(
+              showPause: showPause,
+              onPlay: onPlay,
+              reversed: reversed,
+              onReverse: onReverse,
+              subscribed: podcast.subscribed,
+              automaticDownload: podcast.autoDownload,
+              onSubscribe: () => subscribeToFeed(
+                context,
+                ref,
+                podcast.feedUrl,
+                openPodcast: false,
+              ),
+              onAutomaticDownload: onAutomaticDownload,
+              surface: surface,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _episodeColumn(double top) {
+    return Padding(
+      padding: EdgeInsets.only(top: top),
+      child: ColoredBox(color: listColor, child: episodes),
     );
   }
 }

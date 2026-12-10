@@ -19,6 +19,7 @@ import '../../player/player_controller.dart';
 import '../../l10n/l10n.dart';
 import '../../settings/settings_controller.dart';
 import '../automatic_downloads_page.dart';
+import '../episode_page.dart';
 import '../router.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/brand.dart';
@@ -32,6 +33,9 @@ import '../widgets/messages.dart';
 import 'cover_palette.dart';
 import 'podcast_album_header.dart';
 import 'podcast_list_order.dart';
+
+/// Deux colonnes dès que la page a cette largeur : la liste, puis l’épisode.
+const podcastSplitWidth = 960.0;
 
 class PodcastPage extends ConsumerStatefulWidget {
   const PodcastPage({super.key, required this.podcastId});
@@ -49,6 +53,12 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
   final _scrollController = ScrollController();
   var _pastCover = false;
   bool? _reversedApplied;
+
+  /// Épisode ouvert depuis le menu, à la place de celui en lecture.
+  int? _openedId;
+
+  /// Lecture dont on a fermé le volet, jusqu’au prochain épisode lancé.
+  int? _hiddenPlayingId;
 
   @override
   void initState() {
@@ -204,8 +214,42 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
     );
   }
 
+  int? _detailEpisodeId(int? playingEpisodeId) {
+    if (_openedId != null) return _openedId;
+    if (playingEpisodeId != null && playingEpisodeId != _hiddenPlayingId) {
+      return playingEpisodeId;
+    }
+    return null;
+  }
+
+  void _openBeside(EpisodeEntry entry) {
+    setState(() {
+      _openedId = entry.episode.id;
+      _hiddenPlayingId = null;
+    });
+  }
+
+  void _closeDetail(int? playingEpisodeId) {
+    setState(() {
+      _openedId = null;
+      _hiddenPlayingId = playingEpisodeId;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(
+      playerProvider.select((state) => (state.podcastId, state.episodeId)),
+      (previous, next) {
+        if (next.$1 != widget.podcastId || next.$2 == null) return;
+        if (previous?.$1 == next.$1 && previous?.$2 == next.$2) return;
+        if (_openedId == null && _hiddenPlayingId == null) return;
+        setState(() {
+          _openedId = null;
+          _hiddenPlayingId = null;
+        });
+      },
+    );
     final podcast = ref.watch(podcastProvider(widget.podcastId));
     final episodes = ref.watch(episodesProvider(_showQuery()));
     final reversed = ref.watch(podcastListReversedProvider(widget.podcastId));
@@ -264,6 +308,11 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
             (state) => state.podcastId == item.id && state.hasEpisode,
           ),
         );
+        final playingEpisodeId = ref.watch(
+          playerProvider.select(
+            (state) => state.podcastId == item.id ? state.episodeId : null,
+          ),
+        );
         final first = window?.entries.firstOrNull;
         final selection = _selectionSession(window);
         // Toujours la même structure Theme → Scaffold → body pour ne pas
@@ -320,64 +369,100 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
           value: SystemUiOverlayStyle.light,
           child: Theme(
             data: pageTheme,
-            child: TweenAnimationBuilder<Color?>(
-              tween: ColorTween(end: background),
-              duration: const Duration(milliseconds: 500),
-              builder: (context, color, child) {
-                return FrostedScaffold(
-                  scrolled: landscape || _pastCover,
-                  appBar: selection != null
-                      ? EpisodeSelectionAppBar(session: selection)
-                      : FrostedAppBar(
-                          revealOnScroll: !landscape,
-                          automaticallyImplyLeading: false,
-                          leading: BackButton(onPressed: _leave),
-                          title: MarqueeText(
-                            text: item.title,
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(color: Colors.white),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= podcastSplitWidth;
+                final paneId = wide ? _detailEpisodeId(playingEpisodeId) : null;
+                final beside = paneId != null;
+                final columns = landscape || beside;
+                final page = TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: background),
+                  duration: const Duration(milliseconds: 500),
+                  builder: (context, color, child) {
+                    return FrostedScaffold(
+                      scrolled: columns || _pastCover,
+                      appBar: selection != null
+                          ? EpisodeSelectionAppBar(session: selection)
+                          : FrostedAppBar(
+                              revealOnScroll: !columns,
+                              automaticallyImplyLeading: false,
+                              leading: BackButton(onPressed: _leave),
+                              title: MarqueeText(
+                                text: item.title,
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(color: Colors.white),
+                              ),
+                              actions: _appBarActions(item),
+                            ),
+                      body: ColoredBox(
+                        color: color ?? Colors.black,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: PopScope(
+                    canPop: !_selecting,
+                    onPopInvokedWithResult: (didPop, _) {
+                      if (!didPop && _selecting) _exitSelection();
+                    },
+                    child: supportsPullToRefresh
+                        ? FrostedRefreshIndicator(
+                            color: Colors.white,
+                            backgroundColor: background,
+                            onRefresh: () =>
+                                _refresh(context, ref, item.feedUrl),
+                            child: _podcastScrollView(
+                              item: item,
+                              window: window,
+                              episodes: episodes,
+                              pullToRefresh: true,
+                              background: listBackground,
+                              headerColor: background,
+                              showPause: playingHere,
+                              onPlay: first == null
+                                  ? null
+                                  : () => _play(ref, item, first, loadedHere),
+                              openInPlace: wide ? _openBeside : null,
+                              equalColumns: beside,
+                            ),
+                          )
+                        : _podcastScrollView(
+                            item: item,
+                            window: window,
+                            episodes: episodes,
+                            pullToRefresh: false,
+                            background: listBackground,
+                            headerColor: background,
+                            showPause: playingHere,
+                            onPlay: first == null
+                                ? null
+                                : () => _play(ref, item, first, loadedHere),
+                            openInPlace: wide ? _openBeside : null,
+                            equalColumns: beside,
                           ),
-                          actions: _appBarActions(item),
+                  ),
+                );
+                // La liste reste le premier enfant : ouvrir le volet ne la
+                // remonte pas, donc le défilement ne revient pas en haut.
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(flex: beside ? 2 : 1, child: page),
+                    if (paneId != null) ...[
+                      const VerticalDivider(width: 1, thickness: 1),
+                      Expanded(
+                        child: ClipRect(
+                          child: EpisodePage(
+                            key: ValueKey(paneId),
+                            episodeId: paneId,
+                            onClose: () => _closeDetail(playingEpisodeId),
+                          ),
                         ),
-                  body: ColoredBox(color: color ?? Colors.black, child: child),
+                      ),
+                    ],
+                  ],
                 );
               },
-              child: PopScope(
-                canPop: !_selecting,
-                onPopInvokedWithResult: (didPop, _) {
-                  if (!didPop && _selecting) _exitSelection();
-                },
-                child: supportsPullToRefresh
-                    ? FrostedRefreshIndicator(
-                        color: Colors.white,
-                        backgroundColor: background,
-                        onRefresh: () => _refresh(context, ref, item.feedUrl),
-                        child: _podcastScrollView(
-                          item: item,
-                          window: window,
-                          episodes: episodes,
-                          pullToRefresh: true,
-                          background: listBackground,
-                          headerColor: background,
-                          showPause: playingHere,
-                          onPlay: first == null
-                              ? null
-                              : () => _play(ref, item, first, loadedHere),
-                        ),
-                      )
-                    : _podcastScrollView(
-                        item: item,
-                        window: window,
-                        episodes: episodes,
-                        pullToRefresh: false,
-                        background: listBackground,
-                        headerColor: background,
-                        showPause: playingHere,
-                        onPlay: first == null
-                            ? null
-                            : () => _play(ref, item, first, loadedHere),
-                      ),
-              ),
             ),
           ),
         );
@@ -549,6 +634,8 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
     required Color headerColor,
     required bool showPause,
     required VoidCallback? onPlay,
+    void Function(EpisodeEntry entry)? openInPlace,
+    bool equalColumns = false,
   }) {
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -569,6 +656,8 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
         headerColor: headerColor,
         showPause: showPause,
         onPlay: onPlay,
+        openInPlace: openInPlace,
+        equalColumns: equalColumns,
       ),
     );
   }
@@ -582,9 +671,11 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
     required Color headerColor,
     required bool showPause,
     required VoidCallback? onPlay,
+    void Function(EpisodeEntry entry)? openInPlace,
+    bool equalColumns = false,
   }) {
     final size = MediaQuery.sizeOf(context);
-    final landscape = size.width > size.height;
+    final landscape = size.width > size.height || equalColumns;
     final scroll = CustomScrollView(
       key: PageStorageKey<String>('podcast-scroll-${widget.podcastId}'),
       controller: _scrollController,
@@ -617,6 +708,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
           window: window,
           episodes: episodes,
           background: background,
+          openInPlace: openInPlace,
         ),
       ],
     );
@@ -631,6 +723,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
       listColor: background,
       surface: headerColor,
       episodes: scroll,
+      equalColumns: equalColumns,
     );
   }
 
@@ -638,6 +731,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
     required EpisodeWindow? window,
     required AsyncValue<EpisodeWindow> episodes,
     required Color background,
+    void Function(EpisodeEntry entry)? openInPlace,
   }) {
     if (window == null) {
       return episodes.when(
@@ -681,10 +775,14 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
         ),
       ];
     }
-    return _episodeListSlivers(window, background);
+    return _episodeListSlivers(window, background, openInPlace);
   }
 
-  List<Widget> _episodeListSlivers(EpisodeWindow window, Color background) {
+  List<Widget> _episodeListSlivers(
+    EpisodeWindow window,
+    Color background,
+    void Function(EpisodeEntry entry)? openInPlace,
+  ) {
     final source = PlaybackSource.podcast(widget.podcastId);
     return [
       DecoratedSliver(
@@ -723,6 +821,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
                 selected: _selected.contains(id),
                 onLongPress: () => _enterSelection(id),
                 onToggleSelect: () => _toggle(id),
+                openInPlace: openInPlace,
               );
             },
           ),

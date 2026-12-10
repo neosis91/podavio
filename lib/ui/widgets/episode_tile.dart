@@ -39,6 +39,7 @@ class EpisodeTile extends ConsumerWidget {
     this.onMoveUp,
     this.onMoveDown,
     this.onRemove,
+    this.openInPlace,
     this.selecting = false,
     this.selected = false,
     this.onLongPress,
@@ -60,6 +61,9 @@ class EpisodeTile extends ConsumerWidget {
   final VoidCallback? onMoveUp;
   final VoidCallback? onMoveDown;
   final VoidCallback? onRemove;
+
+  /// Ouvre la page dans le volet, au lieu d’une route, sur un écran large.
+  final void Function(EpisodeEntry entry)? openInPlace;
   final bool selecting;
   final bool selected;
   final VoidCallback? onLongPress;
@@ -143,6 +147,7 @@ class EpisodeTile extends ConsumerWidget {
               onMoveUp: onMoveUp,
               onMoveDown: onMoveDown,
               onRemove: onRemove,
+              openInPlace: openInPlace,
             ),
     );
   }
