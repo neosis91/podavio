@@ -81,9 +81,14 @@ void main() {
         totalMs: 400000,
       );
       void quiet(int from, int to) {
-        for (var t = from; t < to; t += envelopeHopMs) {
-          final index = t ~/ envelopeHopMs;
-          if (index >= 0 && index < envelope.length) envelope[index] = 2;
+        final start = msToEnvelopeIndex(from);
+        final end = msToEnvelopeIndex(to);
+        for (
+          var index = start;
+          index < end && index < envelope.length;
+          index++
+        ) {
+          envelope[index] = 2;
         }
       }
 
@@ -130,56 +135,61 @@ void main() {
   });
 
   test('an ad end walks past a short dip to the next silence', () {
-    final envelope = Uint8List(40000 ~/ envelopeHopMs);
+    final envelope = Uint8List(msToEnvelopeIndex(40000) + 1);
     for (var i = 0; i < envelope.length; i++) {
       envelope[i] = 80;
     }
     void quiet(int from, int to) {
-      for (var t = from; t < to; t += envelopeHopMs) {
-        envelope[t ~/ envelopeHopMs] = 2;
+      final start = msToEnvelopeIndex(from);
+      final end = msToEnvelopeIndex(to);
+      for (var i = start; i < end && i < envelope.length; i++) {
+        envelope[i] = 2;
       }
     }
 
     quiet(27000, 27160);
     quiet(29300, 30000);
-    expect(extendEndToSilence(envelope, 27000), 29300);
+    expect(extendEndToSilence(envelope, 27000), closeTo(29300, 40));
     expect(extendEndToSilence(envelope, 29400), 29400);
 
-    final loud = Uint8List(20000 ~/ envelopeHopMs)
-      ..fillRange(0, 20000 ~/ envelopeHopMs, 80);
+    final loud = Uint8List(msToEnvelopeIndex(20000) + 1)
+      ..fillRange(0, msToEnvelopeIndex(20000) + 1, 80);
     expect(extendEndToSilence(loud, 10000), 10000);
   });
 
   test('a portion starts and ends on a held silence', () {
-    final envelope = Uint8List(40000 ~/ envelopeHopMs);
+    final envelope = Uint8List(msToEnvelopeIndex(40000) + 1);
     for (var i = 0; i < envelope.length; i++) {
       envelope[i] = 80;
     }
     void quiet(int from, int to) {
-      for (var t = from; t < to; t += envelopeHopMs) {
-        envelope[t ~/ envelopeHopMs] = 2;
+      final start = msToEnvelopeIndex(from);
+      final end = msToEnvelopeIndex(to);
+      for (var i = start; i < end && i < envelope.length; i++) {
+        envelope[i] = 2;
       }
     }
 
     quiet(7800, 8400);
     quiet(10200, 10300);
     quiet(16800, 17600);
-    expect(extendStartToSilence(envelope, 10000), 8400);
-    expect(extendEndToSilence(envelope, 15000), 16800);
-    expect(extendStartToSilence(envelope, 8400), 8400);
-    expect(extendEndToSilence(envelope, 16800), 16800);
+    expect(extendStartToSilence(envelope, 10000), closeTo(8400, 40));
+    expect(extendEndToSilence(envelope, 15000), closeTo(16800, 40));
+    expect(extendStartToSilence(envelope, 8400), closeTo(8400, 40));
+    expect(extendEndToSilence(envelope, 16800), closeTo(16800, 40));
 
     final snapped = snapPortionToSilence(envelope, 10000, 15000);
-    expect(snapped.startMs, 8400);
-    expect(snapped.endMs, 16800);
+    expect(snapped.startMs, closeTo(8400, 40));
+    expect(snapped.endMs, closeTo(16800, 40));
+    final fileEnd = envelopeIndexToMs(envelope.length);
     final atEnd = snapPortionToSilence(
       envelope,
       10000,
-      40000,
-      durationMs: 40000,
+      fileEnd,
+      durationMs: fileEnd,
     );
-    expect(atEnd.endMs, 40000);
-    expect(atEnd.startMs, 8400);
+    expect(atEnd.endMs, fileEnd);
+    expect(atEnd.startMs, closeTo(8400, 40));
   });
 
   test('the same short clip at different times is a sting', () {
@@ -285,10 +295,10 @@ Uint8List _envelope({
   required int adEnd,
   int totalMs = 250000,
 }) {
-  final count = totalMs ~/ envelopeHopMs;
+  final count = msToEnvelopeIndex(totalMs);
   final out = Uint8List(count);
   for (var i = 0; i < count; i++) {
-    final ms = i * envelopeHopMs;
+    final ms = envelopeIndexToMs(i);
     if (ms < adStart || ms >= adEnd) {
       out[i] = outside;
     } else {

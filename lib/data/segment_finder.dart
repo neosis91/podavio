@@ -316,7 +316,17 @@ AnalysisPlan buildAnalysisPlan({
       }
       for (final range in ranges) {
         final startMs = _indexMs(range.start, episode.hopMicros);
-        final endMs = _indexMs(range.end, episode.hopMicros);
+        var endMs = _indexMs(range.end, episode.hopMicros);
+        // La suite s’arrête au premier trou. Un fondu réencodé en fait
+        // un vers la fin, et la pub est coupée. Le gabarit a une durée :
+        // on la reprend dès que l’empreinte entière est encore là.
+        if (range.end - range.start == template.fingerprint.length) {
+          final drawn = startMs + template.durationMs;
+          if (drawn > startMs) endMs = drawn;
+        }
+        if (episode.durationMs > 0 && endMs > episode.durationMs) {
+          endMs = episode.durationMs;
+        }
         if (endMs <= startMs) continue;
         segments.add(
           PlannedSegment(
@@ -1598,6 +1608,26 @@ int _sharedEdgeLength(
   return max;
 }
 
+/// Reprend tout le gabarit quand la queue a décroché mais que l’ensemble
+/// correspond encore. Un trou de trois points (~0,4 s) fermait la suite
+/// avant la fin choisie à la main.
+_Range _placeWholeTemplate(
+  List<int> needle,
+  List<int> haystack, {
+  required int origin,
+  required _Range run,
+  required bool requireTemplateShape,
+}) {
+  if (!requireTemplateShape || origin < 0 || run.start > origin + 4) {
+    return run;
+  }
+  final end = origin + needle.length;
+  if (end > haystack.length || end <= run.end) return run;
+  final score = _needleScore(needle, haystack, origin);
+  if (!chromaprintAgreementOk(score.matches, end - origin)) return run;
+  return _Range(origin, end, score.matches);
+}
+
 List<_Range> _matchNeedle(
   List<int> needle,
   List<int> haystack, {
@@ -1648,8 +1678,15 @@ List<_Range> _matchNeedle(
           shaped &&
           chromaprintAgreementOk(run.matches, run.end - run.start) &&
           _distinctive(haystack, run.start, run.end)) {
+        final placed = _placeWholeTemplate(
+          needle,
+          haystack,
+          origin: candidate.key,
+          run: run,
+          requireTemplateShape: requireTemplateShape,
+        );
         if (!bestOnly) {
-          found.add(run);
+          found.add(placed);
           continue;
         }
         final better =
@@ -1659,7 +1696,7 @@ List<_Range> _matchNeedle(
                 (run.matches > best.matches ||
                     (run.matches == best.matches && run.start < best.start)));
         if (better) {
-          best = run;
+          best = placed;
           bestVotes = candidate.value.count;
         }
       }

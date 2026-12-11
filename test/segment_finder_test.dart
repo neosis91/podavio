@@ -595,6 +595,48 @@ void main() {
     expect(outroOther.endMs, closeTo(_ms(224), 800));
   });
 
+  test('a re-encoded tail keeps the template duration', () {
+    final motif = _motif(80, 4);
+    final source = _noise(900, 1);
+    _write(source, 40, motif);
+    final copy = _noise(900, 2);
+    _write(copy, 300, motif);
+    // Quatre points de queue qui ne collent plus : l’ancienne suite
+    // s’arrêtait là, environ une demi-seconde avant la fin tracée.
+    for (var i = motif.length - 4; i < motif.length; i++) {
+      copy[300 + i] = motif[i] ^ 0x00FFFFFF;
+    }
+    final plan = buildAnalysisPlan(
+      episodes: [
+        FingerprintEpisode(
+          episodeId: 1,
+          values: source,
+          hopMicros: hop,
+          durationMs: 400000,
+        ),
+        FingerprintEpisode(
+          episodeId: 2,
+          values: copy,
+          hopMicros: hop,
+          durationMs: 400000,
+        ),
+      ],
+      templates: [
+        KnownTemplate(
+          id: 7,
+          kind: SkipSegmentKind.ad,
+          fingerprint: motif,
+          durationMs: _ms(80),
+        ),
+      ],
+      discover: false,
+    );
+    final hits = plan.patterns.single.segments;
+    final other = hits.singleWhere((hit) => hit.episodeId == 2);
+    expect(other.startMs, closeTo(_ms(300), 400));
+    expect(other.endMs - other.startMs, closeTo(_ms(80), 400));
+  });
+
   test('a template shorter than eight values is not searched', () {
     final motif = _motif(6, 2);
     final values = _noise(400, 1);

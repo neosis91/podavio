@@ -43,10 +43,10 @@ class WaveformSpan {
 ///
 /// L’onde vient de l’enveloppe RMS 20 ms calculée à l’analyse, stockée avec
 /// l’empreinte : rien à redécoder. Un trait se glisse, le reste de la
-/// vue se déplace, et deux doigts zooment. La molette zoome à l’endroit
-/// du pointeur. Un appui long sur une portion
-/// la décale entière, jusqu’à toucher la portion voisine. L’enregistrement
-/// reste sur la page qui contient ce bloc.
+/// vue se déplace, et deux doigts zooment. La molette, le défilement du
+/// trackpad et le pincement zooment à l’endroit du pointeur. Un appui long
+/// sur une portion la décale entière, jusqu’à toucher la portion voisine.
+/// L’enregistrement reste sur la page qui contient ce bloc.
 class SegmentWaveform extends StatefulWidget {
   const SegmentWaveform({
     super.key,
@@ -128,6 +128,9 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   var _pointerMoved = 0.0;
   double? _pinchBase;
   final _pointers = <int, Offset>{};
+
+  /// Échelle cumulée du pincement trackpad. Le défilement la laisse à 1.
+  var _trackpadScale = 1.0;
 
   var _settled = false;
 
@@ -249,9 +252,37 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   }
 
   void _onWheel(PointerScrollEvent event, double width) {
-    final dy = event.scrollDelta.dy;
-    if (dy == 0) return;
-    _zoomAt(math.exp(dy / 220), event.localPosition.dx, width);
+    final delta = _scrollZoomDelta(event.scrollDelta);
+    if (delta == 0) return;
+    _zoomAt(math.exp(delta / 220), event.localPosition.dx, width);
+  }
+
+  /// Axe dominant : une molette horizontale zoome aussi.
+  double _scrollZoomDelta(Offset delta) {
+    return delta.dy.abs() >= delta.dx.abs() ? delta.dy : delta.dx;
+  }
+
+  /// [scale] > 1 rapproche, comme un pincement qui s’ouvre.
+  void _onPinch(double scale, double x, double width) {
+    if (scale <= 0 || (scale - _trackpadScale).abs() < 1e-6) return;
+    final factor = _trackpadScale / scale;
+    _trackpadScale = scale;
+    _zoomAt(factor, x, width);
+  }
+
+  void _onPanZoomStart(PointerPanZoomStartEvent event) {
+    _trackpadScale = 1;
+  }
+
+  void _onPanZoomUpdate(PointerPanZoomUpdateEvent event, double width) {
+    _onPinch(event.scale, event.localPosition.dx, width);
+    final delta = _scrollZoomDelta(event.panDelta);
+    if (delta == 0) return;
+    _zoomAt(math.exp(delta / 220), event.localPosition.dx, width);
+  }
+
+  void _onPanZoomEnd(PointerPanZoomEndEvent event) {
+    _trackpadScale = 1;
   }
 
   void _reveal(int ms) {
@@ -549,15 +580,33 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                       _dragOriginMs = null;
                       _pinchBase = null;
                     },
+                    onPointerPanZoomStart: _onPanZoomStart,
+                    onPointerPanZoomUpdate: (event) =>
+                        _onPanZoomUpdate(event, width),
+                    onPointerPanZoomEnd: _onPanZoomEnd,
                     onPointerSignal: (event) {
-                      if (event is! PointerScrollEvent) return;
-                      GestureBinding.instance.pointerSignalResolver.register(
-                        event,
-                        (signal) {
-                          if (signal is! PointerScrollEvent) return;
-                          _onWheel(signal, width);
-                        },
-                      );
+                      switch (event) {
+                        case PointerScrollEvent():
+                          GestureBinding.instance.pointerSignalResolver
+                              .register(event, (signal) {
+                                if (signal is! PointerScrollEvent) return;
+                                _onWheel(signal, width);
+                              });
+                        case PointerScaleEvent():
+                          GestureBinding.instance.pointerSignalResolver
+                              .register(event, (signal) {
+                                if (signal is! PointerScaleEvent) return;
+                                final scale = signal.scale;
+                                if (scale <= 0 || scale == 1) return;
+                                _zoomAt(
+                                  1 / scale,
+                                  signal.localPosition.dx,
+                                  width,
+                                );
+                              });
+                        default:
+                          break;
+                      }
                     },
                     child: Stack(
                       fit: StackFit.expand,

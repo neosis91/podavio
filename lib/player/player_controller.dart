@@ -1322,8 +1322,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     _positionSub = _player.positionStream.listen((position) {
       if (_cast.active || _remote) return;
       final now = DateTime.now();
-      if (now.difference(_lastPositionUi) >=
-          const Duration(milliseconds: 250)) {
+      if (now.difference(_lastPositionUi) >= const Duration(seconds: 1)) {
         _lastPositionUi = now;
         _emit(_withSkip(_ui.copyWith(position: position)));
       } else {

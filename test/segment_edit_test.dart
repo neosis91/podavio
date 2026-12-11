@@ -753,6 +753,42 @@ void main() {
       expect(find.text('0:36.847'), findsOneWidget);
     });
 
+    testWidgets('le trackpad zoome sous le pointeur', (tester) async {
+      await pump(tester);
+      final wave = find.byKey(const Key('waveform'));
+      final box = tester.getRect(wave);
+      final at = Offset(box.left + box.width * 0.75, box.center.dy);
+      final gesture = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.trackpad,
+      );
+      // Même delta que la molette : deux doigts vers le haut.
+      await gesture.panZoomUpdate(at, pan: const Offset(0, -120));
+      await gesture.up();
+      await tester.pump();
+      expect(find.text('0:19.460'), findsOneWidget);
+      expect(find.text('0:36.847'), findsOneWidget);
+    });
+
+    testWidgets('le pincement du trackpad zoome sous le pointeur', (
+      tester,
+    ) async {
+      await pump(tester);
+      final wave = find.byKey(const Key('waveform'));
+      final box = tester.getRect(wave);
+      final at = Offset(box.left + box.width * 0.75, box.center.dy);
+      final gesture = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.trackpad,
+      );
+      await gesture.panZoomUpdate(at, scale: 2);
+      await gesture.up();
+      await tester.pump();
+      // 32,5 s reste sous le pointeur, la fenêtre est deux fois plus courte.
+      expect(find.text('0:21.250'), findsOneWidget);
+      expect(find.text('0:36.250'), findsOneWidget);
+    });
+
     testWidgets('zoom, cursor and playhead keep working', (tester) async {
       final listened = <(int, int)>[];
       final playhead = ValueNotifier<int?>(12000);

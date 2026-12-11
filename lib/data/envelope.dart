@@ -96,8 +96,8 @@ EnvelopeShift? envelopeEdgeShift({
   final deltaMs = anchorStartMs - otherStartMs;
 
   double sim(int anchorMs) {
-    final ia = anchorMs ~/ envelopeHopMs;
-    final ib = (anchorMs - deltaMs) ~/ envelopeHopMs;
+    final ia = msToEnvelopeIndex(anchorMs);
+    final ib = msToEnvelopeIndex(anchorMs - deltaMs);
     if (ia < 0 || ib < 0 || ia >= anchor.length || ib >= other.length) {
       return 0;
     }
@@ -179,21 +179,22 @@ int extendEndToSilence(
   int maxExtendMs = adEndExtendMs,
 }) {
   if (envelope.isEmpty || endMs < 0) return endMs;
-  final lastMs = envelope.length * envelopeHopMs;
+  final lastMs = envelopeIndexToMs(envelope.length);
   final stop = endMs + maxExtendMs < lastMs ? endMs + maxExtendMs : lastMs;
   var quietFor = 0;
   var quietStart = endMs;
   var heard = false;
-  for (var t = endMs; t < stop; t += envelopeHopMs) {
-    final index = t ~/ envelopeHopMs;
+  final stopIndex = msToEnvelopeIndex(stop);
+  for (var index = msToEnvelopeIndex(endMs); index < stopIndex; index++) {
     if (index < 0 || index >= envelope.length) break;
+    final hop = envelopeIndexToMs(index + 1) - envelopeIndexToMs(index);
     if (envelope[index] > envelopeSilenceLevel) {
       heard = true;
       quietFor = 0;
       continue;
     }
-    if (quietFor == 0) quietStart = t;
-    quietFor += envelopeHopMs;
+    if (quietFor == 0) quietStart = envelopeIndexToMs(index);
+    quietFor += hop;
     if (!heard && quietFor > 400) return endMs;
     if (heard && quietFor >= 200) return quietStart;
   }
@@ -215,16 +216,17 @@ int extendStartToSilence(
   var quietFor = 0;
   var quietEnd = startMs;
   var heard = false;
-  for (var t = startMs - envelopeHopMs; t >= earliest; t -= envelopeHopMs) {
-    final index = t ~/ envelopeHopMs;
+  final first = msToEnvelopeIndex(earliest);
+  for (var index = msToEnvelopeIndex(startMs) - 1; index >= first; index--) {
     if (index < 0 || index >= envelope.length) break;
+    final hop = envelopeIndexToMs(index + 1) - envelopeIndexToMs(index);
     if (envelope[index] > envelopeSilenceLevel) {
       heard = true;
       quietFor = 0;
       continue;
     }
-    if (quietFor == 0) quietEnd = t + envelopeHopMs;
-    quietFor += envelopeHopMs;
+    if (quietFor == 0) quietEnd = envelopeIndexToMs(index + 1);
+    quietFor += hop;
     if (!heard && quietFor > 400) return startMs;
     if (heard && quietFor >= 200) return quietEnd < 0 ? 0 : quietEnd;
   }
@@ -246,7 +248,7 @@ int extendStartToSilence(
   }
   var start = extendStartToSilence(envelope, startMs);
   var end = endMs;
-  final lastMs = envelope.length * envelopeHopMs;
+  final lastMs = envelopeIndexToMs(envelope.length);
   final atFileEnd =
       (durationMs > 0 && durationMs - endMs <= 500) ||
       (lastMs - endMs <= 500 && endMs <= lastMs);
