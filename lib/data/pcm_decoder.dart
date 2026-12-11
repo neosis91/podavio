@@ -69,9 +69,9 @@ void publishDecodeLoad({required bool playing, bool downloading = false}) {
   );
 }
 
-const _channel = MethodChannel('fr.podavio.podavio/audio_decode');
+const _channel = MethodChannel('org.podavio.app/audio_decode');
 const _progressEvents = EventChannel(
-  'fr.podavio.podavio/audio_decode/progress',
+  'org.podavio.app/audio_decode/progress',
 );
 
 void Function(int samples, int expected, int sampleRate)? _decodeProgress;

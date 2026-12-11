@@ -221,22 +221,22 @@ void apply_decode_cores(int mode) {
 }  // namespace
 
 extern "C" JNIEXPORT void JNICALL
-Java_fr_podavio_podavio_PcmNative_pinFastCores(JNIEnv*, jclass) {
+Java_org_podavio_app_PcmNative_pinFastCores(JNIEnv*, jclass) {
     apply_decode_cores(0);
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_fr_podavio_podavio_PcmNative_shareCores(JNIEnv*, jclass) {
+Java_org_podavio_app_PcmNative_shareCores(JNIEnv*, jclass) {
     apply_decode_cores(1);
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_fr_podavio_podavio_PcmNative_relaxCores(JNIEnv*, jclass) {
+Java_org_podavio_app_PcmNative_relaxCores(JNIEnv*, jclass) {
     apply_decode_cores(2);
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_fr_podavio_podavio_PcmNative_create(JNIEnv*, jclass, jint targetRate) {
+Java_org_podavio_app_PcmNative_create(JNIEnv*, jclass, jint targetRate) {
     auto* state = new State();
     state->targetRate = targetRate > 0 ? targetRate : 11025;
     state->sourceRate = state->targetRate;
@@ -250,7 +250,7 @@ Java_fr_podavio_podavio_PcmNative_create(JNIEnv*, jclass, jint targetRate) {
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_fr_podavio_podavio_PcmNative_convert(
+Java_org_podavio_app_PcmNative_convert(
     JNIEnv* env,
     jclass,
     jlong handle,
@@ -282,7 +282,7 @@ Java_fr_podavio_podavio_PcmNative_convert(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_fr_podavio_podavio_PcmNative_finish(JNIEnv* env, jclass, jlong handle, jobject output) {
+Java_org_podavio_app_PcmNative_finish(JNIEnv* env, jclass, jlong handle, jobject output) {
     State* state = from(handle);
     if (state == nullptr) return -1;
     Sink sink = sink_from(env, output);
@@ -297,17 +297,17 @@ Java_fr_podavio_podavio_PcmNative_finish(JNIEnv* env, jclass, jlong handle, jobj
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_fr_podavio_podavio_PcmNative_destroy(JNIEnv*, jclass, jlong handle) {
+Java_org_podavio_app_PcmNative_destroy(JNIEnv*, jclass, jlong handle) {
     delete from(handle);
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_fr_podavio_podavio_PcmNative_analysisCreate(JNIEnv*, jclass) {
+Java_org_podavio_app_PcmNative_analysisCreate(JNIEnv*, jclass) {
     return reinterpret_cast<jlong>(podavio_analysis_create());
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_fr_podavio_podavio_PcmNative_analysisAdd(
+Java_org_podavio_app_PcmNative_analysisAdd(
     JNIEnv* env,
     jclass,
     jlong handle,
@@ -323,9 +323,9 @@ Java_fr_podavio_podavio_PcmNative_analysisAdd(
 }
 
 extern "C" JNIEXPORT jobject JNICALL
-Java_fr_podavio_podavio_PcmNative_analysisFinish(JNIEnv* env, jclass, jlong handle) {
+Java_org_podavio_app_PcmNative_analysisFinish(JNIEnv* env, jclass, jlong handle) {
     if (handle == 0) return nullptr;
-    jclass cls = env->FindClass("fr/podavio/podavio/NativeAnalysis");
+    jclass cls = env->FindClass("org/podavio/app/NativeAnalysis");
     if (cls == nullptr) return nullptr;
     jmethodID ctor = env->GetMethodID(cls, "<init>", "([B[BII)V");
     if (ctor == nullptr) return nullptr;
@@ -364,6 +364,6 @@ Java_fr_podavio_podavio_PcmNative_analysisFinish(JNIEnv* env, jclass, jlong hand
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_fr_podavio_podavio_PcmNative_analysisDestroy(JNIEnv*, jclass, jlong handle) {
+Java_org_podavio_app_PcmNative_analysisDestroy(JNIEnv*, jclass, jlong handle) {
     podavio_analysis_destroy(reinterpret_cast<PodavioAnalysis*>(handle));
 }

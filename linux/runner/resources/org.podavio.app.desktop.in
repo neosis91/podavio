@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=@PODAVIO_DESKTOP_VERSION@
+Type=Application
+Name=Podavio
+Comment=Lecteur de podcasts
+Exec=podavio
+Icon=org.podavio.app
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=org.podavio.app
+Keywords=podcast;audio;rss;

@@ -8,7 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../data/app_release.dart';
 
-const _channelName = 'fr.podavio.podavio/nearby_share';
+const _channelName = 'org.podavio.app/nearby_share';
 
 /// APK prêt à être servi en local.
 class NearbyShareableApk {

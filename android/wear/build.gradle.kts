@@ -51,13 +51,13 @@ val hasReleaseSigning =
 val published = publishedVersion()
 
 android {
-    namespace = "fr.podavio.podavio"
+    namespace = "org.podavio.app"
     compileSdk = 37
 
     defaultConfig {
         // Même identifiant que le téléphone : la couche Wear exige les deux,
         // sur deux appareils. Le suffixe debug suit celui de l’app téléphone.
-        applicationId = "fr.podavio.podavio"
+        applicationId = "org.podavio.app"
         minSdk = 30
         targetSdk = 35
         versionCode = published?.second ?: 1

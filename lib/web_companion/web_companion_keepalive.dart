@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-const _channel = MethodChannel('fr.podavio.podavio/web_companion');
+const _channel = MethodChannel('org.podavio.app/web_companion');
 
 Future<void> startWebCompanionKeepAlive(String title) async {
   if (!Platform.isAndroid) return;

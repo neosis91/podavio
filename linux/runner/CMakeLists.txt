@@ -43,7 +43,7 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # .desktop du bundle : Version = CalVer du tag (sinon 1.0).
 configure_file(
-  "${CMAKE_CURRENT_SOURCE_DIR}/resources/fr.podavio.podavio.desktop.in"
-  "${CMAKE_CURRENT_BINARY_DIR}/fr.podavio.podavio.desktop"
+  "${CMAKE_CURRENT_SOURCE_DIR}/resources/org.podavio.app.desktop.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/org.podavio.app.desktop"
   @ONLY
 )

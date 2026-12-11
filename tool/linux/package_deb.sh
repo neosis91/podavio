@@ -45,14 +45,14 @@ exec /usr/lib/podavio/podavio "$@"
 EOF
 chmod 755 "${root}/usr/bin/podavio"
 
-desktop="${root}/usr/lib/podavio/share/applications/fr.podavio.podavio.desktop"
-icon="${root}/usr/lib/podavio/share/icons/hicolor/scalable/apps/fr.podavio.podavio.svg"
+desktop="${root}/usr/lib/podavio/share/applications/org.podavio.app.desktop"
+icon="${root}/usr/lib/podavio/share/icons/hicolor/scalable/apps/org.podavio.app.svg"
 if [ ! -f "${desktop}" ] || [ ! -f "${icon}" ]; then
   echo "Le bundle n'a pas le fichier .desktop ou l'icône." >&2
   exit 1
 fi
-cp "${desktop}" "${root}/usr/share/applications/fr.podavio.podavio.desktop"
-cp "${icon}" "${root}/usr/share/icons/hicolor/scalable/apps/fr.podavio.podavio.svg"
+cp "${desktop}" "${root}/usr/share/applications/org.podavio.app.desktop"
+cp "${icon}" "${root}/usr/share/icons/hicolor/scalable/apps/org.podavio.app.svg"
 
 cat > "${root}/usr/share/doc/podavio/copyright" <<EOF
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
@@ -86,8 +86,8 @@ EOF
 chmod 644 \
   "${root}/DEBIAN/control" \
   "${root}/usr/share/doc/podavio/copyright" \
-  "${root}/usr/share/applications/fr.podavio.podavio.desktop" \
-  "${root}/usr/share/icons/hicolor/scalable/apps/fr.podavio.podavio.svg"
+  "${root}/usr/share/applications/org.podavio.app.desktop" \
+  "${root}/usr/share/icons/hicolor/scalable/apps/org.podavio.app.svg"
 
 mkdir -p "$(dirname "${OUTPUT}")"
 ROOT="${root}" OUTPUT="${OUTPUT}" python3 - <<'PY'

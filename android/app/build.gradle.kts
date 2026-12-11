@@ -54,7 +54,7 @@ val hasReleaseSigning =
         !signingValue("ANDROID_KEY_PASSWORD", "keyPassword").isNullOrBlank()
 
 android {
-    namespace = "fr.podavio.podavio"
+    namespace = "org.podavio.app"
     // Flutter reste à 36 ; flutter_local_notifications et androidx.core exigent 37.
     compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
@@ -68,7 +68,7 @@ android {
     defaultConfig {
         multiDexEnabled = true
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "fr.podavio.podavio"
+        applicationId = "org.podavio.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Sentry Flutter 10 exige l'API 26, le même plancher que SimpMusic.

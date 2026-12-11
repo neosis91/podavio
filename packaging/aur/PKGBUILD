@@ -22,9 +22,9 @@ package() {
   printf '%s\n' '#!/bin/sh' 'exec /usr/lib/podavio/podavio "$@"' \
     > "${pkgdir}/usr/bin/podavio"
   chmod 755 "${pkgdir}/usr/bin/podavio"
-  install -Dm644 "${src}/share/applications/fr.podavio.podavio.desktop" \
-    "${pkgdir}/usr/share/applications/fr.podavio.podavio.desktop"
+  install -Dm644 "${src}/share/applications/org.podavio.app.desktop" \
+    "${pkgdir}/usr/share/applications/org.podavio.app.desktop"
   install -Dm644 \
-    "${src}/share/icons/hicolor/scalable/apps/fr.podavio.podavio.svg" \
-    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/fr.podavio.podavio.svg"
+    "${src}/share/icons/hicolor/scalable/apps/org.podavio.app.svg" \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/org.podavio.app.svg"
 }

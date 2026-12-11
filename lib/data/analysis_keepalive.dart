@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import '../settings/settings_controller.dart';
 import 'status_notifications.dart';
 
-const _channel = MethodChannel('fr.podavio.podavio/analysis_keepalive');
+const _channel = MethodChannel('org.podavio.app/analysis_keepalive');
 
 /// Maintient le processus Android pendant l’analyse, avec une notification.
 /// Sans ça, quitter l’app tue le décodage en cours.

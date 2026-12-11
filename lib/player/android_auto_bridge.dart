@@ -14,8 +14,8 @@ import 'player_controller.dart';
 class AndroidAutoBridge {
   AndroidAutoBridge(this._ref);
 
-  static const _toDart = MethodChannel('fr.podavio.podavio/android_auto');
-  static const _toHost = MethodChannel('fr.podavio.podavio/android_auto_host');
+  static const _toDart = MethodChannel('org.podavio.app/android_auto');
+  static const _toHost = MethodChannel('org.podavio.app/android_auto_host');
 
   static const rootId = 'root';
   static const queueId = 'queue';

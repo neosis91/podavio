@@ -8,7 +8,7 @@
 PRODUCT_NAME = podavio
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = fr.podavio.podavio
+PRODUCT_BUNDLE_IDENTIFIER = org.podavio.app
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 fr.podavio. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 Podavio. All rights reserved.

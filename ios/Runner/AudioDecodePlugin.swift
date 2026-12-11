@@ -4,7 +4,7 @@ import Flutter
 /// PCM mono 16 bits via AVFoundation. Le fichier temporaire porte
 /// `podavio-pcm-` pour que Dart puisse l’effacer sans toucher l’épisode.
 enum AudioDecodePlugin {
-  static let channelName = "fr.podavio.podavio/audio_decode"
+  static let channelName = "org.podavio.app/audio_decode"
 
   static func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: channelName, binaryMessenger: messenger)
@@ -186,7 +186,7 @@ enum AudioDecodePlugin {
   }
 
   private static func decodeError(_ message: String) -> NSError {
-    NSError(domain: "fr.podavio.podavio", code: 1, userInfo: [
+    NSError(domain: "org.podavio.app", code: 1, userInfo: [
       NSLocalizedDescriptionKey: message,
     ])
   }

@@ -7,7 +7,7 @@ project(runner LANGUAGES CXX)
 set(BINARY_NAME "podavio")
 # The unique GTK application identifier for this application. See:
 # https://wiki.gnome.org/HowDoI/ChooseApplicationID
-set(APPLICATION_ID "fr.podavio.podavio")
+set(APPLICATION_ID "org.podavio.app")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -108,9 +108,9 @@ install(FILES "${PODAVIO_ICON_SVG}"
   COMPONENT Runtime)
 install(FILES "${PODAVIO_ICON_SVG}"
   DESTINATION "${CMAKE_INSTALL_PREFIX}/share/icons/hicolor/scalable/apps"
-  RENAME "fr.podavio.podavio.svg"
+  RENAME "org.podavio.app.svg"
   COMPONENT Runtime)
-install(FILES "${CMAKE_BINARY_DIR}/runner/fr.podavio.podavio.desktop"
+install(FILES "${CMAKE_BINARY_DIR}/runner/org.podavio.app.desktop"
   DESTINATION "${CMAKE_INSTALL_PREFIX}/share/applications"
   COMPONENT Runtime)
 
