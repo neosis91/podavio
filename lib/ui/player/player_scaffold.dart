@@ -426,12 +426,17 @@ class _PlaylistOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
     final surface = Theme.of(context).colorScheme.surface;
     final gradient = themed
         ? LinearGradient(colors: [surface, surface])
-        : background == null
-        ? coverPlayerGradient(const Color(0xFF121212))
-        : coverPlayerGradient(background!);
+        : coverPlayerGradient(
+            background ??
+                (brightness == Brightness.dark
+                    ? const Color(0xFF121212)
+                    : playerStageColor(brightness)),
+            brightness: brightness,
+          );
     return _PageCollapseDrag(
       onDragStart: onDragStart,
       onDragUpdate: onDragUpdate,
@@ -613,12 +618,13 @@ class _CoverBackdropState extends State<_CoverBackdrop> {
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
     final gradient = widget.tone == null
         ? LinearGradient(colors: [widget.fallback, widget.fallback])
-        : coverPlayerGradient(widget.tone!.background);
+        : coverPlayerGradient(widget.tone!.background, brightness: brightness);
     final theme = widget.tone == null
         ? Theme.of(context)
-        : playbackTheme(widget.tone!.background);
+        : playbackTheme(widget.tone!.background, brightness: brightness);
     return AnimatedContainer(
       duration: _duration,
       curve: Curves.easeOutCubic,

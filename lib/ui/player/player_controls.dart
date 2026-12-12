@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/cover_tone.dart';
 import '../../core/format.dart';
 import '../../data/providers.dart';
 import '../../l10n/l10n.dart';
@@ -67,17 +68,20 @@ class PlayerTransport extends ConsumerWidget {
             ref.watch(activeSkipSegmentsProvider(episodeId)).value ?? const [],
           );
 
+    final darkPlayer = scheme.brightness == Brightness.dark;
+    final trackInk = darkPlayer ? Colors.white : const Color(0xFF1A1A1A);
+    final trackRest = playerStageColor(scheme.brightness);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            activeTrackColor: Colors.white,
-            inactiveTrackColor: Colors.black,
-            disabledActiveTrackColor: Colors.white,
-            disabledInactiveTrackColor: Colors.black,
-            thumbColor: Colors.white,
-            overlayColor: Colors.white.withValues(alpha: 0.12),
+            activeTrackColor: trackInk,
+            inactiveTrackColor: trackRest,
+            disabledActiveTrackColor: trackInk,
+            disabledInactiveTrackColor: trackRest,
+            thumbColor: trackInk,
+            overlayColor: trackInk.withValues(alpha: 0.12),
             trackShape: SkipSegmentTrackShape(
               spans: spans,
               durationMs: totalMs,

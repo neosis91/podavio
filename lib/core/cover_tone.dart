@@ -52,25 +52,41 @@ ThemeData miniPlayerTheme(Color background) {
   );
 }
 
-/// La couleur de la pochette s’éteint à la moitié, le reste est noir.
-LinearGradient coverPlayerGradient(Color background) {
+/// Bas du grand lecteur : noir en thème sombre, clair en thème clair.
+Color playerStageColor(Brightness brightness) {
+  return brightness == Brightness.dark ? Colors.black : const Color(0xFFF4F4F2);
+}
+
+/// La couleur de la pochette s’éteint à la moitié.
+///
+/// Le reste est noir en thème sombre, et un fond clair en thème clair.
+LinearGradient coverPlayerGradient(
+  Color background, {
+  Brightness brightness = Brightness.dark,
+}) {
+  final stage = playerStageColor(brightness);
   return LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [background, Colors.black, Colors.black],
+    colors: [background, stage, stage],
     stops: const [0, 0.5, 1],
   );
 }
 
 /// Texte, icônes et boutons contrastés sur le fond de la pochette.
-ThemeData playbackTheme(Color background) {
-  // Le bas de l’écran est noir : le texte et les commandes restent clairs.
-  const ink = Colors.white;
-  const onButton = Color(0xFF1A1A1A);
+ThemeData playbackTheme(
+  Color background, {
+  Brightness brightness = Brightness.dark,
+}) {
+  final dark = brightness == Brightness.dark;
+  // Le bas du lecteur porte le texte : clair sur le noir, sombre sur le fond clair.
+  final ink = dark ? Colors.white : const Color(0xFF1A1A1A);
+  final onButton = dark ? const Color(0xFF1A1A1A) : Colors.white;
+  final sheet = dark ? const Color(0xFF121212) : playerStageColor(brightness);
   final scheme =
       ColorScheme.fromSeed(
         seedColor: background,
-        brightness: Brightness.dark,
+        brightness: brightness,
       ).copyWith(
         surface: background,
         surfaceDim: background,
@@ -95,12 +111,10 @@ ThemeData playbackTheme(Color background) {
   final theme = themeFromScheme(scheme);
   return theme.copyWith(
     scaffoldBackgroundColor: Colors.transparent,
-    iconTheme: const IconThemeData(color: ink),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: ink),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Color(0xFF121212),
-    ),
-    dialogTheme: const DialogThemeData(backgroundColor: Color(0xFF121212)),
+    iconTheme: IconThemeData(color: ink),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: ink),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: sheet),
+    dialogTheme: DialogThemeData(backgroundColor: sheet),
     appBarTheme: theme.appBarTheme.copyWith(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
@@ -206,9 +220,10 @@ Future<Color> _dominantColor(File file) async {
       neutralCount++;
       continue;
     }
-    final index = ((hsl.hue + 10) % 360 / (360 / buckets))
-        .floor()
-        .clamp(0, buckets - 1);
+    final index = ((hsl.hue + 10) % 360 / (360 / buckets)).floor().clamp(
+      0,
+      buckets - 1,
+    );
     count[index]++;
     red[index] += pixels[i];
     green[index] += pixels[i + 1];

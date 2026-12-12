@@ -45,6 +45,24 @@ void main() {
     );
   });
 
+  test('a light theme fades the player onto a light stage', () {
+    const seed = Color(0xFF2E895D);
+    final gradient = coverPlayerGradient(
+      coverBackground(seed),
+      brightness: Brightness.light,
+    );
+    final stage = playerStageColor(Brightness.light);
+    expect(gradient.colors, [gradient.colors.first, stage, stage]);
+    expect(gradient.stops, [0, 0.5, 1]);
+    expect(stage.computeLuminance(), greaterThan(0.85));
+    final theme = playbackTheme(
+      coverBackground(seed),
+      brightness: Brightness.light,
+    );
+    expect(theme.brightness, Brightness.light);
+    expect(theme.colorScheme.onSurface.computeLuminance(), lessThan(0.15));
+  });
+
   test('ink stays readable on light and dark covers', () {
     expect(
       coverInk(const Color(0xFF163D28)).computeLuminance(),
