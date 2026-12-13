@@ -126,11 +126,7 @@ class PlayerPage extends ConsumerWidget {
       return Scaffold(
         backgroundColor: embedded ? Colors.transparent : null,
         appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Réduire',
-            onPressed: () => _collapse(context),
-            icon: const SkipIcon.collapse(size: 26),
-          ),
+          leading: _CollapseButton(onPressed: () => _collapse(context)),
         ),
         body: const EmptyState(
           title: 'Aucune lecture',
@@ -148,11 +144,7 @@ class PlayerPage extends ConsumerWidget {
         ? Colors.transparent
         : Theme.of(context).colorScheme.surface;
     final appBar = AppBar(
-      leading: IconButton(
-        tooltip: 'Réduire',
-        onPressed: () => _collapse(context),
-        icon: const SkipIcon.collapse(size: 26),
-      ),
+      leading: _CollapseButton(onPressed: () => _collapse(context)),
       actions: carMode
           ? [
               IconButton(
@@ -629,7 +621,26 @@ class _CoverBackdropState extends State<_CoverBackdrop> {
       duration: _duration,
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(gradient: gradient),
-      child: Theme(data: theme, child: widget.child),
+      child: PlayerHeaderInk(
+        color: playerHeaderInk(brightness, widget.tone?.background),
+        child: Theme(data: theme, child: widget.child),
+      ),
+    );
+  }
+}
+
+class _CollapseButton extends StatelessWidget {
+  const _CollapseButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Réduire',
+      color: PlayerHeaderInk.of(context),
+      onPressed: onPressed,
+      icon: const SkipIcon.collapse(size: 26),
     );
   }
 }

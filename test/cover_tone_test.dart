@@ -63,6 +63,26 @@ void main() {
     expect(theme.colorScheme.onSurface.computeLuminance(), lessThan(0.15));
   });
 
+  test('header buttons follow the fade, not a flat theme color', () {
+    const fade = Color(0xFF2E895D);
+    final dark = playerHeaderInk(Brightness.dark, fade);
+    final light = playerHeaderInk(Brightness.light, fade);
+    final darkHue = HSLColor.fromColor(dark).hue;
+    final lightHue = HSLColor.fromColor(light).hue;
+    final fadeHue = HSLColor.fromColor(fade).hue;
+
+    expect((darkHue - fadeHue).abs(), lessThan(20));
+    expect(dark.computeLuminance(), greaterThan(0.7));
+    expect(dark, isNot(Colors.white));
+    expect((lightHue - fadeHue).abs(), lessThan(20));
+    expect(light.computeLuminance(), lessThan(0.15));
+    expect(playerHeaderInk(Brightness.dark), Colors.white);
+    expect(
+      playerHeaderInk(Brightness.light),
+      coverInk(playerStageColor(Brightness.light)),
+    );
+  });
+
   test('ink stays readable on light and dark covers', () {
     expect(
       coverInk(const Color(0xFF163D28)).computeLuminance(),

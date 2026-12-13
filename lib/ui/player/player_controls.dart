@@ -343,7 +343,7 @@ class PlayerCastAction extends ConsumerWidget {
     return IconButton(
       tooltip: castName ?? context.tr('Audio output'),
       style: _headerActionStyle(),
-      color: castName == null ? null : const Color(0xFF4FC3F7),
+      color: PlayerHeaderInk.of(context),
       onPressed: () => showAudioOutputSheet(context, ref),
       icon: const CastIcon(size: _headerGlyphSize),
     );
@@ -364,6 +364,7 @@ class PlayerSpeedAction extends ConsumerWidget {
           EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         ),
       ),
+      color: PlayerHeaderInk.of(context),
       onPressed: () => choosePlaybackSpeed(context, ref),
       icon: Builder(
         builder: (context) => Text(
@@ -373,7 +374,7 @@ class PlayerSpeedAction extends ConsumerWidget {
             applyHeightToLastDescent: false,
           ),
           style: TextStyle(
-            color: IconTheme.of(context).color,
+            color: PlayerHeaderInk.of(context),
             fontSize: 24,
             fontWeight: FontWeight.w600,
             height: 1,
@@ -395,7 +396,6 @@ class PlayerSleepAction extends ConsumerWidget {
     final sleepEndsAt = ref.watch(
       playerProvider.select((state) => state.sleepEndsAt),
     );
-    final active = sleepAtEnd || sleepEndsAt != null;
     final remaining = sleepEndsAt?.difference(DateTime.now());
     final detail = sleepAtEnd
         ? 'Fin de l’épisode'
@@ -408,7 +408,7 @@ class PlayerSleepAction extends ConsumerWidget {
     return IconButton(
       tooltip: tooltip,
       style: _headerActionStyle(),
-      color: active ? Theme.of(context).colorScheme.primary : null,
+      color: PlayerHeaderInk.of(context),
       onPressed: () => chooseSleepTimer(context, ref),
       icon: const BedtimeIcon(size: _headerGlyphSize),
     );
@@ -427,6 +427,7 @@ class PlayerEpisodeActions extends ConsumerWidget {
     return IconButton(
       tooltip: context.tr('Actions'),
       style: _headerActionStyle(),
+      color: PlayerHeaderInk.of(context),
       onPressed: () =>
           showEpisodeActionsSheet(context, ref, entry, fromPlayer: true),
       icon: const MoreVertIcon(size: _headerGlyphSize),

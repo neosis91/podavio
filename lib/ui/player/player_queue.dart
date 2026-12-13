@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/cover_tone.dart';
 import '../../data/app_database.dart';
 import '../../data/providers.dart';
 import '../../player/playback_source.dart';
@@ -306,9 +307,12 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
     _queueReady = !window.isLoading || entries.isNotEmpty;
     _scheduleReveal();
 
+    final headerInk = PlayerHeaderInk.of(context);
     final collapseBar = AppBar(
+      foregroundColor: headerInk,
       leading: IconButton(
         tooltip: 'Réduire',
+        color: headerInk,
         onPressed: () => ref.read(playerPanelProvider.notifier).close(),
         icon: const SkipIcon.collapse(),
       ),

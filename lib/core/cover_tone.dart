@@ -57,6 +57,34 @@ Color playerStageColor(Brightness brightness) {
   return brightness == Brightness.dark ? Colors.black : const Color(0xFFF4F4F2);
 }
 
+/// Boutons du haut du grand lecteur.
+///
+/// Même famille que le fondu de la pochette : claire sur un fondu noir,
+/// sombre sur un fondu clair. Ce n’est pas la couleur du thème.
+Color playerHeaderInk(Brightness brightness, [Color? fade]) {
+  final neutral = coverInk(playerStageColor(brightness));
+  if (fade == null) return neutral;
+  final hsl = HSLColor.fromColor(fade);
+  if (hsl.saturation < 0.12) return neutral;
+  return Color.lerp(neutral, fade, 0.22)!;
+}
+
+/// Teinte des boutons du haut, au-dessus du thème du lecteur.
+class PlayerHeaderInk extends InheritedWidget {
+  const PlayerHeaderInk({super.key, required this.color, required super.child});
+
+  final Color color;
+
+  static Color of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<PlayerHeaderInk>();
+    return scope?.color ?? playerHeaderInk(Theme.of(context).brightness);
+  }
+
+  @override
+  bool updateShouldNotify(PlayerHeaderInk oldWidget) =>
+      color != oldWidget.color;
+}
+
 /// La couleur de la pochette s’éteint à la moitié.
 ///
 /// Le reste est noir en thème sombre, et un fond clair en thème clair.
