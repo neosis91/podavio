@@ -755,7 +755,7 @@ class DownloadService {
       }
       reportedAt = now;
       final fraction = bytes / plan.total;
-      onProgress!(fraction > 1 ? 1 : fraction);
+      onProgress(fraction > 1 ? 1 : fraction);
     }
 
     Future<void> writePending({required bool syncDisk}) async {

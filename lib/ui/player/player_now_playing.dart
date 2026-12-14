@@ -11,7 +11,6 @@ import '../../data/skip_segments.dart';
 import '../../l10n/l10n.dart';
 import '../../player/chapter_merge.dart';
 import '../../player/player_controller.dart';
-import '../../player/segment_skip.dart';
 import '../../settings/settings_controller.dart';
 import '../skip_kind_mark.dart';
 import '../widgets/brand.dart';

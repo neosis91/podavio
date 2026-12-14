@@ -259,7 +259,7 @@ class _SpeedSheetState extends ConsumerState<_SpeedSheet> {
                   onPressed: _apply,
                   child: const Text(
                     'Ok',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
               ],

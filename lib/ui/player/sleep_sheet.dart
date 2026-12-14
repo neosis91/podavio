@@ -261,7 +261,7 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
                       : () => _start(chaptersAvailable),
                   child: const Text(
                     'Démarrer le minuteur',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
               ],

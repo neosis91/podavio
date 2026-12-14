@@ -71,11 +71,11 @@ Map<String, Object?> autoEpisodeBrowseRow({
     'subtitle': parts.isEmpty ? podcastTitle : parts.join(' · '),
     'playable': true,
     'played': played && !busy,
-    if (fraction != null) 'playedFraction': fraction,
+    'playedFraction': ?fraction,
     if (downloadProgress != null)
       'downloadProgress': downloadProgress.clamp(0.0, 1.0).toDouble(),
     if (actions.isNotEmpty) 'actions': actions,
-    if (art != null) 'artworkUri': art,
+    'artworkUri': ?art,
   };
 }
 
@@ -119,8 +119,8 @@ Map<String, Object?> autoPodcastBrowseRow({
     'id': '${AndroidAutoBridge.podcastPrefix}$id',
     'title': title,
     'playable': false,
-    if (groupTitle != null) 'groupTitle': groupTitle,
-    if (art != null) 'artworkUri': art,
+    'groupTitle': ?groupTitle,
+    'artworkUri': ?art,
   };
 }
 
@@ -419,7 +419,7 @@ class AndroidAutoBridge {
     'title': title,
     'subtitle': subtitle,
     'playable': false,
-    if (groupTitle != null) 'groupTitle': groupTitle,
+    'groupTitle': ?groupTitle,
   };
 
   List<Map<String, Object?>> _episodeRows(
