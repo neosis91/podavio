@@ -199,10 +199,13 @@ class TuneIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color =
+        IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface;
     return SvgPicture.asset(
       'assets/brand/tune.svg',
       width: size,
       height: size,
+      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
       semanticsLabel: 'Effets audios',
     );
   }

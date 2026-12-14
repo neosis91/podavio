@@ -10,14 +10,24 @@ import '../../data/episode_analysis.dart';
 import '../../data/feed_service.dart';
 import '../../data/providers.dart';
 import '../../settings/settings_controller.dart';
+import '../../data/skip_segments.dart';
 import '../../l10n/l10n.dart';
 import '../settings/analysis_status_mark.dart';
+import '../skip_kind_mark.dart';
 import '../widgets/episode_tile.dart';
 import '../widgets/playing_cover.dart';
 import '../widgets/empty_state.dart';
 import 'analysis_duration_text.dart';
 import 'episode_analysis_page.dart';
 import 'passage_creation.dart';
+
+final episodeSegmentCountsProvider =
+    StreamProvider.family<Map<int, Map<SkipSegmentKind, int>>, int>((
+      ref,
+      podcastId,
+    ) {
+      return ref.watch(databaseProvider).watchEpisodeSegmentCounts(podcastId);
+    });
 
 final passageEpisodeChoicesProvider =
     FutureProvider.family<List<PassageEpisodeChoice>, int>((ref, podcastId) {
@@ -238,17 +248,33 @@ class _EpisodeChoiceTile extends ConsumerWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
-    final subtitle = Text(
-      context.tr(
-        failed
-            ? 'Failed'
-            : analysed
-            ? 'Analysed'
-            : choice.downloaded
-            ? 'Not analysed yet'
-            : 'Not downloaded',
-      ),
+    final segmentCounts = ref.watch(
+      episodeSegmentCountsProvider(podcast.id)
+          .select((counts) => counts.asData?.value[choice.episodeId]),
     );
+    final segmentMarks = [
+      for (final kind in analysisCountKinds)
+        if (kind != SkipSegmentKind.sponsor && (segmentCounts?[kind] ?? 0) > 0)
+          SkipKindCount(kind: kind, count: segmentCounts![kind]!),
+    ];
+    final subtitle = !failed && analysed && segmentMarks.isNotEmpty
+        ? Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: segmentMarks,
+          )
+        : Text(
+            context.tr(
+              failed
+                  ? 'Failed'
+                  : analysed
+                  ? 'Analysed'
+                  : choice.downloaded
+                  ? 'Not analysed yet'
+                  : 'Not downloaded',
+            ),
+          );
     final cover = _episodeCover(podcast, choice);
     final downloadProgress = ref.watch(
       downloadProgressProvider.select((items) => items[choice.episodeId]),

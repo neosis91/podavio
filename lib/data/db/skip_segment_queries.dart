@@ -681,6 +681,40 @@ mixin _SkipSegmentQueries on _$AppDatabase {
     ];
   }
 
+  /// Segments actifs de chaque épisode du podcast, par type affiché.
+  ///
+  /// Le sponsor est compté avec la pub, comme sur la gestion des analyses.
+  Stream<Map<int, Map<SkipSegmentKind, int>>> watchEpisodeSegmentCounts(
+    int podcastId,
+  ) {
+    return customSelect(
+      'SELECT s.episode_id AS episode_id, s.kind AS kind, COUNT(*) AS n '
+      'FROM skip_segments s '
+      'INNER JOIN episodes e ON e.id = s.episode_id '
+      'WHERE e.podcast_id = ? AND ('
+      "s.source IN ('manual', 'networkEdited') OR EXISTS ("
+      'SELECT 1 FROM skip_segments m '
+      'WHERE m.template_id = s.template_id '
+      "AND m.source IN ('manual', 'networkEdited'))) "
+      'GROUP BY s.episode_id, s.kind',
+      variables: [Variable.withInt(podcastId)],
+      readsFrom: {skipSegments, episodes},
+    ).watch().map((rows) {
+      final counts = <int, Map<SkipSegmentKind, int>>{};
+      for (final row in rows) {
+        final kind = _skipKindNamed(row.read<String>('kind'));
+        if (kind == null) continue;
+        final count = row.read<int>('n');
+        if (count <= 0) continue;
+        final shown = shownSkipKind(kind);
+        final episodeId = row.read<int>('episode_id');
+        final map = counts.putIfAbsent(episodeId, () => {});
+        map[shown] = (map[shown] ?? 0) + count;
+      }
+      return counts;
+    });
+  }
+
   /// Vrai si [segmentId] a été créé à la main (vérité sans bornes détectées).
   Future<bool> isCreatedSegment(int segmentId) async {
     final row = await customSelect(
@@ -856,6 +890,8 @@ mixin _SkipSegmentQueries on _$AppDatabase {
   }
 
   Future<List<AnalysisSegmentRow>> _analysisSegments() async {
+    // Un gabarit compte pour son podcast. Une occurrence retrouvée dans
+    // un autre podcast compte aussi pour celui qui la porte.
     final rows = await customSelect(
       'SELECT t.podcast_id AS podcast_id, t.kind AS kind, COUNT(*) AS n '
       'FROM segment_templates t '
@@ -868,6 +904,19 @@ mixin _SkipSegmentQueries on _$AppDatabase {
       'WHERE s.template_id IS NULL '
       "AND s.source IN ('manual', 'networkEdited') "
       'AND e.download_path IS NOT NULL AND length(e.download_path) > 0 '
+      'GROUP BY e.podcast_id, s.kind '
+      'UNION ALL '
+      'SELECT e.podcast_id AS podcast_id, s.kind AS kind, COUNT(*) AS n '
+      'FROM skip_segments s '
+      'INNER JOIN episodes e ON e.id = s.episode_id '
+      'INNER JOIN segment_templates t ON t.id = s.template_id '
+      'WHERE t.podcast_id != e.podcast_id '
+      'AND e.download_path IS NOT NULL AND length(e.download_path) > 0 '
+      'AND ('
+      "s.source IN ('manual', 'networkEdited') OR EXISTS ("
+      'SELECT 1 FROM skip_segments m '
+      'WHERE m.template_id = s.template_id '
+      "AND m.source IN ('manual', 'networkEdited'))) "
       'GROUP BY e.podcast_id, s.kind',
       readsFrom: {segmentTemplates, skipSegments, episodes},
     ).get();
@@ -1051,6 +1100,13 @@ Stream<T> _combineSkip<A, B, T>(
       }
     };
   });
+}
+
+SkipSegmentKind? _skipKindNamed(String name) {
+  for (final kind in SkipSegmentKind.values) {
+    if (kind.name == name) return kind;
+  }
+  return null;
 }
 
 /// Gabarit `t` rattaché à un passage posé à la main.

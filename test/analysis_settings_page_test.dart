@@ -215,4 +215,104 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
+
+  testWidgets('a passage found in another podcast counts for that podcast', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+
+    Future<int> downloaded(String title, String guid) async {
+      final podcastId = (await database.saveFeed(
+        FeedDraft(
+          feedUrl: 'https://example.com/$guid.xml',
+          title: title,
+          author: 'Auteur',
+          description: 'Description',
+          episodes: [
+            EpisodeDraft(
+              guid: guid,
+              title: title,
+              description: 'Notes',
+              audioUrl: 'https://example.com/$guid.mp3',
+            ),
+          ],
+        ),
+      )).podcastId;
+      final episode = (await database.episodesForPodcast(podcastId)).single;
+      await database.setDownloadPath(episode.id, '/tmp/$guid.mp3');
+      return episode.id;
+    }
+
+    final ownerEpisode = await downloaded('Podcast source', 'owner');
+    final hostEpisode = await downloaded('Podcast hôte', 'host');
+    final looseEpisode = await downloaded('Podcast sans ancre', 'loose');
+    final ownerId = (await database.episodeById(ownerEpisode))!.podcastId;
+
+    final templateId = await database.insertSegmentTemplate(
+      podcastId: ownerId,
+      kind: SkipSegmentKind.ad,
+      label: 'Cahier',
+      durationMs: 30000,
+    );
+    await database.insertSkipSegment(
+      episodeId: ownerEpisode,
+      startMs: 1000,
+      endMs: 31000,
+      kind: SkipSegmentKind.ad,
+      source: SkipSegmentSource.manual,
+      templateId: templateId,
+    );
+    await database.insertSkipSegment(
+      episodeId: hostEpisode,
+      startMs: 40000,
+      endMs: 70000,
+      kind: SkipSegmentKind.ad,
+      source: SkipSegmentSource.fingerprint,
+      templateId: templateId,
+    );
+    final looseTemplate = await database.insertSegmentTemplate(
+      podcastId: ownerId,
+      kind: SkipSegmentKind.ad,
+      durationMs: 8000,
+    );
+    await database.insertSkipSegment(
+      episodeId: looseEpisode,
+      startMs: 1000,
+      endMs: 9000,
+      kind: SkipSegmentKind.ad,
+      source: SkipSegmentSource.fingerprint,
+      templateId: looseTemplate,
+    );
+
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          databaseProvider.overrideWithValue(database),
+        ],
+        child: const MaterialApp(home: AnalysisSettingsPage()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final counts = tester
+        .widgetList<SkipKindCount>(find.byType(SkipKindCount))
+        .toList();
+    expect(counts, hasLength(2));
+    expect(counts.every((count) => count.kind == SkipSegmentKind.ad), isTrue);
+    expect(counts.every((count) => count.count == 1), isTrue);
+    expect(find.text('Aucune portion créée'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
+  });
 }

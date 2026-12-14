@@ -167,28 +167,39 @@ class PlayerNowPlaying extends ConsumerWidget {
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                    if (!carMode &&
-                        activeChapter != null &&
-                        activeChapter.title.isNotEmpty)
-                      _TypeLine(
-                        label: localizedChapterTitle(activeChapter, context.tr),
-                        kind: chapterKind,
-                        passage: passage,
-                      )
-                    else if (passage != null)
-                      _TypeLine(
-                        label: context.tr(
-                          skipKindLabel(shownSkipKind(passage.kind)),
-                        ),
-                        kind: shownSkipKind(passage.kind),
-                        passage: passage,
-                      ),
                   ],
                 ),
               ),
               if (!carMode) PlayerFavoriteAction(episodeId: episodeId),
             ],
           ),
+          if (!carMode &&
+              (passage != null ||
+                  (activeChapter != null && activeChapter.title.isNotEmpty)))
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: _TypeLine(
+                    label:
+                        activeChapter != null && activeChapter.title.isNotEmpty
+                        ? localizedChapterTitle(activeChapter, context.tr)
+                        : context.tr(
+                            skipKindLabel(shownSkipKind(passage!.kind)),
+                          ),
+                    kind:
+                        activeChapter != null && activeChapter.title.isNotEmpty
+                        ? chapterKind
+                        : shownSkipKind(passage!.kind),
+                  ),
+                ),
+                if (passage != null)
+                  _SkipPill(
+                    onPressed: () =>
+                        ref.read(playerProvider.notifier).skipPassage(passage),
+                  ),
+              ],
+            ),
           if (error != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -375,20 +386,15 @@ class _CoverPlayGesturesState extends ConsumerState<_CoverPlayGestures> {
   }
 }
 
-/// Type du passage en cours, avec la pastille « Sauter » à droite.
-class _TypeLine extends ConsumerWidget {
-  const _TypeLine({
-    required this.label,
-    required this.kind,
-    required this.passage,
-  });
+/// Type du passage en cours.
+class _TypeLine extends StatelessWidget {
+  const _TypeLine({required this.label, required this.kind});
 
   final String label;
   final SkipSegmentKind? kind;
-  final SkipOffer? passage;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Row(
       children: [
@@ -407,13 +413,6 @@ class _TypeLine extends ConsumerWidget {
             ),
           ),
         ),
-        if (passage != null) ...[
-          const SizedBox(width: 8),
-          _SkipPill(
-            onPressed: () =>
-                ref.read(playerProvider.notifier).skipPassage(passage!),
-          ),
-        ],
       ],
     );
   }

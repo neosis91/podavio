@@ -161,6 +161,102 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('an analysed episode shows its segment counts', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(
+      const FeedDraft(
+        feedUrl: 'https://example.com/feed.xml',
+        title: 'Essai',
+        author: 'Auteur',
+        description: 'Description',
+        episodes: [
+          EpisodeDraft(
+            guid: 'a',
+            title: 'Episode pub',
+            description: 'Notes',
+            audioUrl: 'https://example.com/a.mp3',
+          ),
+        ],
+      ),
+    )).podcastId;
+    final episodeId = (await database.episodesForPodcast(podcastId)).single.id;
+    await database.upsertEpisodeFingerprint(
+      episodeId: episodeId,
+      data: Uint8List(32),
+      hopMicros: 1,
+    );
+    await database.setFingerprintEnvelope(episodeId, Uint8List.fromList([1]));
+    await database.insertSkipSegment(
+      episodeId: episodeId,
+      startMs: 0,
+      endMs: 1000,
+      kind: SkipSegmentKind.ad,
+      source: SkipSegmentSource.fingerprint,
+    );
+    await createManualSegment(
+      database,
+      episodeId: episodeId,
+      startMs: 10000,
+      endMs: 18000,
+      kind: SkipSegmentKind.intro,
+      label: 'Générique',
+    );
+    await createManualSegment(
+      database,
+      episodeId: episodeId,
+      startMs: 20000,
+      endMs: 28000,
+      kind: SkipSegmentKind.sponsor,
+      label: 'Sponsor',
+    );
+    await createManualSegment(
+      database,
+      episodeId: episodeId,
+      startMs: 30000,
+      endMs: 38000,
+      kind: SkipSegmentKind.ad,
+      label: 'Pub',
+    );
+
+    final counted = await database.watchEpisodeSegmentCounts(podcastId).first;
+    expect(counted[episodeId], {
+      SkipSegmentKind.intro: 1,
+      SkipSegmentKind.ad: 2,
+    });
+
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          databaseProvider.overrideWithValue(database),
+          podcastAnalysisKickProvider.overrideWith((ref, id) {}),
+        ],
+        child: MaterialApp(home: SkipClassificationPage(podcastId: podcastId)),
+      ),
+    );
+    await tester.pump();
+    for (var i = 0; i < 20 && find.text('1').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(find.text('Analysé'), findsNothing);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Générique'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('the analysis line names the episode and the current step', (
     tester,
   ) async {
