@@ -142,9 +142,7 @@ class DownloadService {
         episode: episode,
       );
       final movedPartial =
-          hadPartial &&
-          !isContentUri(published) &&
-          !await partial.exists();
+          hadPartial && !isContentUri(published) && !await partial.exists();
       try {
         await _commitDownload(
           episode: episode,
@@ -595,10 +593,7 @@ class DownloadService {
       } catch (_) {}
     }
     final incoming = File('${partial.path}.incoming');
-    final kind = await FileSystemEntity.type(
-      incoming.path,
-      followLinks: false,
-    );
+    final kind = await FileSystemEntity.type(incoming.path, followLinks: false);
     if (kind != FileSystemEntityType.notFound) {
       try {
         await incoming.delete();
@@ -738,44 +733,63 @@ class DownloadService {
     final replacing = plan.mode == DownloadBodyMode.replace;
     final target = replacing ? File('${partial.path}.incoming') : partial;
     if (replacing && await target.exists()) await target.delete();
-    final sink = target.openWrite(
+    final file = await target.open(
       mode: replacing ? FileMode.write : FileMode.append,
     );
+    final pending = BytesBuilder(copy: false);
     var received = plan.already;
-    var sinceFlush = 0;
+    var sinceWrite = 0;
     var closed = false;
     var toldGrowing = false;
-    try {
-      if (plan.total > 0 && received > 0) {
-        onProgress?.call(received / plan.total);
+    var reportedAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+    void report(int bytes, {bool force = false}) {
+      if (onProgress == null || plan.total <= 0) return;
+      final now = DateTime.now();
+      // Une fois par seconde suffit pour l’anneau. Chaque paquet
+      // reconstruirait l’interface et ralentirait le téléchargement.
+      if (!force &&
+          bytes < plan.total &&
+          now.difference(reportedAt) < const Duration(seconds: 1)) {
+        return;
       }
+      reportedAt = now;
+      final fraction = bytes / plan.total;
+      onProgress!(fraction > 1 ? 1 : fraction);
+    }
+
+    Future<void> writePending({required bool syncDisk}) async {
+      if (pending.isNotEmpty) {
+        await file.writeFrom(pending.takeBytes());
+      }
+      if (syncDisk) await file.flush();
+    }
+
+    try {
+      if (received > 0) report(received, force: true);
       await for (final chunk in response.stream) {
         if (_cancelled.contains(episodeId)) throw const DownloadCancelled();
-        sink.add(chunk);
+        pending.add(chunk);
         received += chunk.length;
-        sinceFlush += chunk.length;
-        if (plan.total > 0) {
-          final fraction = received / plan.total;
-          onProgress?.call(fraction > 1 ? 1 : fraction);
-        }
-        if (sinceFlush >= 4 * 1024 * 1024) {
-          await sink.flush();
-          sinceFlush = 0;
-          // Le décodage lit le fichier déjà écrit. On le lance au premier
-          // palier, quelle que soit la vitesse : s’il est encore loin quand
-          // le fichier est complet, il s’arrête et le décodeur rapide reprend.
-          if (!toldGrowing &&
-              onGrowing != null &&
-              plan.total > received &&
-              received >= followDownloadMinBytes) {
-            toldGrowing = true;
-            onGrowing(target.path, plan.total);
-          }
+        sinceWrite += chunk.length;
+        report(received);
+        if (sinceWrite < 1024 * 1024) continue;
+        sinceWrite = 0;
+        // Sans lecteur du fichier en cours, on n’attend pas le disque :
+        // flush() force une synchro et coupe le débit.
+        await writePending(syncDisk: onGrowing != null);
+        if (!toldGrowing &&
+            onGrowing != null &&
+            plan.total > received &&
+            received >= followDownloadMinBytes) {
+          toldGrowing = true;
+          onGrowing(target.path, plan.total);
         }
       }
-      await sink.flush();
-      await sink.close();
+      await writePending(syncDisk: true);
+      await file.close();
       closed = true;
+      report(received, force: true);
       final length = await _partialLength(target);
       if (plan.total > 0 && length != plan.total) {
         throw Exception('Téléchargement interrompu.');
@@ -791,7 +805,10 @@ class DownloadService {
     } catch (_) {
       if (!closed) {
         try {
-          await sink.close();
+          await writePending(syncDisk: false);
+        } catch (_) {}
+        try {
+          await file.close();
         } catch (_) {}
         closed = true;
       }
@@ -812,7 +829,11 @@ class DownloadService {
       }
       rethrow;
     } finally {
-      if (!closed) await sink.close();
+      if (!closed) {
+        try {
+          await file.close();
+        } catch (_) {}
+      }
     }
   }
 
