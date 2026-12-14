@@ -28,15 +28,16 @@ class MainActivity : FlutterActivity() {
         return flags + FlutterShellArgs.ARG_DISABLE_IMPELLER
     }
 
-    /// Seulement pendant une analyse : sinon une nouvelle activité
-    /// repart sur un moteur neuf.
+    /// Android Auto ou une analyse ont déjà lancé le moteur : l’écran s’y
+    /// rattache au lieu d’en créer un second.
     override fun provideFlutterEngine(context: Context): FlutterEngine? {
-        if (!AnalysisKeepAlive.active) return null
         return FlutterEngineCache.getInstance().get(AndroidAutoBridge.ENGINE_ID)
     }
 
-    /// Une analyse en cours garde le moteur : quitter l’écran ne coupe pas le décodage.
-    override fun shouldDestroyEngineWithHost(): Boolean = !AnalysisKeepAlive.active
+    /// Quitter l’écran ne coupe pas le moteur tant qu’une analyse tourne
+    /// ou qu’Android Auto est connecté.
+    override fun shouldDestroyEngineWithHost(): Boolean =
+        !AnalysisKeepAlive.active && !AndroidAutoBridge.isConnected
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         val reused =
@@ -86,6 +87,7 @@ class MainActivity : FlutterActivity() {
             val cache = FlutterEngineCache.getInstance()
             if (cache.get(AndroidAutoBridge.ENGINE_ID) === flutterEngine) {
                 cache.remove(AndroidAutoBridge.ENGINE_ID)
+                AndroidAutoBridge.onEngineGone()
             }
         }
         super.cleanUpFlutterEngine(flutterEngine)

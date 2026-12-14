@@ -33,10 +33,11 @@ object AnalysisKeepAlive {
     /// L’activité est déjà partie et plus rien ne tourne : le moteur gardé
     /// pour l’analyse n’a plus de raison de rester.
     fun releaseIfIdle() {
-        if (active || activityCount > 0) return
+        if (active || activityCount > 0 || AndroidAutoBridge.isConnected) return
         val cache = FlutterEngineCache.getInstance()
         val engine = cache.get(AndroidAutoBridge.ENGINE_ID) ?: return
         cache.remove(AndroidAutoBridge.ENGINE_ID)
+        AndroidAutoBridge.onEngineGone()
         engine.destroy()
     }
 }
