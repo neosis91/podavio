@@ -12,7 +12,8 @@ plugins {
     id("io.sentry.android.gradle") apply false
 }
 
-// Premier titre ## AAAA.M.N de CHANGELOG.md, et son code AAAAMMNN.
+// Premier titre ## AAAA.M.N de CHANGELOG.md, et son code AAAAMMPP00.
+// Les deux derniers chiffres restent à 00 : une bêta GitHub prend 01 à 99.
 fun publishedVersion(): Pair<String, Int>? {
     val changelog = rootProject.file("../CHANGELOG.md")
     if (!changelog.isFile) return null
@@ -25,7 +26,7 @@ fun publishedVersion(): Pair<String, Int>? {
     val patch = match.groupValues[3].toInt()
     if (month !in 1..12 || patch > 99) return null
     val name = "${match.groupValues[1]}.${match.groupValues[2]}.${match.groupValues[3]}"
-    return name to (year * 10000 + month * 100 + patch)
+    return name to (year * 1_000_000 + month * 10_000 + patch * 100)
 }
 
 val keystoreProperties = Properties()
@@ -75,7 +76,7 @@ android {
         minSdk = maxOf(flutter.minSdkVersion, 26)
         targetSdk = flutter.targetSdkVersion
         // versionName = tag CalVer, mois sans zéro (2026.9.12).
-        // versionCode = AAAAMMNN, identique sur chaque APK.
+        // versionCode = AAAAMMPP00, identique sur chaque APK.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["appName"] = "Podavio"
@@ -163,7 +164,7 @@ if (sentryAuthToken != null) {
 }
 
 // pubspec reste 0.1.0+1. Sans --build-number, la release prend le CalVer
-// du journal, pour que l’APK F-Droid porte 20261104 et non 1.
+// du journal, pour que l’APK F-Droid porte AAAAMMPP00 et non 1.
 val published = publishedVersion()
 if (published != null && flutter.versionCode == 1) {
     androidComponents {

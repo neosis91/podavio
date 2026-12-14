@@ -21,7 +21,7 @@ fun publishedVersion(): Pair<String, Int>? {
     val patch = match.groupValues[3].toInt()
     if (month !in 1..12 || patch > 99) return null
     val name = "${match.groupValues[1]}.${match.groupValues[2]}.${match.groupValues[3]}"
-    return name to (year * 10000 + month * 100 + patch)
+    return name to (year * 1_000_000 + month * 10_000 + patch * 100)
 }
 
 val keystoreProperties = Properties()
@@ -60,8 +60,12 @@ android {
         applicationId = "org.podavio.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = published?.second ?: 1
-        versionName = published?.first ?: "0.1.0"
+        versionCode = System.getenv("PODAVIO_VERSION_CODE")?.toIntOrNull()
+            ?: published?.second
+            ?: 1
+        versionName = System.getenv("PODAVIO_VERSION_NAME")?.takeIf { it.isNotBlank() }
+            ?: published?.first
+            ?: "0.1.0"
     }
 
     signingConfigs {

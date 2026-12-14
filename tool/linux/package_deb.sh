@@ -16,6 +16,8 @@ if ! command -v python3 >/dev/null 2>&1; then
   echo "python3 manquant." >&2
   exit 1
 fi
+here="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+VERSION="$(python3 "${here}/../changelog.py" debian-version "${VERSION}")"
 if [ ! -x "${BUNDLE}/podavio" ]; then
   echo "Bundle Linux introuvable : ${BUNDLE}/podavio" >&2
   exit 1
