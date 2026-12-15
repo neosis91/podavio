@@ -61,8 +61,16 @@ void main() {
 
     expect(find.text('Préparation de l’épisode'), findsOneWidget);
     expect(find.text('Décodage de l’audio'), findsOneWidget);
+    expect(
+      find.text('Calcul de l’empreinte, de la parole et de la forme d’onde'),
+      findsOneWidget,
+    );
+    expect(find.text('Calcul du spectrogramme'), findsOneWidget);
     expect(find.text('Enregistrement de l’empreinte'), findsOneWidget);
+    expect(find.text('Enregistrement de la forme d’onde'), findsOneWidget);
+    expect(find.text('Enregistrement du spectrogramme'), findsOneWidget);
     expect(find.text('Comparaison des épisodes'), findsOneWidget);
+    expect(find.text('Enregistrement des passages trouvés'), findsOneWidget);
     expect(find.byType(AnalysisStatusMark), findsWidgets);
   });
 }

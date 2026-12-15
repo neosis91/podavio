@@ -93,7 +93,6 @@ class _SpeedSheetState extends ConsumerState<_SpeedSheet> {
                   'Vitesse de lecture',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
-                    fontSize: 20,
                     color: scheme.onSurface,
                   ),
                 ),
@@ -105,7 +104,7 @@ class _SpeedSheetState extends ConsumerState<_SpeedSheet> {
                 Expanded(
                   child: Text(
                     'Contrôle vitesse de lecture',
-                    style: TextStyle(fontSize: 16, color: scheme.onSurface),
+                    style: TextStyle(color: scheme.onSurface),
                   ),
                 ),
                 Switch(
@@ -179,14 +178,8 @@ class _SpeedSheetState extends ConsumerState<_SpeedSheet> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                '0,4X',
-                                style: TextStyle(color: muted, fontSize: 13),
-                              ),
-                              Text(
-                                '7,0X',
-                                style: TextStyle(color: muted, fontSize: 13),
-                              ),
+                              Text('0,4X', style: TextStyle(color: muted)),
+                              Text('7,0X', style: TextStyle(color: muted)),
                             ],
                           ),
                         ),
@@ -202,7 +195,7 @@ class _SpeedSheetState extends ConsumerState<_SpeedSheet> {
                 Expanded(
                   child: Text(
                     'Incrément de vitesse',
-                    style: TextStyle(fontSize: 16, color: scheme.onSurface),
+                    style: TextStyle(color: scheme.onSurface),
                   ),
                 ),
                 PopupMenuButton<double>(
@@ -229,7 +222,7 @@ class _SpeedSheetState extends ConsumerState<_SpeedSheet> {
                       ),
                       child: Text(
                         _stepLabel(_increment),
-                        style: TextStyle(color: muted, fontSize: 15),
+                        style: TextStyle(color: muted),
                       ),
                     ),
                   ),
@@ -266,7 +259,7 @@ class _SpeedSheetState extends ConsumerState<_SpeedSheet> {
                   onPressed: _apply,
                   child: const Text(
                     'Ok',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
               ],

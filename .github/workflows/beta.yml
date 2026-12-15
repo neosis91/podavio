@@ -1,0 +1,151 @@
+name: Beta
+
+run-name: ${{ inputs.target }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Cible à compiler depuis develop
+        required: true
+        type: choice
+        default: android-arm64
+        options:
+          - android-arm64
+          - android-armeabi-v7a
+          - android-x86_64
+          - android-universal
+          - android-wear
+          - linux
+          - windows
+
+permissions:
+  contents: read
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  FLUTTER_VERSION: '3.47.9'
+
+concurrency:
+  group: beta-develop
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.decide.outputs.version }}
+      sha: ${{ steps.decide.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: develop
+          fetch-depth: 0
+      - name: Version bêta
+        id: decide
+        env:
+          PODAVIO_BUILD_TARGET: ${{ inputs.target }}
+        run: tool/ci/github_release.sh beta
+
+  android:
+    name: ${{ inputs.target }}
+    needs: gate
+    if: startsWith(inputs.target, 'android-')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: tool/ci/github_release.sh keystore
+      - name: APK
+        env:
+          PODAVIO_RELEASE_VERSION: ${{ needs.gate.outputs.version }}
+          PODAVIO_BUILD_TARGET: ${{ inputs.target }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: tool/ci/github_release.sh build-android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: podavio-${{ needs.gate.outputs.version }}-${{ inputs.target }}
+          path: dist/android/*.apk
+          retention-days: 90
+          if-no-files-found: error
+
+  linux:
+    name: linux
+    needs: gate
+    if: inputs.target == 'linux'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - name: Dépendances
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev libsecret-1-dev libcurl4-openssl-dev zlib1g-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Archive Linux
+        env:
+          PODAVIO_RELEASE_VERSION: ${{ needs.gate.outputs.version }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: tool/ci/github_release.sh build-linux
+      - uses: actions/upload-artifact@v7
+        with:
+          name: podavio-${{ needs.gate.outputs.version }}-linux
+          path: |
+            dist/linux/*.tar.gz
+            dist/linux/*.deb
+          retention-days: 90
+          if-no-files-found: error
+
+  windows:
+    name: windows
+    needs: gate
+    if: inputs.target == 'windows'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Exécutable Windows
+        shell: bash
+        env:
+          PODAVIO_RELEASE_VERSION: ${{ needs.gate.outputs.version }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: tool/ci/github_release.sh build-windows
+      - uses: actions/upload-artifact@v7
+        with:
+          name: podavio-${{ needs.gate.outputs.version }}-windows
+          path: |
+            dist/windows/*.msi
+            dist/windows/*.zip
+          retention-days: 90
+          if-no-files-found: error

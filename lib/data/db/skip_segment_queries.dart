@@ -1,5 +1,20 @@
 part of '../app_database.dart';
 
+/// Passage actif d’un podcast, avec le titre de l’épisode et le nom posé.
+class PodcastPassageRow {
+  const PodcastPassageRow({
+    required this.segment,
+    required this.episodeTitle,
+    required this.label,
+  });
+
+  final SkipSegment segment;
+  final String episodeTitle;
+
+  /// Nom du gabarit, vide s’il n’a pas été ajouté.
+  final String? label;
+}
+
 /// Segment sans modèle, avec le titre de l’épisode pour l’écran de revue.
 class LooseSkipSegment {
   const LooseSkipSegment({
@@ -22,56 +37,6 @@ class SkipClassification {
 }
 
 mixin _SkipSegmentQueries on _$AppDatabase {
-  Future<void> upsertEpisodeFingerprint({
-    required int episodeId,
-    required Uint8List data,
-    required int hopMicros,
-    Uint8List? speech,
-    DateTime? createdAt,
-  }) {
-    return into(episodeFingerprints).insertOnConflictUpdate(
-      EpisodeFingerprintsCompanion.insert(
-        episodeId: Value(episodeId),
-        data: data,
-        hopMicros: hopMicros,
-        speech: speech == null ? const Value.absent() : Value(speech),
-        createdAt: createdAt ?? DateTime.now(),
-      ),
-    );
-  }
-
-  Future<void> setFingerprintEnvelope(int episodeId, Uint8List envelope) {
-    return customStatement(
-      'UPDATE episode_fingerprints SET envelope = ? WHERE episode_id = ?',
-      [envelope, episodeId],
-    );
-  }
-
-  /// Enveloppes déjà calculées. Une valeur absente ne relance pas le décodage.
-  Future<Map<int, Uint8List>> fingerprintEnvelopes(int podcastId) async {
-    final rows = await customSelect(
-      'SELECT f.episode_id AS episode_id, f.envelope AS envelope '
-      'FROM episode_fingerprints f '
-      'INNER JOIN episodes e ON e.id = f.episode_id '
-      'WHERE e.podcast_id = ? AND f.envelope IS NOT NULL',
-      variables: [Variable.withInt(podcastId)],
-      readsFrom: {episodeFingerprints, episodes},
-    ).get();
-    final found = <int, Uint8List>{};
-    for (final row in rows) {
-      final bytes = row.read<Uint8List?>('envelope');
-      if (bytes == null || bytes.isEmpty) continue;
-      found[row.read<int>('episode_id')] = bytes;
-    }
-    return found;
-  }
-
-  Future<EpisodeFingerprint?> fingerprintForEpisode(int episodeId) {
-    return (select(
-      episodeFingerprints,
-    )..where((table) => table.episodeId.equals(episodeId))).getSingleOrNull();
-  }
-
   Future<int> insertSegmentTemplate({
     required int podcastId,
     required SkipSegmentKind kind,
@@ -148,6 +113,34 @@ mixin _SkipSegmentQueries on _$AppDatabase {
     return _activeSegments(episodeId).watch();
   }
 
+  /// Passages actifs du podcast, du plus récent épisode au plus ancien.
+  Stream<List<PodcastPassageRow>> watchPodcastPassages(int podcastId) {
+    final query =
+        select(skipSegments).join([
+            innerJoin(episodes, episodes.id.equalsExp(skipSegments.episodeId)),
+            leftOuterJoin(
+              segmentTemplates,
+              segmentTemplates.id.equalsExp(skipSegments.templateId),
+            ),
+          ])
+          ..where(episodes.podcastId.equals(podcastId) & _activeSegment)
+          ..orderBy([
+            OrderingTerm.desc(episodes.publishedAt),
+            OrderingTerm.asc(episodes.id),
+            OrderingTerm.asc(skipSegments.startMs),
+          ]);
+    return query.watch().map((rows) {
+      return [
+        for (final row in rows)
+          PodcastPassageRow(
+            segment: row.readTable(skipSegments),
+            episodeTitle: row.read(episodes.title) ?? '',
+            label: row.read(segmentTemplates.label),
+          ),
+      ];
+    });
+  }
+
   SimpleSelectStatement<$SkipSegmentsTable, SkipSegment> _activeSegments(
     int episodeId,
   ) {
@@ -214,17 +207,6 @@ mixin _SkipSegmentQueries on _$AppDatabase {
       readsFrom: {segmentTemplates, skipSegments},
     ).get();
     return [for (final row in rows) segmentTemplates.map(row.data)];
-  }
-
-  /// Podcasts qui ont au moins une empreinte, pour y chercher une pub.
-  Future<List<int>> podcastIdsWithFingerprints() async {
-    final rows = await customSelect(
-      'SELECT DISTINCT e.podcast_id AS podcast_id '
-      'FROM episode_fingerprints f '
-      'INNER JOIN episodes e ON e.id = f.episode_id',
-      readsFrom: {episodeFingerprints, episodes},
-    ).get();
-    return [for (final row in rows) row.read<int>('podcast_id')];
   }
 
   /// Gabarits du podcast rattachés à au moins un passage posé à la main :
@@ -505,149 +487,6 @@ mixin _SkipSegmentQueries on _$AppDatabase {
         .get();
   }
 
-  Future<List<({Episode episode, EpisodeFingerprint fingerprint})>>
-  fingerprintedDownloads(int podcastId) async {
-    final query =
-        select(episodes).join([
-          innerJoin(
-            episodeFingerprints,
-            episodeFingerprints.episodeId.equalsExp(episodes.id),
-          ),
-        ])..where(
-          episodes.podcastId.equals(podcastId) &
-              episodes.downloadPath.isNotNull() &
-              episodes.downloadPath.length.isBiggerThanValue(0),
-        );
-    final rows = await query.get();
-    return [
-      for (final row in rows)
-        (
-          episode: row.readTable(episodes),
-          fingerprint: row.readTable(episodeFingerprints),
-        ),
-    ];
-  }
-
-  /// Épisodes téléchargés qui n’ont jamais été empreintés.
-  ///
-  /// Une ligne `running` ou `failed` n’est pas reprise au démarrage :
-  /// l’analyse précédente n’est pas terminée, ou elle a déjà échoué.
-  Future<List<({int id, int podcastId})>> downloadedEpisodesMissingFingerprint({
-    int? podcastId,
-  }) async {
-    final rows = await customSelect(
-      'SELECT e.id AS id, e.podcast_id AS podcast_id '
-      'FROM episodes e '
-      'LEFT JOIN episode_fingerprints f ON f.episode_id = e.id '
-      'WHERE e.download_path IS NOT NULL AND length(e.download_path) > 0 '
-      'AND f.episode_id IS NULL'
-      '${podcastId == null ? '' : ' AND e.podcast_id = ?'}',
-      variables: [if (podcastId != null) Variable.withInt(podcastId)],
-      readsFrom: {episodes, episodeFingerprints},
-    ).get();
-    return [
-      for (final row in rows)
-        (id: row.read<int>('id'), podcastId: row.read<int>('podcast_id')),
-    ];
-  }
-
-  /// Épisodes téléchargés du podcast, du plus récent au plus ancien,
-  /// avec l’état d’empreinte déjà écrit.
-  Future<
-    List<
-      ({
-        int episodeId,
-        String title,
-        String? fingerprintStatus,
-        bool chromaprint,
-      })
-    >
-  >
-  episodeAnalysisFacts(int podcastId) async {
-    final rows = await customSelect(
-      'SELECT e.id AS id, e.title AS title, f.status AS status, '
-      'CASE WHEN f.data IS NOT NULL '
-      'AND length(f.data) >= 32 AND length(f.data) % 4 = 0 '
-      "AND NOT (substr(f.data, 1, 4) = X'4F6C6166') "
-      'THEN 1 ELSE 0 END AS chromaprint '
-      'FROM episodes e '
-      'LEFT JOIN episode_fingerprints f ON f.episode_id = e.id '
-      'WHERE e.podcast_id = ? '
-      'AND e.download_path IS NOT NULL AND length(trim(e.download_path)) > 0 '
-      'ORDER BY e.published_at DESC, e.id DESC',
-      variables: [Variable.withInt(podcastId)],
-      readsFrom: {episodes, episodeFingerprints},
-    ).get();
-    return [
-      for (final row in rows)
-        (
-          episodeId: row.read<int>('id'),
-          title: row.read<String>('title'),
-          fingerprintStatus: row.read<String?>('status'),
-          chromaprint: row.read<int>('chromaprint') == 1,
-        ),
-    ];
-  }
-
-  Future<String?> fingerprintStatus(int episodeId) async {
-    final rows = await customSelect(
-      'SELECT status FROM episode_fingerprints WHERE episode_id = ?',
-      variables: [Variable.withInt(episodeId)],
-      readsFrom: {episodeFingerprints},
-    ).get();
-    if (rows.isEmpty) return null;
-    return rows.single.read<String>('status');
-  }
-
-  /// Pose `running` sans effacer une empreinte déjà bonne.
-  Future<void> markFingerprintRunning(int episodeId) async {
-    final existing = await fingerprintForEpisode(episodeId);
-    if (existing == null) {
-      await upsertEpisodeFingerprint(
-        episodeId: episodeId,
-        data: Uint8List(0),
-        hopMicros: 0,
-        speech: Uint8List(0),
-      );
-    }
-    await customStatement(
-      "UPDATE episode_fingerprints SET status = 'running' WHERE episode_id = ?",
-      [episodeId],
-    );
-  }
-
-  Future<void> markFingerprintDone(int episodeId) {
-    return customStatement(
-      "UPDATE episode_fingerprints SET status = 'done' WHERE episode_id = ?",
-      [episodeId],
-    );
-  }
-
-  /// Échec ou analyse interrompue. Une empreinte déjà `done` est gardée.
-  Future<void> markFingerprintFailed(int episodeId) async {
-    final status = await fingerprintStatus(episodeId);
-    if (status == 'done') return;
-    if (status == null) {
-      await upsertEpisodeFingerprint(
-        episodeId: episodeId,
-        data: Uint8List(0),
-        hopMicros: 0,
-        speech: Uint8List(0),
-      );
-    }
-    await customStatement(
-      "UPDATE episode_fingerprints SET status = 'failed' WHERE episode_id = ?",
-      [episodeId],
-    );
-  }
-
-  /// Au démarrage : une analyse tuée en cours ne repart pas toute seule.
-  Future<void> failInterruptedFingerprints() {
-    return customStatement(
-      "UPDATE episode_fingerprints SET status = 'failed' WHERE status = 'running'",
-    );
-  }
-
   Future<List<SkipSegment>> fingerprintSegmentsForPodcast(int podcastId) async {
     final query =
         select(skipSegments).join([
@@ -756,16 +595,6 @@ mixin _SkipSegmentQueries on _$AppDatabase {
     return [for (final row in rows) row.readTable(skipSegments)];
   }
 
-  Future<Uint8List?> envelopeForEpisode(int episodeId) async {
-    final row = await customSelect(
-      'SELECT envelope FROM episode_fingerprints WHERE episode_id = ?',
-      variables: [Variable.withInt(episodeId)],
-      readsFrom: {episodeFingerprints},
-    ).getSingleOrNull();
-    final bytes = row?.read<Uint8List?>('envelope');
-    return bytes == null || bytes.isEmpty ? null : bytes;
-  }
-
   /// Vérité terrain locale : bornes détectées puis corrigées, une ligne
   /// par enregistrement. Sert plus tard à régler les seuils, hors réseau.
   /// Sans source détectée, le passage a été créé à la main.
@@ -826,6 +655,7 @@ mixin _SkipSegmentQueries on _$AppDatabase {
   }) async {
     final rows = await customSelect(
       'SELECT e.id AS id, e.title AS title, '
+      'e.image_url AS image_url, e.image_path AS image_path, '
       'CASE WHEN e.download_path IS NOT NULL AND length(e.download_path) > 0 '
       'THEN 1 ELSE 0 END AS downloaded, '
       'CASE WHEN f.envelope IS NOT NULL AND length(f.envelope) > 0 '
@@ -843,10 +673,46 @@ mixin _SkipSegmentQueries on _$AppDatabase {
         PassageEpisodeChoice(
           episodeId: row.read<int>('id'),
           title: row.read<String>('title'),
+          imageUrl: row.read<String?>('image_url'),
+          imagePath: row.read<String?>('image_path'),
           downloaded: row.read<int>('downloaded') == 1,
           analysed: row.read<int>('analysed') == 1,
         ),
     ];
+  }
+
+  /// Segments actifs de chaque épisode du podcast, par type affiché.
+  ///
+  /// Le sponsor est compté avec la pub, comme sur la gestion des analyses.
+  Stream<Map<int, Map<SkipSegmentKind, int>>> watchEpisodeSegmentCounts(
+    int podcastId,
+  ) {
+    return customSelect(
+      'SELECT s.episode_id AS episode_id, s.kind AS kind, COUNT(*) AS n '
+      'FROM skip_segments s '
+      'INNER JOIN episodes e ON e.id = s.episode_id '
+      'WHERE e.podcast_id = ? AND ('
+      "s.source IN ('manual', 'networkEdited') OR EXISTS ("
+      'SELECT 1 FROM skip_segments m '
+      'WHERE m.template_id = s.template_id '
+      "AND m.source IN ('manual', 'networkEdited'))) "
+      'GROUP BY s.episode_id, s.kind',
+      variables: [Variable.withInt(podcastId)],
+      readsFrom: {skipSegments, episodes},
+    ).watch().map((rows) {
+      final counts = <int, Map<SkipSegmentKind, int>>{};
+      for (final row in rows) {
+        final kind = _skipKindNamed(row.read<String>('kind'));
+        if (kind == null) continue;
+        final count = row.read<int>('n');
+        if (count <= 0) continue;
+        final shown = shownSkipKind(kind);
+        final episodeId = row.read<int>('episode_id');
+        final map = counts.putIfAbsent(episodeId, () => {});
+        map[shown] = (map[shown] ?? 0) + count;
+      }
+      return counts;
+    });
   }
 
   /// Vrai si [segmentId] a été créé à la main (vérité sans bornes détectées).
@@ -857,55 +723,6 @@ mixin _SkipSegmentQueries on _$AppDatabase {
       variables: [Variable.withInt(segmentId)],
     ).getSingleOrNull();
     return row != null;
-  }
-
-  Future<void> setTemplateLogMel(int id, Uint8List logMel) {
-    return (update(segmentTemplates)..where((row) => row.id.equals(id))).write(
-      SegmentTemplatesCompanion(logMel: Value(logMel)),
-    );
-  }
-
-  Future<void> upsertEpisodeLogMel({
-    required int episodeId,
-    required Uint8List data,
-    int hopMs = logMelHopMs,
-    DateTime? createdAt,
-  }) {
-    return into(episodeLogMels).insertOnConflictUpdate(
-      EpisodeLogMelsCompanion.insert(
-        episodeId: Value(episodeId),
-        data: data,
-        hopMs: hopMs,
-        createdAt: createdAt ?? DateTime.now(),
-      ),
-    );
-  }
-
-  Future<EpisodeLogMel?> logMelForEpisode(int episodeId) {
-    return (select(
-      episodeLogMels,
-    )..where((row) => row.episodeId.equals(episodeId))).getSingleOrNull();
-  }
-
-  Future<List<({int episodeId, int podcastId, Uint8List data})>>
-  logMelForPodcast(int podcastId) async {
-    final query =
-        select(episodeLogMels).join([
-          innerJoin(episodes, episodes.id.equalsExp(episodeLogMels.episodeId)),
-        ])..where(
-          episodes.podcastId.equals(podcastId) &
-              episodes.downloadPath.isNotNull() &
-              episodes.downloadPath.length.isBiggerThanValue(0),
-        );
-    final rows = await query.get();
-    return [
-      for (final row in rows)
-        (
-          episodeId: row.readTable(episodeLogMels).episodeId,
-          podcastId: podcastId,
-          data: row.readTable(episodeLogMels).data,
-        ),
-    ];
   }
 
   Future<
@@ -1073,6 +890,8 @@ mixin _SkipSegmentQueries on _$AppDatabase {
   }
 
   Future<List<AnalysisSegmentRow>> _analysisSegments() async {
+    // Un gabarit compte pour son podcast. Une occurrence retrouvée dans
+    // un autre podcast compte aussi pour celui qui la porte.
     final rows = await customSelect(
       'SELECT t.podcast_id AS podcast_id, t.kind AS kind, COUNT(*) AS n '
       'FROM segment_templates t '
@@ -1085,6 +904,19 @@ mixin _SkipSegmentQueries on _$AppDatabase {
       'WHERE s.template_id IS NULL '
       "AND s.source IN ('manual', 'networkEdited') "
       'AND e.download_path IS NOT NULL AND length(e.download_path) > 0 '
+      'GROUP BY e.podcast_id, s.kind '
+      'UNION ALL '
+      'SELECT e.podcast_id AS podcast_id, s.kind AS kind, COUNT(*) AS n '
+      'FROM skip_segments s '
+      'INNER JOIN episodes e ON e.id = s.episode_id '
+      'INNER JOIN segment_templates t ON t.id = s.template_id '
+      'WHERE t.podcast_id != e.podcast_id '
+      'AND e.download_path IS NOT NULL AND length(e.download_path) > 0 '
+      'AND ('
+      "s.source IN ('manual', 'networkEdited') OR EXISTS ("
+      'SELECT 1 FROM skip_segments m '
+      'WHERE m.template_id = s.template_id '
+      "AND m.source IN ('manual', 'networkEdited'))) "
       'GROUP BY e.podcast_id, s.kind',
       readsFrom: {segmentTemplates, skipSegments, episodes},
     ).get();
@@ -1181,10 +1013,14 @@ class PassageEpisodeChoice {
     required this.title,
     required this.downloaded,
     required this.analysed,
+    this.imageUrl,
+    this.imagePath,
   });
 
   final int episodeId;
   final String title;
+  final String? imageUrl;
+  final String? imagePath;
   final bool downloaded;
 
   /// L’enveloppe est stockée : forme d’onde et empreinte disponibles.
@@ -1264,6 +1100,13 @@ Stream<T> _combineSkip<A, B, T>(
       }
     };
   });
+}
+
+SkipSegmentKind? _skipKindNamed(String name) {
+  for (final kind in SkipSegmentKind.values) {
+    if (kind.name == name) return kind;
+  }
+  return null;
 }
 
 /// Gabarit `t` rattaché à un passage posé à la main.

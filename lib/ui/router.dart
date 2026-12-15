@@ -24,6 +24,7 @@ class AppRoutes {
   static const playback = '/playback';
   static const downloadSettings = '/download-settings';
   static const analysisSettings = '/analysis-settings';
+  static const skipKinds = '/analysis-settings/kinds';
   static const automaticDownloads = '/download-settings/automatic';
   static const network = '/network';
   static const eco = '/eco';
@@ -46,8 +47,11 @@ class AppRoutes {
   static String podcastSkipSegments(int id) =>
       '/podcasts/$id/settings/segments';
 
-  static String podcastEpisodeAnalyses(int id) =>
-      '/podcasts/$id/settings/segments/analyses';
+  static String podcastEpisodeAnalyses(int id, {int? episodeId}) {
+    final path = '/podcasts/$id/settings/segments/analyses';
+    if (episodeId == null) return path;
+    return '$path?episode=$episodeId';
+  }
 
   static String episode(int id) => '/episode/$id';
 

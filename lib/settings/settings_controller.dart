@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/theme.dart';
 import '../data/discover_languages.dart';
 import '../data/download_policy.dart';
 import '../data/providers.dart';
@@ -80,7 +79,6 @@ String simultaneousDownloadsLabel(int count) {
 class AppSettings {
   const AppSettings({
     required this.themeMode,
-    required this.accent,
     required this.pureBlack,
     required this.ecoMode,
     required this.onboardingComplete,
@@ -135,7 +133,6 @@ class AppSettings {
   });
 
   final ThemeMode themeMode;
-  final AppAccent accent;
   final bool pureBlack;
 
   /// Moins de requêtes : pas de nouvelles jaquettes, noir pur à l’activation.
@@ -269,7 +266,6 @@ class AppSettings {
 
   AppSettings copyWith({
     ThemeMode? themeMode,
-    AppAccent? accent,
     bool? pureBlack,
     bool? ecoMode,
     bool? onboardingComplete,
@@ -329,7 +325,6 @@ class AppSettings {
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
-      accent: accent ?? this.accent,
       pureBlack: pureBlack ?? this.pureBlack,
       ecoMode: ecoMode ?? this.ecoMode,
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
@@ -423,7 +418,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
     final ecoMode = preferences.getBool('ecoMode') ?? false;
     return AppSettings(
       themeMode: ThemeMode.values.asNameMap()[themeName] ?? ThemeMode.system,
-      accent: AppAccent.byId(preferences.getString('accent')),
       pureBlack: ecoMode || (preferences.getBool('pureBlack') ?? false),
       ecoMode: ecoMode,
       onboardingComplete: preferences.getBool('onboardingComplete') ?? false,
@@ -467,9 +461,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
         preferences.getStringList('podcastFilters'),
       ),
       navOrder: normalizeNavOrder(preferences.getStringList('navOrder')),
-      enqueueDownloads: preferences.getBool('enqueueDownloads') ?? true,
+      enqueueDownloads: preferences.getBool('enqueueDownloads') ?? false,
       dequeueDeletedDownloads:
-          preferences.getBool('dequeueDeletedDownloads') ?? true,
+          preferences.getBool('dequeueDeletedDownloads') ?? false,
       automaticDownload: preferences.getBool('automaticDownload') ?? false,
       automaticAudioAnalysis:
           preferences.getBool('automaticAudioAnalysis') ?? true,
@@ -576,11 +570,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
     if (state.ecoMode) return;
     state = state.copyWith(themeMode: mode);
     await ref.read(sharedPreferencesProvider).setString('theme', mode.name);
-  }
-
-  Future<void> setAccent(AppAccent accent) async {
-    state = state.copyWith(accent: accent);
-    await ref.read(sharedPreferencesProvider).setString('accent', accent.id);
   }
 
   Future<void> setPureBlack(bool enabled) async {

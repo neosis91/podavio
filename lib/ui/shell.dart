@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -121,9 +124,14 @@ class AppShell extends ConsumerWidget {
     );
 
     final page = child;
+    final minimize =
+        Theme.of(context).platform == TargetPlatform.android &&
+        _shellRoot(path) &&
+        ref.watch(playerProvider.select((state) => state.playing));
 
+    final Widget shell;
     if (!wide) {
-      return Stack(
+      shell = Stack(
         clipBehavior: Clip.none,
         children: [
           Scaffold(
@@ -137,59 +145,86 @@ class AppShell extends ConsumerWidget {
           const UpdatePrompt(),
         ],
       );
-    }
-
-    final scheme = Theme.of(context).colorScheme;
-    final clearance = hasEpisode
-        ? _contentClearanceAboveMiniPlayer(
-            bottomInset: desktop ? 12 : padding.bottom + 12,
-            contentInset: desktop ? _desktopInset : 0,
-          )
-        : 0.0;
-    final content = clearance == 0
-        ? page
-        : MediaQuery.removePadding(
-            context: context,
-            removeBottom: true,
-            child: Padding(
-              padding: EdgeInsets.only(bottom: clearance),
-              child: page,
-            ),
-          );
-
-    return Scaffold(
-      backgroundColor: desktop ? _desktopWindow(context) : null,
-      body: Row(
-        children: [
-          navigation,
-          Expanded(
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Padding(
-                  padding: desktop
-                      ? const EdgeInsets.all(_desktopInset)
-                      : EdgeInsets.zero,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(desktop ? 12 : 0),
-                    child: ColoredBox(
-                      color: desktop ? scheme.surfaceContainer : scheme.surface,
-                      child: content,
+    } else {
+      final scheme = Theme.of(context).colorScheme;
+      final clearance = hasEpisode
+          ? _contentClearanceAboveMiniPlayer(
+              bottomInset: desktop ? 12 : padding.bottom + 12,
+              contentInset: desktop ? _desktopInset : 0,
+            )
+          : 0.0;
+      final content = clearance == 0
+          ? page
+          : MediaQuery.removePadding(
+              context: context,
+              removeBottom: true,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: clearance),
+                child: page,
+              ),
+            );
+      shell = Scaffold(
+        backgroundColor: desktop ? _desktopWindow(context) : null,
+        body: Row(
+          children: [
+            navigation,
+            Expanded(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Padding(
+                    padding: desktop
+                        ? const EdgeInsets.all(_desktopInset)
+                        : EdgeInsets.zero,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(desktop ? 12 : 0),
+                      child: ColoredBox(
+                        color: desktop
+                            ? scheme.surfaceContainer
+                            : scheme.surface,
+                        child: content,
+                      ),
                     ),
                   ),
-                ),
-                ExpandablePlayer(
-                  bottomInset: desktop ? 12 : padding.bottom + 12,
-                  topInset: desktop ? 0 : padding.top,
-                ),
-                const UpdatePrompt(),
-              ],
+                  ExpandablePlayer(
+                    bottomInset: desktop ? 12 : padding.bottom + 12,
+                    topInset: desktop ? 0 : padding.top,
+                  ),
+                  const UpdatePrompt(),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      );
+    }
+
+    return PopScope(
+      canPop: !minimize,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !minimize) return;
+        unawaited(_moveAndroidToBackground());
+      },
+      child: shell,
     );
   }
+}
+
+/// Accueil, abonnements, bibliothèque et explorer : le retour système
+/// quitte l’application, sauf pendant une lecture.
+bool _shellRoot(String path) {
+  return path == AppRoutes.home ||
+      path == AppRoutes.podcasts ||
+      path == AppRoutes.library ||
+      path == AppRoutes.discover;
+}
+
+const _activityChannel = MethodChannel('org.podavio.app/activity');
+
+Future<void> _moveAndroidToBackground() async {
+  try {
+    await _activityChannel.invokeMethod<void>('moveToBackground');
+  } catch (_) {}
 }
 
 bool _desktopPlatform(TargetPlatform platform) {

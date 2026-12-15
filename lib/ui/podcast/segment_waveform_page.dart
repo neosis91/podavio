@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/format.dart';
 import '../../data/segment_edit.dart';
@@ -13,8 +16,8 @@ typedef PassageListener = Future<void> Function(int fromMs, int toMs);
 /// Écoute depuis le curseur.
 const cursorPlayMs = 10000;
 
-/// Fenêtre la plus étroite du zoom.
-const minWaveViewMs = 4000;
+/// Fenêtre la plus étroite du zoom : une milliseconde.
+const minWaveViewMs = 1;
 
 /// Distance autour d’une poignée où le doigt la saisit.
 const _handleSlop = 28.0;
@@ -25,19 +28,25 @@ class WaveformSpan {
     required this.startMs,
     required this.endMs,
     required this.color,
+    this.id,
   });
 
   final int startMs;
   final int endMs;
   final Color color;
+
+  /// Identité du passage, pour le saisir par un appui long.
+  final int? id;
 }
 
-/// Forme d’onde autour d’un passage, avec poignées de début et de fin.
+/// Forme d’onde autour d’un passage, avec les traits de début et de fin.
 ///
 /// L’onde vient de l’enveloppe RMS 20 ms calculée à l’analyse, stockée avec
-/// l’empreinte : rien à redécoder. Une poignée se glisse, le reste de la
-/// vue se déplace, et deux doigts zooment. L’enregistrement reste sur la
-/// page qui contient ce bloc.
+/// l’empreinte : rien à redécoder. Un trait se glisse, le reste de la
+/// vue se déplace, et deux doigts zooment. La molette, le défilement du
+/// trackpad et le pincement zooment à l’endroit du pointeur. Un appui long
+/// sur une portion la décale entière, jusqu’à toucher la portion voisine.
+/// L’enregistrement reste sur la page qui contient ce bloc.
 class SegmentWaveform extends StatefulWidget {
   const SegmentWaveform({
     super.key,
@@ -50,6 +59,9 @@ class SegmentWaveform extends StatefulWidget {
     this.playhead,
     this.accent,
     this.others = const [],
+    this.selecting = true,
+    this.frameKey,
+    this.onActivate,
   });
 
   final Uint8List? envelope;
@@ -62,11 +74,20 @@ class SegmentWaveform extends StatefulWidget {
   /// Position de lecture dans cet épisode, `null` s’il ne joue pas.
   final ValueListenable<int?>? playhead;
 
-  /// Couleur du passage. Sans elle, les poignées restent neutres.
+  /// Couleur du passage. Sans elle, les traits restent neutres.
   final Color? accent;
 
   /// Autres passages du même épisode. Un épisode peut en porter plusieurs.
   final List<WaveformSpan> others;
+
+  /// Faux : l’onde se regarde, sans bornes d’un nouveau passage.
+  final bool selecting;
+
+  /// Change quand un autre passage est choisi : la vue se recadre dessus.
+  final Object? frameKey;
+
+  /// Appui long sur un passage qui n’est pas celui en cours d’édition.
+  final ValueChanged<int>? onActivate;
 
   @override
   State<SegmentWaveform> createState() => _SegmentWaveformState();
@@ -76,18 +97,40 @@ final _noPlayhead = ValueNotifier<int?>(null);
 
 enum _Handle { start, end }
 
+class _SpanHit {
+  const _SpanHit({
+    required this.startMs,
+    required this.endMs,
+    this.id,
+    this.active = false,
+  });
+
+  final int? id;
+  final bool active;
+  final int startMs;
+  final int endMs;
+}
+
 class _SegmentWaveformState extends State<SegmentWaveform> {
   late int _cursor = widget.startMs;
   late int _viewStart;
   late int _viewEnd;
   _Handle? _dragging;
-  int? _dragMs;
+  int? _dragOriginMs;
+  Timer? _shiftTimer;
+  var _shifting = false;
+  var _shiftStart = 0;
+  var _shiftEnd = 0;
+  List<({int startMs, int endMs})> _shiftBlocked = const [];
   var _gestureX = 0.0;
   var _gestureView = 0;
   var _gestureSpan = 1;
   var _pointerMoved = 0.0;
   double? _pinchBase;
   final _pointers = <int, Offset>{};
+
+  /// Échelle cumulée du pincement trackpad. Le défilement la laisse à 1.
+  var _trackpadScale = 1.0;
 
   var _settled = false;
 
@@ -128,17 +171,38 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   }
 
   @override
+  void dispose() {
+    _shiftTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(SegmentWaveform oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_shifting) return;
+    if (widget.frameKey != oldWidget.frameKey) {
+      _dragging = null;
+      _settled = false;
+      _frame();
+      return;
+    }
     if (_dragging != null) return;
     if (!_settled && !_sameWaveSpans(widget.others, oldWidget.others)) {
       _frame();
+    }
+    if (!oldWidget.selecting && widget.selecting) {
+      _frame();
+      return;
     }
     if (oldWidget.startMs != widget.startMs) _reveal(widget.startMs);
     if (oldWidget.endMs != widget.endMs) _reveal(widget.endMs);
   }
 
   void _frame() {
+    if (!widget.selecting) {
+      _setView(0, widget.durationMs);
+      return;
+    }
     var from = widget.startMs;
     var to = widget.endMs;
     for (final span in widget.others) {
@@ -167,14 +231,63 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     _settled = true;
     setState(() {
       final span = ((_viewEnd - _viewStart) * factor).round();
-      final focus = (widget.startMs + widget.endMs) ~/ 2;
+      final focus = widget.selecting
+          ? (widget.startMs + widget.endMs) ~/ 2
+          : (_viewStart + _viewEnd) ~/ 2;
       _setView(focus - span ~/ 2, focus + span - span ~/ 2);
     });
   }
 
+  /// [factor] < 1 rapproche. Le temps sous [x] reste à la même place.
+  void _zoomAt(double factor, double x, double width) {
+    _settled = true;
+    setState(() {
+      final span0 = math.max(1, _viewEnd - _viewStart);
+      final span = (span0 * factor).round();
+      final ratio = width <= 0 ? 0.5 : (x / width).clamp(0.0, 1.0);
+      final focus = _viewStart + (ratio * span0).round();
+      final left = focus - (span * ratio).round();
+      _setView(left, left + span);
+    });
+  }
+
+  void _onWheel(PointerScrollEvent event, double width) {
+    final delta = _scrollZoomDelta(event.scrollDelta);
+    if (delta == 0) return;
+    _zoomAt(math.exp(delta / 220), event.localPosition.dx, width);
+  }
+
+  /// Axe dominant : une molette horizontale zoome aussi.
+  double _scrollZoomDelta(Offset delta) {
+    return delta.dy.abs() >= delta.dx.abs() ? delta.dy : delta.dx;
+  }
+
+  /// [scale] > 1 rapproche, comme un pincement qui s’ouvre.
+  void _onPinch(double scale, double x, double width) {
+    if (scale <= 0 || (scale - _trackpadScale).abs() < 1e-6) return;
+    final factor = _trackpadScale / scale;
+    _trackpadScale = scale;
+    _zoomAt(factor, x, width);
+  }
+
+  void _onPanZoomStart(PointerPanZoomStartEvent event) {
+    _trackpadScale = 1;
+  }
+
+  void _onPanZoomUpdate(PointerPanZoomUpdateEvent event, double width) {
+    _onPinch(event.scale, event.localPosition.dx, width);
+    final delta = _scrollZoomDelta(event.panDelta);
+    if (delta == 0) return;
+    _zoomAt(math.exp(delta / 220), event.localPosition.dx, width);
+  }
+
+  void _onPanZoomEnd(PointerPanZoomEndEvent event) {
+    _trackpadScale = 1;
+  }
+
   void _reveal(int ms) {
     final span = _viewEnd - _viewStart;
-    final margin = math.max(500, (span * 0.12).round());
+    final margin = math.max(1, (span * 0.12).round());
     if (ms < _viewStart + margin) {
       _setView(ms - margin, ms - margin + span);
     } else if (ms > _viewEnd - margin) {
@@ -187,7 +300,6 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
         ? clampBounds(ms, widget.endMs, durationMs: widget.durationMs)
         : clampBounds(widget.startMs, ms, durationMs: widget.durationMs);
     final moved = handle == _Handle.start ? bounds.startMs : bounds.endMs;
-    _dragMs = moved;
     _reveal(moved);
     widget.onBounds(bounds.startMs, bounds.endMs);
   }
@@ -220,6 +332,74 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     return (ms - _viewStart) / (_viewEnd - _viewStart) * width;
   }
 
+  _SpanHit? _spanAt(int ms) {
+    if (widget.selecting && ms >= widget.startMs && ms <= widget.endMs) {
+      return _SpanHit(
+        startMs: widget.startMs,
+        endMs: widget.endMs,
+        active: true,
+      );
+    }
+    _SpanHit? found;
+    for (final span in widget.others) {
+      if (span.endMs <= span.startMs) continue;
+      if (ms < span.startMs || ms > span.endMs) continue;
+      found = _SpanHit(id: span.id, startMs: span.startMs, endMs: span.endMs);
+    }
+    return found;
+  }
+
+  List<({int startMs, int endMs})> _obstacles(_SpanHit hit) {
+    return [
+      if (widget.selecting && !hit.active)
+        (startMs: widget.startMs, endMs: widget.endMs),
+      for (final span in widget.others)
+        if (hit.active || span.id != hit.id)
+          if (span.endMs > span.startMs)
+            (startMs: span.startMs, endMs: span.endMs),
+    ];
+  }
+
+  void _armShift(double width) {
+    _shiftTimer?.cancel();
+    if (_dragging != null) return;
+    final hit = _spanAt(_msAt(_gestureX, width));
+    if (hit == null) return;
+    if (!hit.active && (hit.id == null || widget.onActivate == null)) return;
+    _shiftTimer = Timer(kLongPressTimeout, () {
+      if (!mounted || _pointers.length != 1) return;
+      _shifting = true;
+      _shiftStart = hit.startMs;
+      _shiftEnd = hit.endMs;
+      _shiftBlocked = _obstacles(hit);
+      if (!hit.active) widget.onActivate!(hit.id!);
+      HapticFeedback.mediumImpact();
+    });
+  }
+
+  void _cancelShift() {
+    _shiftTimer?.cancel();
+    _shiftTimer = null;
+    _shifting = false;
+  }
+
+  void _slide(double x, double width) {
+    final span = math.max(1, _gestureSpan);
+    final delta = ((x - _gestureX) / width * span).round();
+    final moved = slidePortion(
+      _shiftStart,
+      _shiftEnd,
+      deltaMs: delta,
+      durationMs: widget.durationMs,
+      blockedBy: _shiftBlocked,
+    );
+    if (moved.startMs == widget.startMs && moved.endMs == widget.endMs) {
+      return;
+    }
+    _reveal(delta >= 0 ? moved.endMs : moved.startMs);
+    widget.onBounds(moved.startMs, moved.endMs);
+  }
+
   void _pointerDown(PointerDownEvent event, double width) {
     _settled = true;
     final previous = _pointers[event.pointer];
@@ -230,12 +410,14 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
       _gestureX = event.localPosition.dx;
       _gestureView = _viewStart;
       _gestureSpan = math.max(1, _viewEnd - _viewStart);
-      _dragging = _handleAt(_gestureX, width);
-      _dragMs = _dragging == null ? null : _boundOf(_dragging!);
+      _dragging = widget.selecting ? _handleAt(_gestureX, width) : null;
+      _dragOriginMs = _dragging == null ? null : _boundOf(_dragging!);
+      _armShift(width);
       return;
     }
+    _cancelShift();
     _dragging = null;
-    _dragMs = null;
+    _dragOriginMs = null;
     _gestureSpan = math.max(1, _viewEnd - _viewStart);
     _gestureView = _viewStart;
     _gestureX = _pointerMid().dx;
@@ -248,6 +430,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     _pointerMoved += (event.localPosition - previous).distance;
     _pointers[event.pointer] = event.localPosition;
     if (_pointers.length >= 2) {
+      _cancelShift();
       final base = _pinchBase;
       if (base == null || base < 1) return;
       final scale = _pointerSpread() / base;
@@ -259,13 +442,26 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
       setState(() => _setView(left, left + span));
       return;
     }
+    if (_shifting) {
+      _slide(event.localPosition.dx, width);
+      return;
+    }
+    if (_shiftTimer != null) {
+      if (_pointerMoved < kTouchSlop) return;
+      _shiftTimer?.cancel();
+      _shiftTimer = null;
+    }
     final handle = _dragging;
     if (handle != null) {
-      final span = math.max(1, _viewEnd - _viewStart);
+      final origin = _dragOriginMs;
+      if (origin == null) return;
+      // Depuis le doigt posé : un zoom fort fait moins d’une milliseconde
+      // par événement, et les arrondir un par un les annulait.
+      final span = math.max(1, _gestureSpan);
       final delta = ((event.localPosition.dx - _gestureX) / width * span)
           .round();
-      _gestureX = event.localPosition.dx;
-      if (delta != 0) _move(handle, (_dragMs ?? _boundOf(handle)) + delta);
+      final target = origin + delta;
+      if (target != _boundOf(handle)) _move(handle, target);
       return;
     }
     final shift = -((event.localPosition.dx - _gestureX) / width * _gestureSpan)
@@ -277,9 +473,17 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
 
   void _pointerUp(PointerUpEvent event, double width) {
     final position = _pointers.remove(event.pointer) ?? event.localPosition;
+    final shifting = _shifting;
+    _cancelShift();
+    if (shifting) {
+      _dragging = null;
+      _dragOriginMs = null;
+      _pinchBase = null;
+      return;
+    }
     if (_pointers.length == 1) {
       _dragging = null;
-      _dragMs = null;
+      _dragOriginMs = null;
       _pinchBase = null;
       _gestureX = _pointers.values.first.dx;
       _gestureView = _viewStart;
@@ -290,7 +494,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     final handle = _dragging;
     final moved = _pointerMoved;
     _dragging = null;
-    _dragMs = null;
+    _dragOriginMs = null;
     _pinchBase = null;
     if (moved >= 8) return;
     if (handle != null) {
@@ -329,24 +533,25 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            Text(
-              '${context.tr('Start')} ${_clock(widget.startMs)}',
-              style: timeStyle,
-            ),
-            const Spacer(),
-            Text(
-              _clock(widget.endMs - widget.startMs),
-              style: timeStyle?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const Spacer(),
-            Text(
-              '${context.tr('End')} ${_clock(widget.endMs)}',
-              style: timeStyle,
-            ),
-          ],
-        ),
+        if (widget.selecting)
+          Row(
+            children: [
+              Text(
+                '${context.tr('Start')} ${_clock(widget.startMs)}',
+                style: timeStyle,
+              ),
+              const Spacer(),
+              Text(
+                _clock(widget.endMs - widget.startMs),
+                style: timeStyle?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const Spacer(),
+              Text(
+                '${context.tr('End')} ${_clock(widget.endMs)}',
+                style: timeStyle,
+              ),
+            ],
+          ),
         const SizedBox(height: 6),
         DecoratedBox(
           decoration: BoxDecoration(
@@ -370,9 +575,38 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                     onPointerUp: (event) => _pointerUp(event, width),
                     onPointerCancel: (event) {
                       _pointers.remove(event.pointer);
+                      _cancelShift();
                       _dragging = null;
-                      _dragMs = null;
+                      _dragOriginMs = null;
                       _pinchBase = null;
+                    },
+                    onPointerPanZoomStart: _onPanZoomStart,
+                    onPointerPanZoomUpdate: (event) =>
+                        _onPanZoomUpdate(event, width),
+                    onPointerPanZoomEnd: _onPanZoomEnd,
+                    onPointerSignal: (event) {
+                      switch (event) {
+                        case PointerScrollEvent():
+                          GestureBinding.instance.pointerSignalResolver
+                              .register(event, (signal) {
+                                if (signal is! PointerScrollEvent) return;
+                                _onWheel(signal, width);
+                              });
+                        case PointerScaleEvent():
+                          GestureBinding.instance.pointerSignalResolver
+                              .register(event, (signal) {
+                                if (signal is! PointerScaleEvent) return;
+                                final scale = signal.scale;
+                                if (scale <= 0 || scale == 1) return;
+                                _zoomAt(
+                                  1 / scale,
+                                  signal.localPosition.dx,
+                                  width,
+                                );
+                              });
+                        default:
+                          break;
+                      }
                     },
                     child: Stack(
                       fit: StackFit.expand,
@@ -389,6 +623,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                               accent: accent,
                               ink: scheme.onSurface,
                               others: widget.others,
+                              selection: widget.selecting,
                             ),
                             child: const SizedBox.expand(),
                           ),
@@ -409,20 +644,20 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                             ),
                           ),
                         ),
-                        RepaintBoundary(
-                          child: CustomPaint(
-                            painter: _HandlePainter(
-                              viewStartMs: _viewStart,
-                              viewEndMs: _viewEnd,
-                              startMs: widget.startMs,
-                              endMs: widget.endMs,
-                              accent: accent,
-                              ink: scheme.onSurface,
-                              active: _dragging,
+                        if (widget.selecting)
+                          RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _HandlePainter(
+                                viewStartMs: _viewStart,
+                                viewEndMs: _viewEnd,
+                                startMs: widget.startMs,
+                                endMs: widget.endMs,
+                                accent: accent,
+                                active: _dragging,
+                              ),
+                              child: const SizedBox.expand(),
                             ),
-                            child: const SizedBox.expand(),
                           ),
-                        ),
                       ],
                     ),
                   );
@@ -484,12 +719,15 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   }
 }
 
-String _clock(int ms) {
-  final tenths = (ms % 1000) ~/ 100;
-  return '${formatClock(Duration(milliseconds: ms))}.$tenths';
+/// Heure d’une coupe, à la milliseconde.
+String passageClock(int ms) {
+  final millis = (ms % 1000).toString().padLeft(3, '0');
+  return '${formatClock(Duration(milliseconds: ms))}.$millis';
 }
 
-/// Une borne : heure au dixième, ±0,5 s, écoute autour de la coupe.
+String _clock(int ms) => passageClock(ms);
+
+/// Une borne : heure à la milliseconde, pas de 1 ms et de 0,5 s.
 class BoundControls extends StatelessWidget {
   const BoundControls({
     super.key,
@@ -513,39 +751,92 @@ class BoundControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(label),
-      subtitle: Text(_clock(valueMs)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (onHere != null)
-            IconButton(
-              key: Key('$id-here'),
-              tooltip: context.tr('Set to the playback position'),
-              icon: const Icon(Icons.my_location),
-              onPressed: onHere,
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(label),
+          subtitle: Text(_clock(valueMs)),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (onHere != null)
+                IconButton(
+                  key: Key('$id-here'),
+                  tooltip: context.tr('Set to the playback position'),
+                  icon: const Icon(Icons.my_location),
+                  onPressed: onHere,
+                ),
+              IconButton(
+                tooltip: context.tr('Listen around the cut'),
+                icon: const Icon(Icons.hearing),
+                onPressed: onListen,
+              ),
+            ],
+          ),
+        ),
+        Row(
+          children: [
+            Text('1 ms', style: Theme.of(context).textTheme.labelSmall),
+            _BoundStep(
+              id: '$id-minus-ms',
+              tooltip: context.tr('1 ms earlier'),
+              icon: Icons.remove,
+              onPressed: () => onStep(-1),
             ),
-          IconButton(
-            key: Key('$id-minus'),
-            tooltip: context.tr('0.5 s earlier'),
-            icon: const Icon(Icons.remove),
-            onPressed: () => onStep(-boundaryStepMs),
-          ),
-          IconButton(
-            key: Key('$id-plus'),
-            tooltip: context.tr('0.5 s later'),
-            icon: const Icon(Icons.add),
-            onPressed: () => onStep(boundaryStepMs),
-          ),
-          IconButton(
-            tooltip: context.tr('Listen around the cut'),
-            icon: const Icon(Icons.hearing),
-            onPressed: onListen,
-          ),
-        ],
-      ),
+            _BoundStep(
+              id: '$id-plus-ms',
+              tooltip: context.tr('1 ms later'),
+              icon: Icons.add,
+              onPressed: () => onStep(1),
+            ),
+            const Spacer(),
+            Text(
+              InterfaceLocale.maybeOf(context)?.languageCode == 'en'
+                  ? '0.5 s'
+                  : '0,5 s',
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+            _BoundStep(
+              id: '$id-minus',
+              tooltip: context.tr('0.5 s earlier'),
+              icon: Icons.remove,
+              onPressed: () => onStep(-boundaryStepMs),
+            ),
+            _BoundStep(
+              id: '$id-plus',
+              tooltip: context.tr('0.5 s later'),
+              icon: Icons.add,
+              onPressed: () => onStep(boundaryStepMs),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _BoundStep extends StatelessWidget {
+  const _BoundStep({
+    required this.id,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String id;
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      key: Key(id),
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      onPressed: onPressed,
+      icon: Icon(icon),
     );
   }
 }
@@ -565,6 +856,7 @@ class _WaveformPainter extends CustomPainter {
     required this.accent,
     required this.ink,
     required this.others,
+    required this.selection,
   });
 
   final List<WaveColumn> columns;
@@ -576,6 +868,7 @@ class _WaveformPainter extends CustomPainter {
   final Color accent;
   final Color ink;
   final List<WaveformSpan> others;
+  final bool selection;
 
   double _x(int ms, Size size) {
     return _xInView(ms, viewStartMs, viewEndMs, size.width);
@@ -602,12 +895,14 @@ class _WaveformPainter extends CustomPainter {
         Paint()..color = span.color,
       );
     }
-    final left = _x(startMs, size).clamp(0.0, size.width);
-    final right = _x(endMs, size).clamp(0.0, size.width);
-    canvas.drawRect(
-      Rect.fromLTRB(left, 0, math.max(left, right), size.height),
-      Paint()..color = accent.withValues(alpha: 0.16),
-    );
+    final left = selection ? _x(startMs, size).clamp(0.0, size.width) : 1.0;
+    final right = selection ? _x(endMs, size).clamp(0.0, size.width) : 0.0;
+    if (selection) {
+      canvas.drawRect(
+        Rect.fromLTRB(left, 0, math.max(left, right), size.height),
+        Paint()..color = accent.withValues(alpha: 0.16),
+      );
+    }
     final mid = size.height / 2;
     canvas.drawLine(
       Offset(0, mid),
@@ -650,6 +945,7 @@ class _WaveformPainter extends CustomPainter {
         old.endMs != endMs ||
         old.accent != accent ||
         old.wave != wave ||
+        old.selection != selection ||
         !_sameWaveSpans(old.others, others);
   }
 }
@@ -723,7 +1019,6 @@ class _HandlePainter extends CustomPainter {
     required this.startMs,
     required this.endMs,
     required this.accent,
-    required this.ink,
     required this.active,
   });
 
@@ -732,7 +1027,6 @@ class _HandlePainter extends CustomPainter {
   final int startMs;
   final int endMs;
   final Color accent;
-  final Color ink;
   final _Handle? active;
 
   void _handle(Canvas canvas, Size size, int ms, bool active) {
@@ -744,22 +1038,6 @@ class _HandlePainter extends CustomPainter {
       Paint()
         ..color = accent
         ..strokeWidth = active ? 3 : 2,
-    );
-    final knob = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(x, size.height / 2),
-        width: active ? 18 : 14,
-        height: active ? 44 : 36,
-      ),
-      const Radius.circular(8),
-    );
-    canvas.drawRRect(knob, Paint()..color = accent);
-    canvas.drawRRect(
-      knob,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = ink.withValues(alpha: 0.85),
     );
   }
 

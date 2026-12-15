@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 CHANGELOG = ROOT / "CHANGELOG.md"
@@ -115,6 +116,107 @@ def read_fragment(path):
 def version_parts(version):
     year, month, patch = (int(part) for part in version.split("."))
     return year, month, patch
+
+
+def split_release(version):
+    """`AAAA.M.N` ou `AAAA.M.N-beta.K` (K de 1 à 99)."""
+    if "-beta." not in version:
+        if not VERSION_RE.fullmatch(version):
+            fail(f"Version invalide : {version}")
+        return version, 0
+    base, _, number = version.partition("-beta.")
+    if not VERSION_RE.fullmatch(base) or not number.isdigit():
+        fail(f"Version invalide : {version}")
+    beta = int(number)
+    if not 1 <= beta <= 99:
+        fail(f"Le numéro de bêta {beta} doit être entre 1 et 99.")
+    return base, beta
+
+
+def android_version_code(base, beta=0):
+    """AAAAMMPP00. Une bêta occupe 01 à 99 juste avant la version stable."""
+    year, month, patch = version_parts(base)
+    if month not in range(1, 13) or patch > 99 or not 0 <= beta <= 99:
+        fail(f"Version invalide : {base} bêta {beta}.")
+    stable = year * 1_000_000 + month * 10_000 + patch * 100
+    if beta == 0:
+        return stable
+    return stable - 100 + beta
+
+
+def debian_version(version):
+    """Le tilde Debian place `1.0~beta.1` avant `1.0`."""
+    base, beta = split_release(version)
+    if beta == 0:
+        return base
+    return f"{base}~beta.{beta}"
+
+
+def _windows_floor(patch):
+    scaled = patch * 10
+    if scaled <= 255:
+        return max(patch, scaled)
+    return patch
+
+
+def windows_product_version(base, beta=0, previous=None):
+    """`AA.M.N` avec N ≤ 255. Neuf numéros restent libres avant chaque stable."""
+    year, month, patch = version_parts(base)
+    if beta == 0:
+        build = patch * 10
+        if build > 255:
+            fail(f"Le numéro Windows de {base} dépasse 255.")
+        return f"{year % 100}.{month}.{build}"
+    if beta > 9 and patch > 0:
+        fail(
+            f"Windows n'a de place que pour neuf bêtas de {base}. "
+            "Publiez la version stable avant une nouvelle bêta Windows."
+        )
+    if patch > 0:
+        build = (patch - 1) * 10 + beta
+        return f"{year % 100}.{month}.{build}"
+    if previous is None:
+        fail(f"Aucune version antérieure pour placer la bêta de {base}.")
+    py, pm, pp = version_parts(previous)
+    build = _windows_floor(pp) + beta
+    if build > 255:
+        fail(f"Plus de place dans le numéro Windows entre {previous} et {base}.")
+    if (py, pm, build) >= (year, month, 0):
+        fail(f"Le numéro Windows de la bêta n'est pas avant {base}.")
+    return f"{py % 100}.{pm}.{build}"
+
+
+def previous_version(releases, base):
+    seen = False
+    for version, _notes in releases:
+        if version == base:
+            seen = True
+            continue
+        if seen or version != base:
+            return version
+    return None
+
+
+def debug_version(releases, today, top_released):
+    """`AAAA.M.N-debug`. Même base que la bêta, code de la future stable."""
+    base = next_version(releases, today, top_released)
+    return f"{base}-debug", android_version_code(base)
+
+
+def beta_tag(releases, today, tags, top_released):
+    upcoming = next_version(releases, today, top_released)
+    taken = []
+    pattern = re.compile(rf"{re.escape(upcoming)}-beta\.([1-9]\d?)\b")
+    for label in tags:
+        for match in pattern.finditer(label):
+            taken.append(int(match.group(1)))
+    number = max(taken, default=0) + 1
+    if number > 99:
+        fail(
+            f"Quatre-vingt-dix-neuf bêtas existent déjà pour {upcoming}. "
+            "Publiez cette version avant d'en compiler une autre."
+        )
+    return f"{upcoming}-beta.{number}"
 
 
 def next_version(releases, today, top_released):
@@ -338,6 +440,19 @@ def main():
 
     sub.add_parser("check-release")
 
+    sub.add_parser("debug-version")
+
+    beta = sub.add_parser("beta-tag")
+    beta.add_argument("--today", required=True)
+    beta.add_argument("--released", action="store_true")
+    beta.add_argument("--tags", default="")
+
+    ids = sub.add_parser("build-ids")
+    ids.add_argument("version")
+
+    deb = sub.add_parser("debian-version")
+    deb.add_argument("version")
+
     args = parser.parse_args()
     if args.command == "check":
         notes_for(args.version)
@@ -360,9 +475,40 @@ def main():
     if args.command == "carry":
         carry_unpublished(CHANGELOG, args.published.read_text(encoding="utf-8"))
         return
+    if args.command == "debug-version":
+        releases = load()
+        today = dt.datetime.now(ZoneInfo("Europe/Paris")).date()
+        top_released = bool(releases) and tag_exists(releases[0][0])
+        name, code = debug_version(releases, today, top_released)
+        print(name)
+        print(code)
+        return
     if args.command == "check-pr":
         labels = [label for label in args.labels.split(",") if label.strip()]
         check_pr(args.base, args.title, labels)
+        return
+    if args.command == "beta-tag":
+        year, month, day = (int(part) for part in args.today.split("-"))
+        tags = [tag for tag in args.tags.split() if tag]
+        print(
+            beta_tag(
+                load(),
+                dt.date(year, month, day),
+                tags,
+                args.released,
+            )
+        )
+        return
+    if args.command == "build-ids":
+        base, beta_number = split_release(args.version)
+        previous = None
+        if beta_number and version_parts(base)[2] == 0:
+            previous = previous_version(load(), base)
+        print(android_version_code(base, beta_number))
+        print(windows_product_version(base, beta_number, previous))
+        return
+    if args.command == "debian-version":
+        print(debian_version(args.version))
         return
     check_release()
 

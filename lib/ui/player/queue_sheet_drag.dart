@@ -29,6 +29,21 @@ class QueueDragDecision {
   final bool started;
 }
 
+/// Geste après un appui long dans la file.
+enum QueuePress { reorder, collapse, ignore }
+
+/// Une ligne réordonnable se déplace dans toutes les directions.
+/// Ailleurs, seul un glissement vers le bas réduit le lecteur.
+QueuePress queueLongPress({
+  required bool reorderable,
+  required double dx,
+  required double dy,
+}) {
+  if (reorderable) return QueuePress.reorder;
+  if (dy > dx.abs()) return QueuePress.collapse;
+  return QueuePress.ignore;
+}
+
 /// Un geste commencé dans la liste ne fait que défiler.
 /// Un geste commencé en haut, vers le bas, ferme la file.
 /// Revenir vers le haut ramène d’abord la file, puis défile la liste.

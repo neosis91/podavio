@@ -45,6 +45,53 @@ void main() {
     );
   });
 
+  test('a light theme fades the player onto a light stage', () {
+    const seed = Color(0xFF2E895D);
+    final gradient = coverPlayerGradient(
+      coverBackground(seed),
+      brightness: Brightness.light,
+    );
+    final stage = playerStageColor(Brightness.light);
+    expect(gradient.colors, [gradient.colors.first, stage, stage]);
+    expect(gradient.stops, [0, 0.5, 1]);
+    expect(stage.computeLuminance(), greaterThan(0.85));
+    final theme = playbackTheme(
+      coverBackground(seed),
+      brightness: Brightness.light,
+    );
+    expect(theme.brightness, Brightness.light);
+    expect(theme.colorScheme.onSurface.computeLuminance(), lessThan(0.15));
+  });
+
+  test('header buttons follow the generated background', () {
+    const darkFade = Color(0xFF2E895D);
+    const lightFade = Color(0xFFE4EE8A);
+    final onDark = playerHeaderInk(Brightness.dark, darkFade);
+    final onDarkInLightTheme = playerHeaderInk(Brightness.light, darkFade);
+    final onLight = playerHeaderInk(Brightness.light, lightFade);
+    final onLightInDarkTheme = playerHeaderInk(Brightness.dark, lightFade);
+
+    expect(onDark, onDarkInLightTheme);
+    expect(onLight, onLightInDarkTheme);
+    expect(onDark.computeLuminance(), greaterThan(0.7));
+    expect(onDark, isNot(Colors.white));
+    expect(
+      (HSLColor.fromColor(onDark).hue - HSLColor.fromColor(darkFade).hue).abs(),
+      lessThan(20),
+    );
+    expect(onLight.computeLuminance(), lessThan(0.15));
+    expect(
+      (HSLColor.fromColor(onLight).hue - HSLColor.fromColor(lightFade).hue)
+          .abs(),
+      lessThan(20),
+    );
+    expect(playerHeaderInk(Brightness.dark), Colors.white);
+    expect(
+      playerHeaderInk(Brightness.light),
+      coverInk(playerStageColor(Brightness.light)),
+    );
+  });
+
   test('ink stays readable on light and dark covers', () {
     expect(
       coverInk(const Color(0xFF163D28)).computeLuminance(),

@@ -118,7 +118,6 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
                   'Timer',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
-                    fontSize: 20,
                     color: scheme.onSurface,
                   ),
                 ),
@@ -127,7 +126,7 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
             const SizedBox(height: 16),
             Text(
               'Saisir la durée du timer',
-              style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant),
+              style: TextStyle(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 10),
             Row(
@@ -138,7 +137,7 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
                     onChanged: (_) => setState(() {}),
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    style: TextStyle(fontSize: 16, color: scheme.onSurface),
+                    style: TextStyle(color: scheme.onSurface),
                     decoration: InputDecoration(
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(
@@ -242,7 +241,6 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
                     style: TextStyle(
                       color: accent,
                       fontWeight: FontWeight.w600,
-                      fontSize: 16,
                     ),
                   ),
                 ),
@@ -263,7 +261,7 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
                       : () => _start(chaptersAvailable),
                   child: const Text(
                     'Démarrer le minuteur',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -304,7 +302,6 @@ class _PresetChip extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: selected ? scheme.primary : scheme.onSurface,
-              fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -336,7 +333,6 @@ class _StopSwitch extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 15,
                 color: onChanged == null
                     ? scheme.onSurfaceVariant
                     : scheme.onSurface,

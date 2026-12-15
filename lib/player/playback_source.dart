@@ -11,12 +11,17 @@ class PlaybackSource {
     EpisodeQuery(queuedOnly: true, paginated: false),
   );
 
-  /// Épisodes d’un podcast, du plus ancien au plus récent.
-  /// Les précédents sont les plus anciens, « À suivre » les plus récents.
-  /// L’ordre affiché sur la page du podcast ne change pas cette file.
-  factory PlaybackSource.podcast(int podcastId) {
+  /// Épisodes d’un podcast, dans l’ordre de sa page.
+  ///
+  /// Par défaut le plus récent est en tête, comme la page. [oldestFirst]
+  /// suit l’inversion mémorisée pour ce podcast.
+  factory PlaybackSource.podcast(int podcastId, {bool oldestFirst = false}) {
     return PlaybackSource(
-      EpisodeQuery(podcastId: podcastId, paginated: false, oldestFirst: true),
+      EpisodeQuery(
+        podcastId: podcastId,
+        paginated: false,
+        oldestFirst: oldestFirst,
+      ),
     );
   }
 
@@ -67,4 +72,39 @@ class PlaybackSource {
 
   @override
   int get hashCode => query.hashCode;
+}
+
+/// Liste suivie quand une lecture part d’un dossier Android Auto.
+///
+/// [parentId] vaut `queue`, `unread`, `downloads`, `podcast:<id>`, ou la
+/// racine. Un podcast reprend l’ordre de sa page.
+PlaybackSource autoPlaybackSource({
+  required String parentId,
+  required int fallbackPodcastId,
+  required bool oldestFirst,
+}) {
+  switch (parentId) {
+    case 'queue':
+      return PlaybackSource.queue;
+    case 'unread':
+      return const PlaybackSource(
+        EpisodeQuery(unreadOnly: true, paginated: false),
+      );
+    case 'downloads':
+      return const PlaybackSource(
+        EpisodeQuery(downloadsOnly: true, paginated: false),
+      );
+    default:
+      const prefix = 'podcast:';
+      if (parentId.startsWith(prefix)) {
+        final id = int.tryParse(parentId.substring(prefix.length));
+        if (id != null) {
+          return PlaybackSource.podcast(id, oldestFirst: oldestFirst);
+        }
+      }
+      return PlaybackSource.podcast(
+        fallbackPodcastId,
+        oldestFirst: oldestFirst,
+      );
+  }
 }

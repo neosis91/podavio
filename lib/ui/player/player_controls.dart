@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/cover_tone.dart';
 import '../../core/format.dart';
 import '../../data/providers.dart';
 import '../../l10n/l10n.dart';
@@ -9,8 +10,8 @@ import '../../player/player_controller.dart';
 import '../../settings/settings_controller.dart';
 import '../widgets/brand.dart';
 import '../widgets/episode_tile.dart';
-import '../podcast/passage_creation.dart';
 import 'audio_output_sheet.dart';
+import 'player_cut_slot.dart';
 import 'player_panel.dart';
 import 'player_sheets.dart';
 import 'segment_bar.dart';
@@ -44,7 +45,6 @@ class PlayerTransport extends ConsumerWidget {
         ? const <DisplayChapter>[]
         : (ref.watch(displayChaptersProvider(episodeId)).value ??
               const <DisplayChapter>[]);
-    final passage = ref.watch(playerProvider.select((s) => s.manualSkip));
     final hasChapters = chapters.isNotEmpty;
     final player = ref.read(playerProvider.notifier);
     final clockStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -62,23 +62,29 @@ class PlayerTransport extends ConsumerWidget {
     }
 
     final scheme = Theme.of(context).colorScheme;
+    final generated = PlayerGeneratedFill.maybeOf(context);
+    final playFill = generated ?? scheme.onSurface;
+    final playGlyph = generated == null ? scheme.surface : coverInk(generated);
     final spans = episodeId == null
         ? const <ColoredBarSpan>[]
         : spansForSegments(
             ref.watch(activeSkipSegmentsProvider(episodeId)).value ?? const [],
           );
 
+    final darkPlayer = scheme.brightness == Brightness.dark;
+    final trackInk = darkPlayer ? Colors.white : const Color(0xFF1A1A1A);
+    final trackRest = playerStageColor(scheme.brightness);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            activeTrackColor: Colors.white,
-            inactiveTrackColor: Colors.black,
-            disabledActiveTrackColor: Colors.white,
-            disabledInactiveTrackColor: Colors.black,
-            thumbColor: Colors.white,
-            overlayColor: Colors.white.withValues(alpha: 0.12),
+            activeTrackColor: trackInk,
+            inactiveTrackColor: trackRest,
+            disabledActiveTrackColor: trackInk,
+            disabledInactiveTrackColor: trackRest,
+            thumbColor: trackInk,
+            overlayColor: trackInk.withValues(alpha: 0.12),
             trackShape: SkipSegmentTrackShape(
               spans: spans,
               durationMs: totalMs,
@@ -154,16 +160,6 @@ class PlayerTransport extends ConsumerWidget {
             ),
           ],
         ),
-        if (passage != null) ...[
-          const SizedBox(height: 4),
-          Align(
-            child: TextButton.icon(
-              onPressed: () => player.skipPassage(passage),
-              icon: Icon(Icons.skip_next, size: carMode ? 28 : 20),
-              label: Text(context.tr('Skip this passage')),
-            ),
-          ),
-        ],
         SizedBox(height: carMode ? 8 : 4),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -186,8 +182,8 @@ class PlayerTransport extends ConsumerWidget {
                 tooltip: context.tr(playing ? 'Pause (Space)' : 'Play (Space)'),
                 iconSize: playIconSize,
                 style: IconButton.styleFrom(
-                  backgroundColor: scheme.onSurface,
-                  foregroundColor: scheme.surface,
+                  backgroundColor: playFill,
+                  foregroundColor: playGlyph,
                   fixedSize: const Size(
                     playButtonSize + 16,
                     playButtonSize + 16,
@@ -197,7 +193,7 @@ class PlayerTransport extends ConsumerWidget {
                 icon: PlayPauseIcon(
                   playing: playing,
                   size: playIconSize,
-                  color: scheme.surface,
+                  color: playGlyph,
                 ),
               ),
             IconButton(
@@ -237,22 +233,7 @@ class PlayerTransport extends ConsumerWidget {
                 icon: const TuneIcon(),
               ),
               const Spacer(),
-              IconButton(
-                key: const Key('create-passage-here'),
-                tooltip: context.tr('Create a passage here'),
-                onPressed: episodeId == null
-                    ? null
-                    : () => openPassageCreator(
-                        context,
-                        ref,
-                        episodeId,
-                        positionMs: ref
-                            .read(playerProvider)
-                            .position
-                            .inMilliseconds,
-                      ),
-                icon: const Icon(Icons.content_cut),
-              ),
+              PlayerCutAction(episodeId: episodeId),
               if (hasChapters)
                 IconButton(
                   tooltip: context.tr('Chapters'),
@@ -365,7 +346,7 @@ class PlayerCastAction extends ConsumerWidget {
     return IconButton(
       tooltip: castName ?? context.tr('Audio output'),
       style: _headerActionStyle(),
-      color: castName == null ? null : const Color(0xFF4FC3F7),
+      color: PlayerHeaderInk.of(context),
       onPressed: () => showAudioOutputSheet(context, ref),
       icon: const CastIcon(size: _headerGlyphSize),
     );
@@ -386,6 +367,7 @@ class PlayerSpeedAction extends ConsumerWidget {
           EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         ),
       ),
+      color: PlayerHeaderInk.of(context),
       onPressed: () => choosePlaybackSpeed(context, ref),
       icon: Builder(
         builder: (context) => Text(
@@ -395,7 +377,7 @@ class PlayerSpeedAction extends ConsumerWidget {
             applyHeightToLastDescent: false,
           ),
           style: TextStyle(
-            color: IconTheme.of(context).color,
+            color: PlayerHeaderInk.of(context),
             fontSize: 24,
             fontWeight: FontWeight.w600,
             height: 1,
@@ -417,7 +399,6 @@ class PlayerSleepAction extends ConsumerWidget {
     final sleepEndsAt = ref.watch(
       playerProvider.select((state) => state.sleepEndsAt),
     );
-    final active = sleepAtEnd || sleepEndsAt != null;
     final remaining = sleepEndsAt?.difference(DateTime.now());
     final detail = sleepAtEnd
         ? 'Fin de l’épisode'
@@ -430,7 +411,7 @@ class PlayerSleepAction extends ConsumerWidget {
     return IconButton(
       tooltip: tooltip,
       style: _headerActionStyle(),
-      color: active ? Theme.of(context).colorScheme.primary : null,
+      color: PlayerHeaderInk.of(context),
       onPressed: () => chooseSleepTimer(context, ref),
       icon: const BedtimeIcon(size: _headerGlyphSize),
     );
@@ -449,6 +430,7 @@ class PlayerEpisodeActions extends ConsumerWidget {
     return IconButton(
       tooltip: context.tr('Actions'),
       style: _headerActionStyle(),
+      color: PlayerHeaderInk.of(context),
       onPressed: () =>
           showEpisodeActionsSheet(context, ref, entry, fromPlayer: true),
       icon: const MoreVertIcon(size: _headerGlyphSize),

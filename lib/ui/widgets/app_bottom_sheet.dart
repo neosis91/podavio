@@ -168,6 +168,36 @@ NavigatorState? _nestedNavigator(BuildContext context, NavigatorState root) {
   return found;
 }
 
+/// Même taille que le titre d’un [ListTile], pour toutes les feuilles.
+TextTheme sheetTextTheme(TextTheme theme) {
+  final size = theme.bodyLarge?.fontSize ?? 16;
+  TextStyle? pin(TextStyle? style) => style?.copyWith(fontSize: size);
+  return theme.copyWith(
+    displayLarge: pin(theme.displayLarge),
+    displayMedium: pin(theme.displayMedium),
+    displaySmall: pin(theme.displaySmall),
+    headlineLarge: pin(theme.headlineLarge),
+    headlineMedium: pin(theme.headlineMedium),
+    headlineSmall: pin(theme.headlineSmall),
+    titleLarge: pin(theme.titleLarge),
+    titleMedium: pin(theme.titleMedium),
+    titleSmall: pin(theme.titleSmall),
+    bodyLarge: pin(theme.bodyLarge),
+    bodyMedium: pin(theme.bodyMedium),
+    bodySmall: pin(theme.bodySmall),
+    labelLarge: pin(theme.labelLarge),
+    labelMedium: pin(theme.labelMedium),
+    labelSmall: pin(theme.labelSmall),
+  );
+}
+
+ThemeData sheetTheme(ThemeData theme) {
+  return theme.copyWith(
+    textTheme: sheetTextTheme(theme.textTheme),
+    primaryTextTheme: sheetTextTheme(theme.primaryTextTheme),
+  );
+}
+
 /// [showModalBottomSheet] avec fermeture au clic en dehors, pour toutes les feuilles.
 ///
 /// Le navigateur racine place la feuille au-dessus du menu et du mini-lecteur.
@@ -215,20 +245,25 @@ Future<T?> showAppModalBottomSheet<T>({
       barrierColor: barrierColor,
       builder: (context) {
         guard.noteSheet();
-        final sheetTheme = theme ?? Theme.of(context);
+        final resolved = sheetTheme(theme ?? Theme.of(context));
+        final label =
+            resolved.textTheme.bodyLarge ?? const TextStyle(fontSize: 16);
         return Theme(
-          data: sheetTheme,
-          child: Builder(
-            builder: (context) => _sheetChrome(
-              context,
-              builder: builder,
-              backgroundColor: sheetColor,
-              callerOwnsChrome: callerOwnsChrome,
-              showDragHandle: showDragHandle,
-              elevation: elevation,
-              shape: shape,
-              clipBehavior: clipBehavior,
-              isDismissible: isDismissible,
+          data: resolved,
+          child: DefaultTextStyle(
+            style: label,
+            child: Builder(
+              builder: (context) => _sheetChrome(
+                context,
+                builder: builder,
+                backgroundColor: sheetColor,
+                callerOwnsChrome: callerOwnsChrome,
+                showDragHandle: showDragHandle,
+                elevation: elevation,
+                shape: shape,
+                clipBehavior: clipBehavior,
+                isDismissible: isDismissible,
+              ),
             ),
           ),
         );

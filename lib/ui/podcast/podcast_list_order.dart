@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../player/playback_order.dart';
 
 /// Ordre inversé de la liste d’épisodes, mémorisé par podcast.
 final podcastListReversedProvider =
@@ -13,7 +14,7 @@ class PodcastListReversed extends Notifier<bool> {
 
   final int podcastId;
 
-  String get _key => 'podcastListReversed.$podcastId';
+  String get _key => podcastListReversedKey(podcastId);
 
   @override
   bool build() {

@@ -277,8 +277,6 @@ class _MiniPlayerBar extends ConsumerWidget {
     final imageUrl = ref.watch(playerProvider.select((s) => s.imageUrl));
     final imagePath = ref.watch(playerProvider.select((s) => s.imagePath));
     final playing = ref.watch(playerProvider.select((s) => s.playing));
-    final position = ref.watch(playerProvider.select((s) => s.position));
-    final duration = ref.watch(playerProvider.select((s) => s.duration));
     final error = ref.watch(playerProvider.select((s) => s.error));
     final episodeId = ref.watch(playerProvider.select((s) => s.episodeId));
     final favorite = episodeId == null
@@ -300,10 +298,6 @@ class _MiniPlayerBar extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     final player = ref.read(playerProvider.notifier);
-    final total = duration.inMilliseconds;
-    final progress = total == 0
-        ? 0.0
-        : (position.inMilliseconds / total).clamp(0.0, 1.0);
     final neutral = scheme.surfaceContainerHighest;
     final controls = [
       for (final id in buttons.visible)
@@ -381,12 +375,7 @@ class _MiniPlayerBar extends ConsumerWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    Positioned.fill(
-                      child: _WavyProgressRing(
-                        progress: progress,
-                        playing: playing,
-                      ),
-                    ),
+                    const Positioned.fill(child: _MiniPlayheadRing()),
                     PodcastCover(
                       url: imageUrl,
                       localPath: imagePath,
@@ -480,6 +469,23 @@ class _RoundControl extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Seul ce widget suit la position : la pochette et le titre restent en place.
+class _MiniPlayheadRing extends ConsumerWidget {
+  const _MiniPlayheadRing();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final position = ref.watch(playerProvider.select((s) => s.position));
+    final duration = ref.watch(playerProvider.select((s) => s.duration));
+    final playing = ref.watch(playerProvider.select((s) => s.playing));
+    final total = duration.inMilliseconds;
+    final progress = total == 0
+        ? 0.0
+        : (position.inMilliseconds / total).clamp(0.0, 1.0);
+    return _WavyProgressRing(progress: progress, playing: playing);
   }
 }
 

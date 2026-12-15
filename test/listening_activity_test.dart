@@ -103,7 +103,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildLightTheme(AppAccent.podavio),
+        theme: buildLightTheme(),
         home: Scaffold(body: ActivityTab(activity: sample())),
       ),
     );
@@ -151,7 +151,7 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildLightTheme(AppAccent.podavio),
+        theme: buildLightTheme(),
         home: Scaffold(body: ActivityTab(activity: activity)),
       ),
     );
@@ -169,7 +169,7 @@ void main() {
     ], now: DateTime(2026, 11, 17, 18));
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildLightTheme(AppAccent.podavio),
+        theme: buildLightTheme(),
         home: Scaffold(body: ActivityTab(activity: activity)),
       ),
     );

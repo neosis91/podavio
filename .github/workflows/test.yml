@@ -40,3 +40,9 @@ jobs:
           cache: true
       - name: Tests unitaires
         run: flutter test
+      - name: Empreinte native
+        run: |
+          cc -O2 -std=c11 -ffp-contract=off -fno-math-errno -o "$RUNNER_TEMP/podavio-analysis" \
+            native/analysis/analysis.c native/analysis/check.c -lm
+          "$RUNNER_TEMP/podavio-analysis" test/fixtures/analysis.pcm \
+            test/fixtures/analysis.fp test/fixtures/analysis.mel

@@ -26,6 +26,8 @@ const _fr = <String, String>{
   '1 episode': '1 épisode',
   '1 episode left': '1 épisode restant',
   '1 failure': '1 échec',
+  '1 ms earlier': '1 ms plus tôt',
+  '1 ms later': '1 ms plus tard',
   '1 new episode from {podcast}': '1 nouvel épisode de {podcast}',
   '1 parallel download': '1 téléchargement en parallèle',
   '1 person is listening.': '1 personne écoute.',
@@ -87,7 +89,8 @@ const _fr = <String, String>{
   'Always shown': 'Toujours affiché',
   'Amber': 'Ambre',
   'Analyse': 'Analyser',
-  'Analyse it first to see its waveform. A passage created now gets its fingerprint once the episode is analysed.': 'Analysez-le d’abord pour voir sa forme d’onde. Une portion créée maintenant recevra son empreinte une fois l’épisode analysé.',
+  'Analyse it first to see its waveform.':
+      'Analysez-le d’abord pour voir sa forme d’onde.',
   'Analyse the episode to see its waveform.':
       'Analysez l’épisode pour voir sa forme d’onde.',
   'Analysed': 'Analysé',
@@ -174,6 +177,9 @@ const _fr = <String, String>{
   'Comparing episodes': 'Comparaison des épisodes',
   'Comparing {title} with the other episodes':
       'Comparaison de {title} avec les autres épisodes',
+  'Computing the fingerprint, speech and waveform':
+      'Calcul de l’empreinte, de la parole et de la forme d’onde',
+  'Computing the spectrogram': 'Calcul du spectrogramme',
   'Connect a device': 'Connecter un appareil',
   'Connect a synchronization service to enable this.':
       'Reliez un service de synchronisation pour l’activer.',
@@ -261,6 +267,7 @@ const _fr = <String, String>{
   'Episode': 'Épisode',
   'Episode cache': 'Cache d’épisodes',
   'Episode downloads': 'Téléchargement des épisodes',
+  'Episode segmentation': 'Segmentation de l’épisode',
   'Episodes': 'Épisodes',
   'Errors': 'Erreurs',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
@@ -425,6 +432,7 @@ const _fr = <String, String>{
   'No next episode in the queue':
       'Pas d’épisode suivant dans la file d’attente',
   'No passage created yet. Create one from an episode, the player or the button above: the analysis then searches for it in the other downloaded episodes.': 'Aucune portion créée pour l’instant. Créez-en une depuis un épisode, le lecteur ou le bouton ci-dessus : l’analyse la cherche ensuite dans les autres épisodes téléchargés.',
+  'No passage on this episode.': 'Aucune portion sur cet épisode.',
   'No passages created yet': 'Aucune portion créée',
   'No segments yet': 'Aucune séquence pour l’instant',
   'No subscribed podcasts': 'Aucun podcast abonné',
@@ -464,6 +472,7 @@ const _fr = <String, String>{
   'Outside the app': 'Hors de l’application',
   'Parallel downloads': 'Téléchargements en parallèle',
   'Parenting': 'Parentalité',
+  'Passages': 'Portions',
   'Passages created by hand': 'Portions créées à la main',
   'Passages created by hand, searched for in downloaded episodes.':
       'Portions créées à la main, cherchées dans les épisodes téléchargés.',
@@ -554,6 +563,9 @@ const _fr = <String, String>{
   'Saving the fingerprint': 'Enregistrement de l’empreinte',
   'Saving the fingerprint of {title}':
       'Enregistrement de l’empreinte de {title}',
+  'Saving the found passages': 'Enregistrement des passages trouvés',
+  'Saving the spectrogram': 'Enregistrement du spectrogramme',
+  'Saving the waveform': 'Enregistrement de la forme d’onde',
   'Scan the QR code': 'Scanner le code QR',
   'Scan the code': 'Scanner le code',
   'Scanning is available on the phone':
@@ -597,6 +609,7 @@ const _fr = <String, String>{
       'Affiche la couverture du podcast plutôt que celle de l’épisode',
   'Shows the remaining time on the right of the progress bar':
       'Affiche le temps restant à droite de la barre de lecture',
+  'Skip': 'Sauter',
   'Skip ads and jingles': 'Sauter pubs et jingles',
   'Skip automatically': 'Saut automatique',
   'Skip this passage': 'Sauter ce passage',
@@ -624,6 +637,8 @@ const _fr = <String, String>{
   'Statistics': 'Statistiques',
   'Sting': 'Virgule',
   'Stop sharing': 'Arrêter le partage',
+  'Stop the analyses': 'Arrêter les analyses',
+  'Stop the analysis': 'Arrêter l’analyse',
   'Stories for Kids': 'Histoires pour enfants',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -672,6 +687,7 @@ const _fr = <String, String>{
   'This download will use mobile data.':
       'Ce téléchargement utilisera les données mobiles.',
   'This episode is not analysed yet': 'Cet épisode n’est pas encore analysé',
+  'This episode is not downloaded': 'Cet épisode n’est pas téléchargé',
   'This episode is not in your library.':
       'Cet épisode n’est pas dans votre bibliothèque.',
   'This install cannot be shared offline. Download Podavio once from podavio.com while online, then try again.': 'Cette installation ne peut pas être partagée hors ligne. Téléchargez Podavio une fois depuis podavio.com en étant en ligne, puis réessayez.',
@@ -753,8 +769,11 @@ const _fr = <String, String>{
   '{count} people are listening.': '{count} personnes écoutent.',
   '{count} podcasts to refresh': '{count} podcasts à actualiser',
   '{count} waiting': '{count} en attente',
+  '{hours} h {minutes} min {seconds} s': '{hours} h {minutes} min {seconds} s',
+  '{milliseconds} ms': '{milliseconds} ms',
   '{minutes} min {seconds} s': '{minutes} min {seconds} s',
   '{percent} %': '{percent} %',
+  '{seconds} s': '{seconds} s',
   '{seconds} seconds': '{seconds} secondes',
 };
 

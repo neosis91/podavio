@@ -142,6 +142,7 @@ class SkipSegmentTrackShape extends RoundedRectSliderTrackShape {
       thumbCenter: thumbCenter,
       trackHeight: sliderTheme.trackHeight,
       textDirection: textDirection,
+      color: sliderTheme.thumbColor ?? Colors.white,
     );
   }
 }
@@ -269,14 +270,15 @@ class _SegmentProgressPainter extends CustomPainter {
   }
 }
 
-/// Contour blanc de la partie non lue. Le remplissage noir est déjà peint
-/// par la piste ; sur le fond noir du lecteur, seul ce trait la montre.
+/// Contour de la partie non lue. Le remplissage se confond avec le fond
+/// du lecteur ; seul ce trait la montre.
 void _paintUnreadBorder(
   Canvas canvas, {
   required Rect trackRect,
   required Offset thumbCenter,
   required double? trackHeight,
   required TextDirection textDirection,
+  required Color color,
 }) {
   if (trackHeight == null || trackHeight <= 0 || trackRect.width <= 0) return;
   final isLTR = textDirection == TextDirection.ltr;
@@ -320,7 +322,7 @@ void _paintUnreadBorder(
     ..drawRRect(
       unread,
       Paint()
-        ..color = Colors.white
+        ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1,
     )

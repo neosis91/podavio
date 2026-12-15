@@ -22,6 +22,16 @@ import '../../data/analysis_overview.dart';
   );
 }
 
+/// Clé anglaise du libellé d’un état d’analyse.
+String analysisStatusLabel(AnalysisOverviewStatus status) {
+  return switch (status) {
+    AnalysisOverviewStatus.analysed => 'Analysed',
+    AnalysisOverviewStatus.pending => 'Pending',
+    AnalysisOverviewStatus.failed => 'Failed',
+    AnalysisOverviewStatus.inProgress => 'In progress',
+  };
+}
+
 /// Indicateur d’analyse, à la place du chevron.
 ///
 /// Coche verte : analysé. Horloge ambre : pas encore. Point dans un anneau
@@ -32,37 +42,40 @@ class AnalysisStatusMark extends StatelessWidget {
     required this.status,
     required this.label,
     this.size = 20,
+    this.labeled = true,
   });
 
   final AnalysisOverviewStatus status;
   final String label;
   final double size;
 
+  /// Faux quand un bouton autour porte déjà l’info-bulle.
+  final bool labeled;
+
   @override
   Widget build(BuildContext context) {
     final colors = analysisStatusColors(Theme.of(context).brightness);
     final mark = switch (status) {
       AnalysisOverviewStatus.analysed => _Glyph(
-          size: size,
-          painter: _CheckPainter(colors.success),
-        ),
+        size: size,
+        painter: _CheckPainter(colors.success),
+      ),
       AnalysisOverviewStatus.pending => _Glyph(
-          size: size,
-          painter: _ClockPainter(colors.attention),
-        ),
+        size: size,
+        painter: _ClockPainter(colors.attention),
+      ),
       AnalysisOverviewStatus.failed => _Glyph(
-          size: size,
-          painter: _CrossPainter(colors.danger),
-        ),
+        size: size,
+        painter: _CrossPainter(colors.danger),
+      ),
       AnalysisOverviewStatus.inProgress => _SpinningDot(
-          size: size,
-          color: colors.attention,
-        ),
+        size: size,
+        color: colors.attention,
+      ),
     };
-    return Tooltip(
-      message: label,
-      child: Semantics(label: label, child: mark),
-    );
+    final semantics = Semantics(label: label, child: mark);
+    if (!labeled) return semantics;
+    return Tooltip(message: label, child: semantics);
   }
 }
 
@@ -121,11 +134,7 @@ class _CheckPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    canvas.drawCircle(
-      center,
-      size.width / 2,
-      Paint()..color = color,
-    );
+    canvas.drawCircle(center, size.width / 2, Paint()..color = color);
     final mark = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke

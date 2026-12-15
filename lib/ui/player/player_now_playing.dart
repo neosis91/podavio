@@ -51,6 +51,7 @@ class PlayerNowPlaying extends ConsumerWidget {
     final podcast = ref.watch(episodeProvider(episodeId)).value?.podcast;
     final position = ref.watch(playerProvider.select((s) => s.position));
     final playing = ref.watch(playerProvider.select((s) => s.playing));
+    final passage = ref.watch(playerProvider.select((s) => s.manualSkip));
     final activeChapter = carMode
         ? null
         : currentDisplayChapter(chapters, position);
@@ -165,34 +166,39 @@ class PlayerNowPlaying extends ConsumerWidget {
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                    if (!carMode &&
-                        activeChapter != null &&
-                        activeChapter.title.isNotEmpty)
-                      Row(
-                        children: [
-                          if (chapterKind != null) ...[
-                            SkipKindMark(chapterKind, size: 10),
-                            const SizedBox(width: 6),
-                          ],
-                          Flexible(
-                            child: Text(
-                              localizedChapterTitle(activeChapter, context.tr),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
                   ],
                 ),
               ),
               if (!carMode) PlayerFavoriteAction(episodeId: episodeId),
             ],
           ),
+          if (!carMode &&
+              (passage != null ||
+                  (activeChapter != null && activeChapter.title.isNotEmpty)))
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: _TypeLine(
+                    label:
+                        activeChapter != null && activeChapter.title.isNotEmpty
+                        ? localizedChapterTitle(activeChapter, context.tr)
+                        : context.tr(
+                            skipKindLabel(shownSkipKind(passage!.kind)),
+                          ),
+                    kind:
+                        activeChapter != null && activeChapter.title.isNotEmpty
+                        ? chapterKind
+                        : shownSkipKind(passage!.kind),
+                  ),
+                ),
+                if (passage != null)
+                  _SkipPill(
+                    onPressed: () =>
+                        ref.read(playerProvider.notifier).skipPassage(passage),
+                  ),
+              ],
+            ),
           if (error != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -375,6 +381,65 @@ class _CoverPlayGesturesState extends ConsumerState<_CoverPlayGestures> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Type du passage en cours.
+class _TypeLine extends StatelessWidget {
+  const _TypeLine({required this.label, required this.kind});
+
+  final String label;
+  final SkipSegmentKind? kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        if (kind != null) ...[
+          SkipKindMark(kind!, size: 10),
+          const SizedBox(width: 6),
+        ],
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SkipPill extends StatelessWidget {
+  const _SkipPill({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return TextButton(
+      style: TextButton.styleFrom(
+        foregroundColor: theme.colorScheme.onPrimary,
+        backgroundColor: theme.colorScheme.primary,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        shape: const StadiumBorder(),
+        textStyle: theme.textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      onPressed: onPressed,
+      child: Text(context.tr('Skip')),
     );
   }
 }

@@ -34,6 +34,7 @@ Future<void> showEpisodeActionsSheet(
   VoidCallback? onMoveUp,
   VoidCallback? onMoveDown,
   VoidCallback? onRemove,
+  void Function(EpisodeEntry entry)? openInPlace,
   bool fromPlayer = false,
   bool showPodcastLink = true,
 }) {
@@ -54,6 +55,10 @@ Future<void> showEpisodeActionsSheet(
         onOpenEpisode: () {
           Navigator.pop(sheetContext);
           if (fromPlayer) ref.read(playerSheetProvider.notifier).collapse();
+          if (openInPlace != null) {
+            openInPlace(entry);
+            return;
+          }
           context.push(AppRoutes.episode(entry.episode.id));
         },
         onOpenPodcast: (podcastId) {
@@ -213,9 +218,7 @@ class _EpisodeActionsSheet extends ConsumerWidget {
           icon: const Icon(Icons.play_circle),
           label: context.tr('Play next'),
           onTap: () async {
-            await ref
-                .read(databaseProvider)
-                .queueNext(episode.id, afterEpisodeId: playingId);
+            await ref.read(playerProvider.notifier).playEpisodeNext(episode.id);
             if (context.mounted) Navigator.pop(context);
           },
         ),

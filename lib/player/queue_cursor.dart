@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../data/app_database.dart';
+import 'playback_order.dart';
 import 'playback_source.dart';
 
 enum QueueStepKind { none, seekStart, remote, play }
@@ -37,6 +38,7 @@ class QueueCursor {
     required Duration position,
     required PlaybackSource source,
     required int? episodeId,
+    required PlayNext? playNext,
     required AppDatabase database,
     required bool Function() isDisposed,
     required bool Function() isMounted,
@@ -51,6 +53,7 @@ class QueueCursor {
       delta: -1,
       source: source,
       episodeId: episodeId,
+      playNext: playNext,
       database: database,
       isDisposed: isDisposed,
     );
@@ -64,6 +67,7 @@ class QueueCursor {
     required bool advancing,
     required PlaybackSource source,
     required int? episodeId,
+    required PlayNext? playNext,
     required AppDatabase database,
     required bool Function() isDisposed,
   }) async {
@@ -73,6 +77,7 @@ class QueueCursor {
       delta: 1,
       source: source,
       episodeId: episodeId,
+      playNext: playNext,
       database: database,
       isDisposed: isDisposed,
     );
@@ -80,34 +85,19 @@ class QueueCursor {
     return QueueStep.play(following);
   }
 
-  /// Vrai s’il existe un épisode suivant dans la liste en cours, sinon dans
-  /// le podcast.
+  /// Vrai s’il existe un épisode suivant dans la liste affichée.
   Stream<bool> watchHasNext({
     required PlaybackSource source,
     required int? episodeId,
-    required int? podcastId,
+    required PlayNext? playNext,
     required AppDatabase database,
   }) {
-    return Stream<int>.multi((listener) {
-      var tick = 0;
-      void ping() => listener.add(tick++);
-      final sourceSub = source
-          .watch(database)
-          .listen((_) => ping(), onError: listener.addError);
-      final showSub = podcastId == null
-          ? null
-          : database
-                .watchEpisodeWindow(podcastId: podcastId)
-                .listen((_) => ping(), onError: listener.addError);
-      listener.onCancel = () async {
-        await sourceSub.cancel();
-        await showSub?.cancel();
-      };
-    }).asyncMap((_) async {
+    return source.watch(database).asyncMap((_) async {
       final following = await relative(
         delta: 1,
         source: source,
         episodeId: episodeId,
+        playNext: playNext,
         database: database,
         isDisposed: () => false,
       );
@@ -115,44 +105,56 @@ class QueueCursor {
     });
   }
 
-  /// Voisin dans la liste d’origine. `1` = suivant, `-1` = précédent.
-  /// Hors de la file de lecture, le suivant retombe sur le premier.
-  /// Sans voisin dans cette liste, on prend l’épisode voisin du même podcast,
-  /// du plus ancien vers le plus récent.
+  /// Voisin dans la liste affichée. `1` = suivant, `-1` = précédent.
+  ///
+  /// Hors de la file de lecture, le suivant retombe sur le premier épisode
+  /// affiché. La liste s’arrête à son dernier épisode : pas de repli vers
+  /// le reste du podcast.
   Future<EpisodeEntry?> relative({
     required int delta,
     required PlaybackSource source,
     required int? episodeId,
+    required PlayNext? playNext,
+    required AppDatabase database,
+    required bool Function() isDisposed,
+  }) async {
+    final items = await _displayed(
+      source: source,
+      playNext: playNext,
+      database: database,
+      isDisposed: isDisposed,
+    );
+    if (isDisposed()) return null;
+    return _pick(items, delta, episodeId, source.isQueue);
+  }
+
+  Future<List<EpisodeEntry>> _displayed({
+    required PlaybackSource source,
+    required PlayNext? playNext,
     required AppDatabase database,
     required bool Function() isDisposed,
   }) async {
     final items = await source.watch(database).first;
-    if (isDisposed()) return null;
-    final picked = _pick(items, delta, episodeId, source.isQueue);
-    if (picked != null || episodeId == null) return picked;
-    if (_isWholeShow(source)) return null;
-    final current = await database.getEpisode(episodeId);
-    if (current == null || isDisposed()) return null;
-    final show = await database
-        .watchEpisodeWindow(podcastId: current.podcast.id, oldestFirst: true)
-        .first;
-    if (isDisposed()) return null;
-    return _pick(show, delta, episodeId, false);
-  }
-
-  /// Liste complète d’un podcast, sans filtre ni playlist.
-  bool _isWholeShow(PlaybackSource source) {
-    final query = source.query;
-    return query.podcastId != null &&
-        !query.unreadOnly &&
-        !query.favoritesOnly &&
-        !query.downloadsOnly &&
-        !query.cacheOnly &&
-        !query.queuedOnly &&
-        !query.historyOnly &&
-        !query.inProgressOnly &&
-        query.playlistId == null &&
-        query.search.isEmpty;
+    if (isDisposed() || playNext == null || playNext.episodeIds.isEmpty) {
+      return items;
+    }
+    final inserted = <EpisodeEntry>[];
+    for (final id in playNext.episodeIds) {
+      if (isDisposed()) return items;
+      final known = items.where((entry) => entry.episode.id == id).firstOrNull;
+      if (known != null) {
+        inserted.add(known);
+        continue;
+      }
+      final loaded = await database.getEpisode(id);
+      if (loaded != null) inserted.add(loaded);
+    }
+    return orderedPlayback(
+      items: items,
+      idOf: (entry) => entry.episode.id,
+      playNext: playNext,
+      inserted: inserted,
+    );
   }
 
   EpisodeEntry? _pick(

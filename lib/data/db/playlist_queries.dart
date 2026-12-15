@@ -117,6 +117,31 @@ mixin _PlaylistQueries on _$AppDatabase, _EpisodeQueries {
     );
   }
 
+  /// Place [episodeId] juste après [afterEpisodeId], ou en tête de playlist.
+  Future<void> playlistNext(
+    int playlistId,
+    int episodeId, {
+    int? afterEpisodeId,
+  }) async {
+    final playlist = await (select(
+      playlists,
+    )..where((table) => table.id.equals(playlistId))).getSingle();
+    if (playlist.isDefault) {
+      await queueNext(episodeId, afterEpisodeId: afterEpisodeId);
+      return;
+    }
+    await addToPlaylist(playlistId, episodeId);
+    final items = await watchPlaylistEpisodes(playlistId).first;
+    final ids = [for (final item in items) item.episode.id]..remove(episodeId);
+    var insertAt = 0;
+    if (afterEpisodeId != null) {
+      final index = ids.indexOf(afterEpisodeId);
+      if (index >= 0) insertAt = index + 1;
+    }
+    ids.insert(insertAt, episodeId);
+    await setPlaylistOrder(playlistId, ids);
+  }
+
   Future<void> removeFromPlaylist(int playlistId, int episodeId) async {
     final playlist = await (select(
       playlists,

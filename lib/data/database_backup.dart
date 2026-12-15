@@ -66,7 +66,7 @@ String _backupStamp(DateTime stamp) {
 }
 
 const _databaseExportChannel = MethodChannel(
-  'fr.podavio.podavio/database_export',
+  'org.podavio.app/database_export',
 );
 
 /// Taille d’un morceau envoyé au stockage Android. Reste très en dessous

@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../data/analysis_pace.dart';
+import '../data/download_controller.dart';
+import '../data/pcm_decoder.dart';
 import '../data/automatic_downloads.dart';
 import '../data/opml.dart';
 import '../data/providers.dart';
@@ -13,7 +15,6 @@ import '../player/android_auto_bridge.dart';
 import '../player/player_controller.dart';
 import '../player/player_sheet_controller.dart';
 import '../settings/settings_controller.dart';
-import '../web_companion/web_companion_controller.dart';
 import 'automatic_downloads_page.dart';
 import 'discover_languages_page.dart';
 import 'discover_page.dart';
@@ -153,7 +154,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                                 state.pathParameters['id'] ?? '',
                               );
                               if (id == null) return const PodcastsPage();
-                              return EpisodeAnalysisPage(podcastId: id);
+                              final episodeId = int.tryParse(
+                                state.uri.queryParameters['episode'] ?? '',
+                              );
+                              return EpisodeAnalysisPage(
+                                podcastId: id,
+                                focusEpisodeId: episodeId,
+                              );
                             },
                           ),
                         ],
@@ -223,6 +230,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: AppRoutes.analysisSettings,
             builder: (context, state) => const AnalysisSettingsPage(),
+            routes: [
+              GoRoute(
+                path: 'kinds',
+                builder: (context, state) => const SkipKindsPage(),
+              ),
+            ],
           ),
           GoRoute(
             path: AppRoutes.automaticDownloads,
@@ -351,6 +364,8 @@ class _PlayerExpandGateState extends ConsumerState<_PlayerExpandGate> {
 class _PlaybackLifecycleState extends ConsumerState<PlaybackLifecycle>
     with WidgetsBindingObserver {
   var _wakelockEnabled = false;
+  bool? _decodeLoadPlaying;
+  bool? _decodeLoadDownloading;
 
   @override
   void initState() {
@@ -397,13 +412,22 @@ class _PlaybackLifecycleState extends ConsumerState<PlaybackLifecycle>
   @override
   Widget build(BuildContext context) {
     // Active le pont Android Auto (browse + sync session) sur Android.
+    // Podavio Web n’est pas démarré : le site reste en dehors de l’application.
     ref.watch(androidAutoBridgeProvider);
-    ref.watch(webCompanionProvider);
     final keepOn = ref.watch(
       settingsProvider.select((settings) => settings.keepScreenOn),
     );
     final playing = ref.watch(playerProvider.select((state) => state.playing));
+    final downloading = ref.watch(
+      downloadProgressProvider.select((items) => items.isNotEmpty),
+    );
     AnalysisPace.playing = playing;
+    if (_decodeLoadPlaying != playing ||
+        _decodeLoadDownloading != downloading) {
+      _decodeLoadPlaying = playing;
+      _decodeLoadDownloading = downloading;
+      publishDecodeLoad(playing: playing, downloading: downloading);
+    }
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     AnalysisPace.foreground =
         lifecycle == null || lifecycle == AppLifecycleState.resumed;
