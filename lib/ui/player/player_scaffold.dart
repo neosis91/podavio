@@ -149,6 +149,7 @@ class PlayerPage extends ConsumerWidget {
           ? [
               IconButton(
                 tooltip: 'Quitter le mode voiture',
+                color: PlayerHeaderInk.of(context),
                 onPressed: () {
                   ref.read(playerProvider.notifier).setCarMode(false);
                 },
@@ -621,9 +622,12 @@ class _CoverBackdropState extends State<_CoverBackdrop> {
       duration: _duration,
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(gradient: gradient),
-      child: PlayerHeaderInk(
-        color: playerHeaderInk(brightness, widget.tone?.page),
-        child: Theme(data: theme, child: widget.child),
+      child: PlayerGeneratedFill(
+        color: widget.tone?.page,
+        child: PlayerHeaderInk(
+          color: playerHeaderInk(brightness, widget.tone?.page),
+          child: Theme(data: theme, child: widget.child),
+        ),
       ),
     );
   }

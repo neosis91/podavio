@@ -63,19 +63,28 @@ void main() {
     expect(theme.colorScheme.onSurface.computeLuminance(), lessThan(0.15));
   });
 
-  test('header buttons follow the fade, not a flat theme color', () {
-    const fade = Color(0xFF2E895D);
-    final dark = playerHeaderInk(Brightness.dark, fade);
-    final light = playerHeaderInk(Brightness.light, fade);
-    final darkHue = HSLColor.fromColor(dark).hue;
-    final lightHue = HSLColor.fromColor(light).hue;
-    final fadeHue = HSLColor.fromColor(fade).hue;
+  test('header buttons follow the generated background', () {
+    const darkFade = Color(0xFF2E895D);
+    const lightFade = Color(0xFFE4EE8A);
+    final onDark = playerHeaderInk(Brightness.dark, darkFade);
+    final onDarkInLightTheme = playerHeaderInk(Brightness.light, darkFade);
+    final onLight = playerHeaderInk(Brightness.light, lightFade);
+    final onLightInDarkTheme = playerHeaderInk(Brightness.dark, lightFade);
 
-    expect((darkHue - fadeHue).abs(), lessThan(20));
-    expect(dark.computeLuminance(), greaterThan(0.7));
-    expect(dark, isNot(Colors.white));
-    expect((lightHue - fadeHue).abs(), lessThan(20));
-    expect(light.computeLuminance(), lessThan(0.15));
+    expect(onDark, onDarkInLightTheme);
+    expect(onLight, onLightInDarkTheme);
+    expect(onDark.computeLuminance(), greaterThan(0.7));
+    expect(onDark, isNot(Colors.white));
+    expect(
+      (HSLColor.fromColor(onDark).hue - HSLColor.fromColor(darkFade).hue).abs(),
+      lessThan(20),
+    );
+    expect(onLight.computeLuminance(), lessThan(0.15));
+    expect(
+      (HSLColor.fromColor(onLight).hue - HSLColor.fromColor(lightFade).hue)
+          .abs(),
+      lessThan(20),
+    );
     expect(playerHeaderInk(Brightness.dark), Colors.white);
     expect(
       playerHeaderInk(Brightness.light),

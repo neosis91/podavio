@@ -63,14 +63,35 @@ Color playerStageColor(Brightness brightness) {
 
 /// Boutons du haut du grand lecteur.
 ///
-/// Même famille que le fondu de la pochette : claire sur un fondu noir,
-/// sombre sur un fondu clair. Ce n’est pas la couleur du thème.
+/// Lisibles sur le fond généré : clairs sur un fondu sombre, sombres sur un
+/// fondu clair, avec une touche de sa teinte. Sans fondu, ils suivent le thème.
 Color playerHeaderInk(Brightness brightness, [Color? fade]) {
-  final neutral = coverInk(playerStageColor(brightness));
-  if (fade == null) return neutral;
+  if (fade == null) return coverInk(playerStageColor(brightness));
+  final neutral = coverInk(fade);
   final hsl = HSLColor.fromColor(fade);
   if (hsl.saturation < 0.12) return neutral;
   return Color.lerp(neutral, fade, 0.22)!;
+}
+
+/// Couleur pleine du fond généré, sans le fondu du grand lecteur.
+class PlayerGeneratedFill extends InheritedWidget {
+  const PlayerGeneratedFill({
+    super.key,
+    required this.color,
+    required super.child,
+  });
+
+  final Color? color;
+
+  static Color? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<PlayerGeneratedFill>()
+        ?.color;
+  }
+
+  @override
+  bool updateShouldNotify(PlayerGeneratedFill oldWidget) =>
+      color != oldWidget.color;
 }
 
 /// Teinte des boutons du haut, au-dessus du thème du lecteur.

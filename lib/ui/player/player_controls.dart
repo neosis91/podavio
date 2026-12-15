@@ -62,6 +62,9 @@ class PlayerTransport extends ConsumerWidget {
     }
 
     final scheme = Theme.of(context).colorScheme;
+    final generated = PlayerGeneratedFill.maybeOf(context);
+    final playFill = generated ?? scheme.onSurface;
+    final playGlyph = generated == null ? scheme.surface : coverInk(generated);
     final spans = episodeId == null
         ? const <ColoredBarSpan>[]
         : spansForSegments(
@@ -179,8 +182,8 @@ class PlayerTransport extends ConsumerWidget {
                 tooltip: context.tr(playing ? 'Pause (Space)' : 'Play (Space)'),
                 iconSize: playIconSize,
                 style: IconButton.styleFrom(
-                  backgroundColor: scheme.onSurface,
-                  foregroundColor: scheme.surface,
+                  backgroundColor: playFill,
+                  foregroundColor: playGlyph,
                   fixedSize: const Size(
                     playButtonSize + 16,
                     playButtonSize + 16,
@@ -190,7 +193,7 @@ class PlayerTransport extends ConsumerWidget {
                 icon: PlayPauseIcon(
                   playing: playing,
                   size: playIconSize,
-                  color: scheme.surface,
+                  color: playGlyph,
                 ),
               ),
             IconButton(
