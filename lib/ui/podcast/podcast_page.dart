@@ -89,6 +89,13 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
 
   bool _reversed() => ref.read(podcastListReversedProvider(widget.podcastId));
 
+  PlaybackSource _playbackSource() {
+    return PlaybackSource.podcast(
+      widget.podcastId,
+      oldestFirst: _reversed(),
+    );
+  }
+
   EpisodeQuery _showQuery({bool paginated = true}) {
     return EpisodeQuery(
       podcastId: widget.podcastId,
@@ -122,7 +129,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
     if (!_isThisShow(source)) return;
     ref
         .read(playerProvider.notifier)
-        .setPlaybackSource(PlaybackSource.podcast(widget.podcastId));
+        .setPlaybackSource(_playbackSource());
   }
 
   bool _isThisShow(PlaybackSource source) {
@@ -621,7 +628,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
         .read(playerProvider.notifier)
         .playOrPauseEntry(
           first,
-          source: PlaybackSource.podcast(widget.podcastId),
+          source: _playbackSource(),
         );
   }
 
@@ -783,7 +790,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
     Color background,
     void Function(EpisodeEntry entry)? openInPlace,
   ) {
-    final source = PlaybackSource.podcast(widget.podcastId);
+    final source = _playbackSource();
     return [
       DecoratedSliver(
         decoration: BoxDecoration(color: background),

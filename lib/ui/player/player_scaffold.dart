@@ -12,6 +12,7 @@ import '../../settings/settings_controller.dart';
 import '../widgets/brand.dart';
 import '../widgets/empty_state.dart';
 import 'player_controls.dart';
+import 'queue_sheet_drag.dart';
 import 'player_now_playing.dart';
 import 'player_panel.dart';
 import 'player_sheets.dart';
@@ -530,11 +531,16 @@ class _PageCollapseDragState extends State<_PageCollapseDrag> {
                 final delta = details.offsetFromOrigin;
                 if (delta.distance < kTouchSlop) return;
                 _claimed = true;
-                // Vers le bas : réduire. Ailleurs : laisser réordonner la file.
-                if (delta.dy <= delta.dx.abs()) {
+                final press = queueLongPress(
+                  reorderable: queueReorderHold(),
+                  dx: delta.dx,
+                  dy: delta.dy,
+                );
+                if (press == QueuePress.reorder) {
                   startQueueReorder();
                   return;
                 }
+                if (press != QueuePress.collapse) return;
                 _collapsing = true;
                 widget.onDragStart?.call(
                   DragStartDetails(

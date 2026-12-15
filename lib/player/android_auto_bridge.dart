@@ -9,6 +9,8 @@ import '../core/format.dart';
 import '../data/app_database.dart';
 import '../data/download_controller.dart';
 import '../data/providers.dart';
+import 'playback_order.dart';
+import 'playback_source.dart';
 import 'playback_handler.dart';
 import 'player_controller.dart';
 
@@ -142,6 +144,7 @@ class AndroidAutoBridge {
 
   final Ref _ref;
   var _bound = false;
+  var _browseParent = rootId;
   final _visibleParents = <String>{};
   ProviderSubscription<PlayerUiState>? _playerSub;
   ProviderSubscription<Map<int, double>>? _downloadSub;
@@ -254,6 +257,7 @@ class AndroidAutoBridge {
   }
 
   Future<List<Map<String, Object?>>> _children(String parentId) async {
+    _browseParent = parentId;
     _visibleParents.add(parentId);
     try {
       final db = _ref.read(databaseProvider);
@@ -292,7 +296,11 @@ class AndroidAutoBridge {
           final id = int.tryParse(parentId.substring(podcastPrefix.length));
           if (id == null) return const [];
           final items = await db
-              .watchEpisodeWindow(podcastId: id, limit: _podcastLimit)
+              .watchEpisodeWindow(
+                podcastId: id,
+                limit: _podcastLimit,
+                oldestFirst: _oldestFirst(id),
+              )
               .first;
           return _episodeRows(items);
       }
@@ -341,7 +349,23 @@ class AndroidAutoBridge {
     if (id == null) return;
     final entry = await _ref.read(databaseProvider).getEpisode(id);
     if (entry == null) return;
-    await _ref.read(playerProvider.notifier).playEntry(entry);
+    final parent = _browseParent;
+    final browsedPodcast = parent.startsWith(podcastPrefix)
+        ? int.tryParse(parent.substring(podcastPrefix.length))
+        : null;
+    final source = autoPlaybackSource(
+      parentId: parent,
+      fallbackPodcastId: entry.podcast.id,
+      oldestFirst: _oldestFirst(browsedPodcast ?? entry.podcast.id),
+    );
+    await _ref.read(playerProvider.notifier).playEntry(entry, source: source);
+  }
+
+  bool _oldestFirst(int podcastId) {
+    return _ref
+            .read(sharedPreferencesProvider)
+            .getBool(podcastListReversedKey(podcastId)) ??
+        false;
   }
 
   Future<void> _refreshVisible() async {

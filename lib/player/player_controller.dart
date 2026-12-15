@@ -25,6 +25,7 @@ import 'cast_playback.dart';
 import 'cast_session.dart';
 import 'playback_handler.dart';
 import 'chapter_merge.dart';
+import 'playback_order.dart';
 import 'playback_source.dart';
 import 'player_sheet_controller.dart';
 import 'queue_cursor.dart';
@@ -51,6 +52,7 @@ class PlayerUiState {
     this.sleepAtEnd = false,
     this.error,
     this.playbackSource = PlaybackSource.queue,
+    this.playNext,
     this.streamQualityLabel,
     this.castDeviceName,
     this.manualSkip,
@@ -76,6 +78,10 @@ class PlayerUiState {
 
   /// Liste d’où l’épisode en cours a été lancé.
   final PlaybackSource playbackSource;
+
+  /// Épisodes glissés juste après l’épisode en cours, pour une liste
+  /// qu’on ne réordonne pas en base.
+  final PlayNext? playNext;
 
   /// « 154 kbps · 48 kHz », ou `null` tant que le flux n’est pas identifié.
   final String? streamQualityLabel;
@@ -119,6 +125,8 @@ class PlayerUiState {
     String? error,
     bool clearError = false,
     PlaybackSource? playbackSource,
+    PlayNext? playNext,
+    bool clearPlayNext = false,
     String? streamQualityLabel,
     bool clearStreamQuality = false,
     String? castDeviceName,
@@ -143,6 +151,7 @@ class PlayerUiState {
       sleepAtEnd: sleepAtEnd ?? (clearSleep ? false : this.sleepAtEnd),
       error: clearError ? null : error ?? this.error,
       playbackSource: playbackSource ?? this.playbackSource,
+      playNext: clearPlayNext ? null : playNext ?? this.playNext,
       streamQualityLabel: clearStreamQuality
           ? null
           : streamQualityLabel ?? this.streamQualityLabel,
@@ -164,13 +173,11 @@ final hasNextInQueueProvider = StreamProvider<bool>((ref) {
   final source = ref.watch(
     playerProvider.select((state) => state.playbackSource),
   );
-  final podcastId = ref.watch(
-    playerProvider.select((state) => state.podcastId),
-  );
+  final playNext = ref.watch(playerProvider.select((state) => state.playNext));
   return QueueCursor().watchHasNext(
     source: source,
     episodeId: episodeId,
-    podcastId: podcastId,
+    playNext: playNext,
     database: ref.watch(databaseProvider),
   );
 });
@@ -367,7 +374,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
   /// Change la liste suivie par suivant et précédent, sans relancer l’épisode.
   void setPlaybackSource(PlaybackSource source) {
     if (_disposed || _ui.playbackSource == source) return;
-    _emit(_ui.copyWith(playbackSource: source));
+    _emit(_ui.copyWith(playbackSource: source, clearPlayNext: true));
   }
 
   Future<void> playEntry(
@@ -394,7 +401,14 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
       );
       return;
     }
-    if (source != null) _emit(_ui.copyWith(playbackSource: source));
+    if (source != null) {
+      _emit(
+        _ui.copyWith(
+          playbackSource: source,
+          clearPlayNext: source != _ui.playbackSource,
+        ),
+      );
+    }
     return _play(entry.episode, entry.podcast, autoplay: autoplay);
   }
 
@@ -491,6 +505,9 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     try {
       final entry = await _resolveRestoreEntry();
       if (_disposed || !ref.mounted || _ui.hasEpisode || entry == null) return;
+      final source = await _sourceForResume(entry);
+      if (_disposed || !ref.mounted || _ui.hasEpisode) return;
+      _emit(_ui.copyWith(playbackSource: source, clearPlayNext: true));
       await _play(entry.episode, entry.podcast, autoplay: false);
     } catch (error, stack) {
       debugPrint('Reprise lecture impossible: $error\n$stack');
@@ -689,17 +706,72 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     }
   }
 
+  /// Liste reprise au redémarrage : la file si l’épisode y est, sinon son
+  /// podcast dans l’ordre de la page.
+  Future<PlaybackSource> _sourceForResume(EpisodeEntry entry) async {
+    final queued = await ref
+        .read(databaseProvider)
+        .watchEpisodeWindow(queuedOnly: true)
+        .first;
+    if (queued.any((item) => item.episode.id == entry.episode.id)) {
+      return PlaybackSource.queue;
+    }
+    return PlaybackSource.podcast(
+      entry.podcast.id,
+      oldestFirst: _oldestFirst(entry.podcast.id),
+    );
+  }
+
+  bool _oldestFirst(int podcastId) {
+    return ref
+            .read(sharedPreferencesProvider)
+            .getBool(podcastListReversedKey(podcastId)) ??
+        false;
+  }
+
+  /// Place [episodeId] juste après l’épisode en cours dans la liste suivie.
+  ///
+  /// La file et les playlists sont réécrites en base. Les autres listes
+  /// gardent l’insertion le temps de cette lecture.
+  Future<void> playEpisodeNext(int episodeId) async {
+    if (_disposed || !ref.mounted) return;
+    final source = _ui.playbackSource;
+    final current = _ui.episodeId;
+    if (episodeId == current) return;
+    if (source.canEditOrder) {
+      final playlistId = source.query.playlistId;
+      final database = ref.read(databaseProvider);
+      if (playlistId != null) {
+        await database.playlistNext(
+          playlistId,
+          episodeId,
+          afterEpisodeId: current,
+        );
+      } else {
+        await database.queueNext(episodeId, afterEpisodeId: current);
+      }
+      return;
+    }
+    final existing = _ui.playNext;
+    final next = existing == null || existing.afterEpisodeId != current
+        ? PlayNext(afterEpisodeId: current, episodeIds: [episodeId])
+        : existing.add(episodeId);
+    if (!ref.mounted || _disposed) return;
+    _emit(_ui.copyWith(playNext: next));
+  }
+
   Future<EpisodeEntry?> _relativeEntry(int delta) {
     return _queue.relative(
       delta: delta,
       source: _ui.playbackSource,
       episodeId: _ui.episodeId,
+      playNext: _ui.playNext,
       database: ref.read(databaseProvider),
       isDisposed: () => _disposed,
     );
   }
 
-  /// Épisode précédent dans la liste en cours, sinon dans le podcast.
+  /// Épisode précédent dans la liste affichée.
   /// Sans précédent, reprend l’épisode courant depuis le début.
   Future<void> playPreviousInQueue() async {
     final step = await _queue.previous(
@@ -709,6 +781,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
       position: _ui.position,
       source: _ui.playbackSource,
       episodeId: _ui.episodeId,
+      playNext: _ui.playNext,
       database: ref.read(databaseProvider),
       isDisposed: () => _disposed,
       isMounted: () => ref.mounted,
@@ -723,6 +796,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
       advancing: _advancing,
       source: _ui.playbackSource,
       episodeId: _ui.episodeId,
+      playNext: _ui.playNext,
       database: ref.read(databaseProvider),
       isDisposed: () => _disposed,
     );
@@ -1550,14 +1624,18 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     try {
       final db = ref.read(databaseProvider);
       // Avant le marquage : un filtre « non lus » ou « en cours » retire
-      // l’épisode de la liste dès qu’il est terminé. C’est le premier
-      // « À suivre » du grand lecteur. La file n’est pas modifiée.
+      // l’épisode de la liste dès qu’il est terminé. Le suivant est le
+      // premier « À suivre » du grand lecteur.
       final following = await _relativeEntry(1);
       // Sync finale puis marquage terminé (position épisode → 0).
       await syncPositionToEpisode();
       await db.setPlayed(id, played: true);
       // Garder l’épisode en « en cours » pour le mini-player au prochain lancement.
       await _rememberNowPlaying(id);
+      // Après le choix du suivant : un épisode terminé quitte la file.
+      if (_ui.playbackSource.isQueue) {
+        await db.removeFromQueue(id);
+      }
       final sleepAtEnd = _ui.sleepAtEnd;
       if (sleepAtEnd) {
         _sleepChapterAtMs = null;

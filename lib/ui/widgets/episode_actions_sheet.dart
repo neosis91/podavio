@@ -218,9 +218,7 @@ class _EpisodeActionsSheet extends ConsumerWidget {
           icon: const Icon(Icons.play_circle),
           label: context.tr('Play next'),
           onTap: () async {
-            await ref
-                .read(databaseProvider)
-                .queueNext(episode.id, afterEpisodeId: playingId);
+            await ref.read(playerProvider.notifier).playEpisodeNext(episode.id);
             if (context.mounted) Navigator.pop(context);
           },
         ),

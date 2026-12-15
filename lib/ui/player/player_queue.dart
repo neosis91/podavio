@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/cover_tone.dart';
 import '../../data/app_database.dart';
 import '../../data/providers.dart';
+import '../../player/playback_order.dart';
 import '../../player/playback_source.dart';
 import '../../player/player_controller.dart';
 import '../../settings/settings_controller.dart';
@@ -14,6 +15,21 @@ import '../widgets/empty_state.dart';
 import '../widgets/episode_tile.dart';
 import 'player_panel.dart';
 import 'queue_sheet_drag.dart';
+
+/// Épisodes insérés par « Lire ensuite » dans une liste non réordonnable.
+final playbackInsertionsProvider = FutureProvider<List<EpisodeEntry>>((
+  ref,
+) async {
+  final playNext = ref.watch(playerProvider.select((state) => state.playNext));
+  if (playNext == null || playNext.episodeIds.isEmpty) return const [];
+  final database = ref.watch(databaseProvider);
+  final loaded = <EpisodeEntry>[];
+  for (final id in playNext.episodeIds) {
+    final entry = await database.getEpisode(id);
+    if (entry != null) loaded.add(entry);
+  }
+  return loaded;
+});
 
 class PlayerQueue extends ConsumerStatefulWidget {
   const PlayerQueue({
@@ -47,6 +63,7 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
   var _revealScheduled = false;
   var _revealExtent = -1.0;
   var _loadingEarlier = false;
+  var _orderGeneration = 0;
 
   @override
   void initState() {
@@ -167,7 +184,8 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
     return ordered;
   }
 
-  void _commit(List<EpisodeEntry> next) {
+  Future<void> _commit(List<EpisodeEntry> next) async {
+    final generation = ++_orderGeneration;
     final source = ref.read(playerProvider).playbackSource;
     final ids = next.map((entry) => entry.episode.id).toList();
     setState(() {
@@ -176,10 +194,17 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
     });
     final playlistId = source.query.playlistId;
     if (playlistId != null) {
-      ref.read(databaseProvider).setPlaylistOrder(playlistId, ids);
+      await ref.read(databaseProvider).setPlaylistOrder(playlistId, ids);
     } else {
-      ref.read(databaseProvider).setQueueOrder(ids);
+      await ref.read(databaseProvider).setQueueOrder(ids);
     }
+    if (!mounted || generation != _orderGeneration) return;
+    setState(() {
+      if (_orderSource == source && _sameOrder(_orderIds, ids)) {
+        _orderIds = null;
+        _orderSource = null;
+      }
+    });
   }
 
   void _move(List<EpisodeEntry> entries, int from, int delta) {
@@ -230,10 +255,9 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
                   Navigator.pop(sheetContext);
                   final source = ref.read(playerProvider).playbackSource;
                   setState(() {
-                    _orderIds = _orderIds
-                        ?.where((id) => id != entry.episode.id)
-                        .toList();
-                    _orderSource = source;
+                    _orderGeneration++;
+                    _orderIds = null;
+                    _orderSource = null;
                   });
                   final playlistId = source.query.playlistId;
                   if (playlistId != null) {
@@ -278,6 +302,12 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
     final source = ref.watch(
       playerProvider.select((state) => state.playbackSource),
     );
+    final playNext = ref.watch(
+      playerProvider.select((state) => state.playNext),
+    );
+    final insertions =
+        ref.watch(playbackInsertionsProvider).asData?.value ??
+        const <EpisodeEntry>[];
     final window = ref.watch(episodesProvider(source.query));
     final currentId = ref.watch(
       playerProvider.select((state) => state.episodeId),
@@ -286,7 +316,12 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
         ? null
         : ref.watch(episodeProvider(currentId)).value;
     final loaded = window.asData?.value.entries ?? const <EpisodeEntry>[];
-    final entries = _ordered(loaded, source);
+    final entries = orderedPlayback(
+      items: _ordered(loaded, source),
+      idOf: (entry) => entry.episode.id,
+      playNext: playNext,
+      inserted: insertions,
+    );
     final editable = source.canEditOrder;
     final currentInQueue =
         currentId != null &&
@@ -365,6 +400,14 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
                       key: _nowPlayingKey,
                       entry: current,
                       canAdd: canAddToQueue,
+                      onMore: editable && currentIndex >= 0
+                          ? () => _showActions(
+                              entry: current,
+                              position: currentIndex,
+                              count: entries.length,
+                              entries: entries,
+                            )
+                          : null,
                     ),
                   ),
                 if (window.isLoading && entries.isEmpty)
@@ -612,7 +655,7 @@ class _QueueHold {
 
 final _queueHolds = <int, _QueueHold>{};
 
-/// Mémorise la ligne touchée pour réordonner si le glisser n’est pas vers le bas.
+/// Mémorise la ligne touchée pour la réordonner, quelle que soit la direction.
 class _QueueReorderHold extends StatelessWidget {
   const _QueueReorderHold({required this.index, required this.child});
 
@@ -632,18 +675,35 @@ class _QueueReorderHold extends StatelessWidget {
   }
 }
 
-void startQueueReorder() {
-  if (_queueHolds.length != 1) return;
+bool _sameOrder(List<int>? left, List<int> right) {
+  if (left == null || left.length != right.length) return false;
+  for (var index = 0; index < left.length; index++) {
+    if (left[index] != right[index]) return false;
+  }
+  return true;
+}
+
+/// Vrai si le doigt est posé sur une ligne que l’on peut réordonner.
+bool queueReorderHold() {
+  if (_queueHolds.length != 1) return false;
   final hold = _queueHolds.values.single;
-  if (!hold.context.mounted) return;
+  if (!hold.context.mounted) return false;
+  return SliverReorderableList.maybeOf(hold.context) != null;
+}
+
+bool startQueueReorder() {
+  if (!queueReorderHold()) return false;
+  final hold = _queueHolds.values.single;
+  if (!hold.context.mounted) return false;
   final list = SliverReorderableList.maybeOf(hold.context);
-  if (list == null) return;
+  if (list == null) return false;
   list.startItemDragReorder(
     index: hold.index,
     event: hold.event,
     recognizer: ImmediateMultiDragGestureRecognizer()
       ..gestureSettings = MediaQuery.maybeGestureSettingsOf(hold.context),
   );
+  return true;
 }
 
 Widget _queueDragProxy(Widget child, int index, Animation<double> animation) {
@@ -668,10 +728,12 @@ class _QueueNowPlaying extends ConsumerWidget {
     super.key,
     required this.entry,
     required this.canAdd,
+    this.onMore,
   });
 
   final EpisodeEntry entry;
   final bool canAdd;
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -715,8 +777,14 @@ class _QueueNowPlaying extends ConsumerWidget {
                 IconButton(
                   tooltip: 'Ajouter l’épisode',
                   onPressed: () =>
-                      ref.read(databaseProvider).addToQueue(entry.episode.id),
+                      ref.read(databaseProvider).queueNext(entry.episode.id),
                   icon: const PlaylistAddIcon(),
+                ),
+              if (onMore != null)
+                IconButton(
+                  tooltip: 'Actions',
+                  onPressed: onMore,
+                  icon: const MoreVertIcon(),
                 ),
             ],
           ),

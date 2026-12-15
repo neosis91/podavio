@@ -9,10 +9,12 @@ import '../data/download_controller.dart';
 import '../data/feed_service.dart';
 import '../data/providers.dart';
 import '../l10n/l10n.dart';
+import '../player/playback_source.dart';
 import '../player/player_controller.dart';
 import '../settings/settings_controller.dart';
 import 'playlist_membership.dart';
 import 'podcast/passage_creation.dart';
+import 'podcast/podcast_list_order.dart';
 import 'podcast/cover_palette.dart';
 import 'podcast/podcast_album_header.dart';
 import 'router.dart';
@@ -314,7 +316,13 @@ class _EpisodeDetailState extends ConsumerState<_EpisodeDetail> {
       await player.toggle();
       return;
     }
-    await player.playEntry(entry);
+    await player.playEntry(
+      entry,
+      source: PlaybackSource.podcast(
+        entry.podcast.id,
+        oldestFirst: ref.read(podcastListReversedProvider(entry.podcast.id)),
+      ),
+    );
   }
 
   void _onDownload(double? progress) {
