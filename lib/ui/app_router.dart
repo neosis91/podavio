@@ -15,7 +15,6 @@ import '../player/android_auto_bridge.dart';
 import '../player/player_controller.dart';
 import '../player/player_sheet_controller.dart';
 import '../settings/settings_controller.dart';
-import '../web_companion/web_companion_controller.dart';
 import 'automatic_downloads_page.dart';
 import 'discover_languages_page.dart';
 import 'discover_page.dart';
@@ -413,8 +412,8 @@ class _PlaybackLifecycleState extends ConsumerState<PlaybackLifecycle>
   @override
   Widget build(BuildContext context) {
     // Active le pont Android Auto (browse + sync session) sur Android.
+    // Podavio Web n’est pas démarré : le site reste en dehors de l’application.
     ref.watch(androidAutoBridgeProvider);
-    ref.watch(webCompanionProvider);
     final keepOn = ref.watch(
       settingsProvider.select((settings) => settings.keepScreenOn),
     );

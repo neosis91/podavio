@@ -382,7 +382,6 @@ class _HomeHeaderOverlay extends StatelessWidget {
                         ),
                         const _EcoButton(),
                         const HistoryButton(),
-                        const _WebButton(),
                         const PreferencesButton(),
                       ],
                     ),
@@ -526,19 +525,6 @@ class _CategoryHome extends ConsumerWidget {
           count: counts[podcast.id] ?? 0,
         );
       },
-    );
-  }
-}
-
-class _WebButton extends StatelessWidget {
-  const _WebButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: context.tr('Podavio Web'),
-      onPressed: () => context.push(AppRoutes.webCompanion),
-      icon: const Icon(Icons.phonelink),
     );
   }
 }
