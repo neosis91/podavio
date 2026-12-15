@@ -2,6 +2,7 @@ import io.sentry.android.gradle.extensions.SentryPluginExtension
 import java.io.File
 import java.io.FileInputStream
 import java.util.Properties
+import java.util.concurrent.TimeUnit
 
 plugins {
     id("com.android.application")
@@ -27,6 +28,29 @@ fun publishedVersion(): Pair<String, Int>? {
     if (month !in 1..12 || patch > 99) return null
     val name = "${match.groupValues[1]}.${match.groupValues[2]}.${match.groupValues[3]}"
     return name to (year * 1_000_000 + month * 10_000 + patch * 100)
+}
+
+// Même base que la bêta : la prochaine version du journal, suffixe -debug.
+// Le code est celui de la future stable. Sans Python, le debug reste 0.1.0.
+fun debugVersion(): Pair<String, Int>? {
+    val script = rootProject.file("../tool/changelog.py")
+    if (!script.isFile) return null
+    return try {
+        val process = ProcessBuilder("python3", script.absolutePath, "debug-version")
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            .start()
+        val finished = process.waitFor(15, TimeUnit.SECONDS)
+        if (!finished || process.exitValue() != 0) {
+            process.destroy()
+            return null
+        }
+        val lines = process.inputStream.bufferedReader().readLines()
+        if (lines.size < 2) return null
+        val code = lines[1].toIntOrNull() ?: return null
+        lines[0] to code
+    } catch (_: Exception) {
+        null
+    }
 }
 
 val keystoreProperties = Properties()
@@ -165,13 +189,27 @@ if (sentryAuthToken != null) {
 
 // pubspec reste 0.1.0+1. Sans --build-number, la release prend le CalVer
 // du journal, pour que l’APK F-Droid porte AAAAMMPP00 et non 1.
+// Le debug et le profile prennent AAAA.M.N-debug, la même base que la bêta.
 val published = publishedVersion()
-if (published != null && flutter.versionCode == 1) {
+val debugPublished = debugVersion()
+if (flutter.versionCode == 1) {
     androidComponents {
-        onVariants(selector().withBuildType("release")) { variant ->
-            variant.outputs.forEach { output ->
-                output.versionName.set(published.first)
-                output.versionCode.set(published.second)
+        if (published != null) {
+            onVariants(selector().withBuildType("release")) { variant ->
+                variant.outputs.forEach { output ->
+                    output.versionName.set(published.first)
+                    output.versionCode.set(published.second)
+                }
+            }
+        }
+        if (debugPublished != null) {
+            listOf("debug", "profile").forEach { buildType ->
+                onVariants(selector().withBuildType(buildType)) { variant ->
+                    variant.outputs.forEach { output ->
+                        output.versionName.set(debugPublished.first)
+                        output.versionCode.set(debugPublished.second)
+                    }
+                }
             }
         }
     }

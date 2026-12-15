@@ -255,6 +255,20 @@ class BetaVersionTest(unittest.TestCase):
                 True,
             )
 
+    def test_a_debug_build_uses_the_same_base_as_the_beta(self):
+        releases = [("2026.11.21", ["Shipped."])]
+        today = dt.date(2026, 12, 15)
+        name, code = changelog.debug_version(releases, today, True)
+        self.assertEqual(name, "2026.12.0-debug")
+        self.assertEqual(code, changelog.android_version_code("2026.12.0"))
+        open_name, open_code = changelog.debug_version(
+            [("2026.12.0", ["In progress."])],
+            today,
+            False,
+        )
+        self.assertEqual(open_name, "2026.12.0-debug")
+        self.assertEqual(open_code, code)
+
 
 if __name__ == "__main__":
     unittest.main()

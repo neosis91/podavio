@@ -1,6 +1,7 @@
 import java.io.File
 import java.io.FileInputStream
 import java.util.Properties
+import java.util.concurrent.TimeUnit
 
 plugins {
     id("com.android.application")
@@ -22,6 +23,27 @@ fun publishedVersion(): Pair<String, Int>? {
     if (month !in 1..12 || patch > 99) return null
     val name = "${match.groupValues[1]}.${match.groupValues[2]}.${match.groupValues[3]}"
     return name to (year * 1_000_000 + month * 10_000 + patch * 100)
+}
+
+fun debugVersion(): Pair<String, Int>? {
+    val script = rootProject.file("../tool/changelog.py")
+    if (!script.isFile) return null
+    return try {
+        val process = ProcessBuilder("python3", script.absolutePath, "debug-version")
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            .start()
+        val finished = process.waitFor(15, TimeUnit.SECONDS)
+        if (!finished || process.exitValue() != 0) {
+            process.destroy()
+            return null
+        }
+        val lines = process.inputStream.bufferedReader().readLines()
+        if (lines.size < 2) return null
+        val code = lines[1].toIntOrNull() ?: return null
+        lines[0] to code
+    } catch (_: Exception) {
+        null
+    }
 }
 
 val keystoreProperties = Properties()
@@ -49,6 +71,7 @@ val hasReleaseSigning =
         !signingValue("ANDROID_KEY_PASSWORD", "keyPassword").isNullOrBlank()
 
 val published = publishedVersion()
+val debugPublished = debugVersion()
 
 android {
     namespace = "org.podavio.app"
@@ -101,6 +124,18 @@ android {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// La release garde le CalVer publié. Le debug prend la même base que la bêta.
+if (debugPublished != null && System.getenv("PODAVIO_VERSION_CODE").isNullOrBlank()) {
+    androidComponents {
+        onVariants(selector().withBuildType("debug")) { variant ->
+            variant.outputs.forEach { output ->
+                output.versionName.set(debugPublished.first)
+                output.versionCode.set(debugPublished.second)
+            }
+        }
     }
 }
 

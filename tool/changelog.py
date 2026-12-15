@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 CHANGELOG = ROOT / "CHANGELOG.md"
@@ -194,6 +195,12 @@ def previous_version(releases, base):
         if seen or version != base:
             return version
     return None
+
+
+def debug_version(releases, today, top_released):
+    """`AAAA.M.N-debug`. Même base que la bêta, code de la future stable."""
+    base = next_version(releases, today, top_released)
+    return f"{base}-debug", android_version_code(base)
 
 
 def beta_tag(releases, today, tags, top_released):
@@ -433,6 +440,8 @@ def main():
 
     sub.add_parser("check-release")
 
+    sub.add_parser("debug-version")
+
     beta = sub.add_parser("beta-tag")
     beta.add_argument("--today", required=True)
     beta.add_argument("--released", action="store_true")
@@ -465,6 +474,14 @@ def main():
         return
     if args.command == "carry":
         carry_unpublished(CHANGELOG, args.published.read_text(encoding="utf-8"))
+        return
+    if args.command == "debug-version":
+        releases = load()
+        today = dt.datetime.now(ZoneInfo("Europe/Paris")).date()
+        top_released = bool(releases) and tag_exists(releases[0][0])
+        name, code = debug_version(releases, today, top_released)
+        print(name)
+        print(code)
         return
     if args.command == "check-pr":
         labels = [label for label in args.labels.split(",") if label.strip()]
