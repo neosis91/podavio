@@ -7,8 +7,6 @@ import '../../data/audio_analysis.dart';
 import '../../data/providers.dart';
 import '../../data/skip_segments.dart';
 import '../../l10n/l10n.dart';
-import '../../settings/global_skip.dart';
-import '../podcast/passage_creation.dart';
 import '../router.dart';
 import '../skip_kind_mark.dart';
 import '../widgets/cover.dart';
@@ -66,7 +64,6 @@ class AnalysisSettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final skip = ref.watch(globalSkipSettingsProvider);
     final overview = ref.watch(analysisOverviewProvider);
     final progress = ref.watch(audioAnalysisProvider);
     return Scaffold(
@@ -82,29 +79,12 @@ class AnalysisSettingsPage extends ConsumerWidget {
           final groups = groupAnalysisRows(live);
           return ListView(
             children: [
-              SettingsSectionTitle(context.tr('Skip automatically')),
-              SwitchListTile(
-                title: Text(context.tr('Skip automatically')),
-                subtitle: Text(
-                  context.tr('Skips the chosen kinds in downloaded episodes'),
-                ),
-                value: skip.enabled,
-                onChanged: (enabled) => ref
-                    .read(globalSkipSettingsProvider.notifier)
-                    .setEnabled(enabled),
+              ListTile(
+                title: Text(context.tr('Kinds to skip')),
+                subtitle: Text(context.tr('Applies to every podcast.')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(AppRoutes.skipKinds),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text(
-                  context.tr('Applies to every podcast.'),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              SettingsSectionTitle(context.tr('Kinds to skip')),
-              for (final kind in SkipSegmentKind.values)
-                if (kind != SkipSegmentKind.sponsor) SkipKindSwitch(kind),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Text(
@@ -168,13 +148,13 @@ AnalysisOverviewPodcast _withLiveStatus(
   );
 }
 
-class _AnalysisPodcastTile extends ConsumerWidget {
+class _AnalysisPodcastTile extends StatelessWidget {
   const _AnalysisPodcastTile({required this.row});
 
   final AnalysisOverviewPodcast row;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final detailStyle = theme.textTheme.bodySmall?.copyWith(
@@ -213,19 +193,9 @@ class _AnalysisPodcastTile extends ConsumerWidget {
             ),
         ],
       ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: context.tr('Create a passage'),
-            icon: const Icon(Icons.content_cut),
-            onPressed: () => pickEpisodeForPassage(context, ref, row.id),
-          ),
-          AnalysisStatusMark(
-            status: row.status,
-            label: context.tr(_statusLabel(row.status)),
-          ),
-        ],
+      trailing: AnalysisStatusMark(
+        status: row.status,
+        label: context.tr(analysisStatusLabel(row.status)),
       ),
       onTap: () => context.push(AppRoutes.podcastSkipSegments(row.id)),
     );
@@ -243,13 +213,4 @@ int _countOf(AnalysisOverviewPodcast row, SkipSegmentKind kind) {
 String _downloadLabel(BuildContext context, int count) {
   if (count == 1) return context.tr('1 episode');
   return context.tr('{count} episodes', {'count': '$count'});
-}
-
-String _statusLabel(AnalysisOverviewStatus status) {
-  return switch (status) {
-    AnalysisOverviewStatus.analysed => 'Analysed',
-    AnalysisOverviewStatus.pending => 'Pending',
-    AnalysisOverviewStatus.failed => 'Failed',
-    AnalysisOverviewStatus.inProgress => 'In progress',
-  };
 }

@@ -12,6 +12,7 @@ import '../../settings/settings_controller.dart';
 import '../widgets/brand.dart';
 import '../widgets/empty_state.dart';
 import 'player_controls.dart';
+import 'queue_sheet_drag.dart';
 import 'player_now_playing.dart';
 import 'player_panel.dart';
 import 'player_sheets.dart';
@@ -126,11 +127,7 @@ class PlayerPage extends ConsumerWidget {
       return Scaffold(
         backgroundColor: embedded ? Colors.transparent : null,
         appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Réduire',
-            onPressed: () => _collapse(context),
-            icon: const SkipIcon.collapse(size: 26),
-          ),
+          leading: _CollapseButton(onPressed: () => _collapse(context)),
         ),
         body: const EmptyState(
           title: 'Aucune lecture',
@@ -148,15 +145,12 @@ class PlayerPage extends ConsumerWidget {
         ? Colors.transparent
         : Theme.of(context).colorScheme.surface;
     final appBar = AppBar(
-      leading: IconButton(
-        tooltip: 'Réduire',
-        onPressed: () => _collapse(context),
-        icon: const SkipIcon.collapse(size: 26),
-      ),
+      leading: _CollapseButton(onPressed: () => _collapse(context)),
       actions: carMode
           ? [
               IconButton(
                 tooltip: 'Quitter le mode voiture',
+                color: PlayerHeaderInk.of(context),
                 onPressed: () {
                   ref.read(playerProvider.notifier).setCarMode(false);
                 },
@@ -426,12 +420,17 @@ class _PlaylistOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
     final surface = Theme.of(context).colorScheme.surface;
     final gradient = themed
         ? LinearGradient(colors: [surface, surface])
-        : background == null
-        ? coverPlayerGradient(const Color(0xFF121212))
-        : coverPlayerGradient(background!);
+        : coverPlayerGradient(
+            background ??
+                (brightness == Brightness.dark
+                    ? const Color(0xFF121212)
+                    : playerStageColor(brightness)),
+            brightness: brightness,
+          );
     return _PageCollapseDrag(
       onDragStart: onDragStart,
       onDragUpdate: onDragUpdate,
@@ -532,11 +531,16 @@ class _PageCollapseDragState extends State<_PageCollapseDrag> {
                 final delta = details.offsetFromOrigin;
                 if (delta.distance < kTouchSlop) return;
                 _claimed = true;
-                // Vers le bas : réduire. Ailleurs : laisser réordonner la file.
-                if (delta.dy <= delta.dx.abs()) {
+                final press = queueLongPress(
+                  reorderable: queueReorderHold(),
+                  dx: delta.dx,
+                  dy: delta.dy,
+                );
+                if (press == QueuePress.reorder) {
                   startQueueReorder();
                   return;
                 }
+                if (press != QueuePress.collapse) return;
                 _collapsing = true;
                 widget.onDragStart?.call(
                   DragStartDetails(
@@ -604,8 +608,8 @@ class _CoverBackdropState extends State<_CoverBackdrop> {
   @override
   void didUpdateWidget(covariant _CoverBackdrop oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final previous = oldWidget.tone?.background;
-    final next = widget.tone?.background;
+    final previous = oldWidget.tone?.page;
+    final next = widget.tone?.page;
     _duration = previous != null && next != null && previous != next
         ? const Duration(milliseconds: 450)
         : Duration.zero;
@@ -613,17 +617,40 @@ class _CoverBackdropState extends State<_CoverBackdrop> {
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
     final gradient = widget.tone == null
         ? LinearGradient(colors: [widget.fallback, widget.fallback])
-        : coverPlayerGradient(widget.tone!.background);
+        : coverPlayerGradient(widget.tone!.page, brightness: brightness);
     final theme = widget.tone == null
         ? Theme.of(context)
-        : playbackTheme(widget.tone!.background);
+        : playbackTheme(widget.tone!.background, brightness: brightness);
     return AnimatedContainer(
       duration: _duration,
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(gradient: gradient),
-      child: Theme(data: theme, child: widget.child),
+      child: PlayerGeneratedFill(
+        color: widget.tone?.page,
+        child: PlayerHeaderInk(
+          color: playerHeaderInk(brightness, widget.tone?.page),
+          child: Theme(data: theme, child: widget.child),
+        ),
+      ),
+    );
+  }
+}
+
+class _CollapseButton extends StatelessWidget {
+  const _CollapseButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Réduire',
+      color: PlayerHeaderInk.of(context),
+      onPressed: onPressed,
+      icon: const SkipIcon.collapse(size: 26),
     );
   }
 }

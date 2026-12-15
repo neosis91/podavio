@@ -4,11 +4,15 @@ import FlutterMacOS
 /// PCM mono 16 bits via AVFoundation. Le fichier temporaire porte
 /// `podavio-pcm-` pour que Dart puisse l’effacer sans toucher l’épisode.
 enum AudioDecodePlugin {
-  static let channelName = "fr.podavio.podavio/audio_decode"
+  static let channelName = "org.podavio.app/audio_decode"
 
   static func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: channelName, binaryMessenger: messenger)
     channel.setMethodCallHandler { call, result in
+      if call.method == "cancelDecode" {
+        result(nil)
+        return
+      }
       guard call.method == "decodeToPcm" else {
         result(FlutterMethodNotImplemented)
         return
@@ -71,11 +75,14 @@ enum AudioDecodePlugin {
     guard reader.startReading() else {
       throw reader.error ?? decodeError("Lecture audio impossible.")
     }
+    let analysis = sampleRate == 11025 ? podavio_analysis_create() : nil
+    defer { podavio_analysis_destroy(analysis) }
     let file = FileManager.default.temporaryDirectory
       .appendingPathComponent("podavio-pcm-\(UUID().uuidString).pcm")
     FileManager.default.createFile(atPath: file.path, contents: nil)
     let handle = try FileHandle(forWritingTo: file)
     var samples = 0
+    var carry: UInt8?
     var timedOut = false
     while true {
       if Date() >= deadline {
@@ -100,6 +107,7 @@ enum AudioDecodePlugin {
       }
       handle.write(data)
       samples += length / 2
+      feed(analysis, data, &carry)
     }
     try handle.close()
     if timedOut {
@@ -114,16 +122,71 @@ enum AudioDecodePlugin {
       try? FileManager.default.removeItem(at: file)
       return nil
     }
-    return [
+    var result: [String: Any] = [
       "path": file.path,
       "sampleRate": sampleRate,
       "samples": samples,
       "durationMs": samples * 1000 / sampleRate,
     ]
+    if sampleRate == 11025 {
+      attachAnalysis(analysis, to: &result)
+    }
+    return result
+  }
+
+  /// Le bloc peut se terminer sur un octet. On le garde pour le suivant,
+  /// afin que l’analyseur voie le même flux que le fichier.
+  private static func feed(
+    _ analysis: OpaquePointer?,
+    _ data: Data,
+    _ carry: inout UInt8?
+  ) {
+    guard let analysis else { return }
+    var bytes = data
+    if let pending = carry {
+      var joined = Data([pending])
+      joined.append(data)
+      bytes = joined
+      carry = nil
+    }
+    let even = bytes.count & ~1
+    if even >= 2 {
+      bytes.withUnsafeBytes { raw in
+        guard let base = raw.baseAddress else { return }
+        podavio_analysis_add_s16le(analysis, base, Int32(even))
+      }
+    }
+    if bytes.count % 2 == 1 {
+      carry = bytes[bytes.count - 1]
+    }
+  }
+
+  private static func attachAnalysis(
+    _ analysis: OpaquePointer?,
+    to result: inout [String: Any]
+  ) {
+    guard let analysis else { return }
+    var produced = PodavioAnalysisBytes()
+    podavio_analysis_finish(analysis, &produced)
+    defer { podavio_analysis_bytes_free(&produced) }
+    let fingerprint: Data
+    if let pointer = produced.fingerprint, produced.fingerprint_bytes > 0 {
+      fingerprint = Data(bytes: pointer, count: Int(produced.fingerprint_bytes))
+    } else {
+      fingerprint = Data()
+    }
+    result["fingerprint"] = FlutterStandardTypedData(bytes: fingerprint)
+    result["fingerprintMs"] = Int(produced.fingerprint_ms)
+    result["logMelMs"] = Int(produced.log_mel_ms)
+    if let pointer = produced.log_mel, produced.log_mel_bytes > 0 {
+      result["logMel"] = FlutterStandardTypedData(
+        bytes: Data(bytes: pointer, count: Int(produced.log_mel_bytes))
+      )
+    }
   }
 
   private static func decodeError(_ message: String) -> NSError {
-    NSError(domain: "fr.podavio.podavio", code: 1, userInfo: [
+    NSError(domain: "org.podavio.app", code: 1, userInfo: [
       NSLocalizedDescriptionKey: message,
     ])
   }

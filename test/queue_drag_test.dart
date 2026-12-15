@@ -28,6 +28,24 @@ void main() {
     expect(decision.locksScroll, isTrue);
   });
 
+  test('a long press on a row reorders it even when the finger moves down', () {
+    expect(
+      queueLongPress(reorderable: true, dx: 2, dy: 30),
+      QueuePress.reorder,
+    );
+  });
+
+  test('a long press away from a row collapses the player when moving down', () {
+    expect(
+      queueLongPress(reorderable: false, dx: 2, dy: 30),
+      QueuePress.collapse,
+    );
+    expect(
+      queueLongPress(reorderable: false, dx: 20, dy: 4),
+      QueuePress.ignore,
+    );
+  });
+
   test('a downward drag from the top closes the sheet', () {
     final decision = decideQueueDrag(
       locksScroll: false,

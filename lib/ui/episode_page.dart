@@ -9,10 +9,12 @@ import '../data/download_controller.dart';
 import '../data/feed_service.dart';
 import '../data/providers.dart';
 import '../l10n/l10n.dart';
+import '../player/playback_source.dart';
 import '../player/player_controller.dart';
 import '../settings/settings_controller.dart';
 import 'playlist_membership.dart';
 import 'podcast/passage_creation.dart';
+import 'podcast/podcast_list_order.dart';
 import 'podcast/cover_palette.dart';
 import 'podcast/podcast_album_header.dart';
 import 'router.dart';
@@ -24,18 +26,30 @@ import 'widgets/frosted_header.dart';
 import 'widgets/marquee_text.dart';
 
 class EpisodePage extends ConsumerWidget {
-  const EpisodePage({super.key, required this.episodeId});
+  const EpisodePage({super.key, required this.episodeId, this.onClose});
 
   final int episodeId;
+
+  /// Ferme le volet à côté de la liste, sans quitter la page du podcast.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final episode = ref.watch(episodeProvider(episodeId));
+    final close = onClose;
+    final closeBar = close == null
+        ? null
+        : FrostedAppBar(
+            automaticallyImplyLeading: false,
+            leading: BackButton(onPressed: close),
+          );
     return episode.when(
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => Scaffold(
+        appBar: closeBar,
+        body: const Center(child: CircularProgressIndicator()),
+      ),
       error: (error, _) => FrostedScaffold(
-        appBar: FrostedAppBar(),
+        appBar: closeBar ?? const FrostedAppBar(),
         body: EmptyState(
           title: 'Épisode indisponible',
           message: error.toString(),
@@ -44,23 +58,24 @@ class EpisodePage extends ConsumerWidget {
       data: (entry) {
         if (entry == null) {
           return FrostedScaffold(
-            appBar: FrostedAppBar(),
+            appBar: closeBar ?? const FrostedAppBar(),
             body: const EmptyState(
               title: 'Épisode introuvable',
               message: 'Cet épisode n’est plus dans la bibliothèque.',
             ),
           );
         }
-        return _EpisodeDetail(entry: entry);
+        return _EpisodeDetail(entry: entry, onClose: onClose);
       },
     );
   }
 }
 
 class _EpisodeDetail extends ConsumerStatefulWidget {
-  const _EpisodeDetail({required this.entry});
+  const _EpisodeDetail({required this.entry, this.onClose});
 
   final EpisodeEntry entry;
+  final VoidCallback? onClose;
 
   @override
   ConsumerState<_EpisodeDetail> createState() => _EpisodeDetailState();
@@ -69,6 +84,7 @@ class _EpisodeDetail extends ConsumerStatefulWidget {
 class _EpisodeDetailState extends ConsumerState<_EpisodeDetail> {
   final _scrollController = ScrollController();
   var _pastCover = false;
+  var _layoutWidth = 0.0;
 
   EpisodeEntry get entry => widget.entry;
 
@@ -94,11 +110,20 @@ class _EpisodeDetailState extends ConsumerState<_EpisodeDetail> {
     if (!mounted || !_scrollController.hasClients) return;
     final size = MediaQuery.sizeOf(context);
     final bar = MediaQuery.paddingOf(context).top + kToolbarHeight;
-    final past = _scrollController.offset > episodeCoverSide(size) - bar;
+    final cover = episodeCoverSide(size);
+    final side = _layoutWidth > 0 && _layoutWidth < cover
+        ? _layoutWidth
+        : cover;
+    final past = _scrollController.offset > side - bar;
     if (past != _pastCover) setState(() => _pastCover = past);
   }
 
   void _leave() {
+    final close = widget.onClose;
+    if (close != null) {
+      close();
+      return;
+    }
     if (context.canPop()) {
       context.pop();
       return;
@@ -116,9 +141,9 @@ class _EpisodeDetailState extends ConsumerState<_EpisodeDetail> {
   @override
   Widget build(BuildContext context) {
     final episode = entry.episode;
-    final player = ref.watch(playerProvider);
-    final current = player.episodeId == episode.id;
-    final playing = current && player.playing;
+    final current = ref.watch(
+      playerProvider.select((state) => state.episodeId == episode.id),
+    );
     final active = ref.watch(
       downloadProgressProvider.select((items) => items[episode.id]),
     );
@@ -145,32 +170,6 @@ class _EpisodeDetailState extends ConsumerState<_EpisodeDetail> {
                   .asData
                   ?.value ??
               Colors.black;
-    final duration = episode.durationSeconds == null
-        ? null
-        : Duration(seconds: episode.durationSeconds!);
-    final position = current
-        ? player.position
-        : Duration(milliseconds: episode.positionMs);
-    final total = current && player.duration > Duration.zero
-        ? player.duration
-        : duration;
-    final fraction = total == null || total == Duration.zero
-        ? null
-        : (position.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
-    final meta = [
-      formatDate(episode.publishedAt),
-      if (total != null) formatClock(total),
-      if (!episode.played && position > Duration.zero && total != null)
-        'reste ${formatClock(total - position)}',
-    ].where((part) => part.isNotEmpty).join(' · ');
-    final playLabel = playing
-        ? 'Pause'
-        : position > Duration.zero
-        ? 'Reprendre'
-        : episode.downloadPath != null
-        ? 'Lecture'
-        : 'Streaming';
-
     final baseTheme = Theme.of(context);
     final immersiveScheme = ColorScheme.dark(
       primary: const Color(0xFF00B0FF),
@@ -247,7 +246,12 @@ class _EpisodeDetailState extends ConsumerState<_EpisodeDetail> {
                   ),
                 ],
               ),
-              body: ColoredBox(color: color ?? Colors.black, child: child),
+              body: LayoutBuilder(
+                builder: (context, constraints) {
+                  _layoutWidth = constraints.maxWidth;
+                  return ColoredBox(color: color ?? Colors.black, child: child);
+                },
+              ),
             );
           },
           child: CustomScrollView(
@@ -256,12 +260,10 @@ class _EpisodeDetailState extends ConsumerState<_EpisodeDetail> {
               SliverToBoxAdapter(
                 child: _EpisodeCover(
                   surface: background,
+                  linkPodcast: widget.onClose == null,
                   entry: entry,
                   imageUrl: imageUrl,
                   imagePath: imagePath,
-                  meta: meta,
-                  playLabel: playLabel,
-                  playing: playing,
                   progress: progress,
                   onBack: _leave,
                   onFavorite: _toggleFavorite,
@@ -283,19 +285,7 @@ class _EpisodeDetailState extends ConsumerState<_EpisodeDetail> {
                   ),
                 ),
               ),
-              if (fraction != null && position > Duration.zero)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(32, 4, 32, 8),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(2),
-                      child: LinearProgressIndicator(
-                        value: fraction,
-                        minHeight: 4,
-                      ),
-                    ),
-                  ),
-                ),
+              SliverToBoxAdapter(child: _EpisodeLiveProgress(episode: episode)),
               SliverToBoxAdapter(
                 child: PodcastDescription(
                   html: episode.description,
@@ -326,7 +316,13 @@ class _EpisodeDetailState extends ConsumerState<_EpisodeDetail> {
       await player.toggle();
       return;
     }
-    await player.playEntry(entry);
+    await player.playEntry(
+      entry,
+      source: PlaybackSource.podcast(
+        entry.podcast.id,
+        oldestFirst: ref.read(podcastListReversedProvider(entry.podcast.id)),
+      ),
+    );
   }
 
   void _onDownload(double? progress) {
@@ -446,12 +442,10 @@ double episodeCoverSide(Size size) {
 
 class _EpisodeCover extends StatelessWidget {
   const _EpisodeCover({
+    required this.linkPodcast,
     required this.entry,
     required this.imageUrl,
     required this.imagePath,
-    required this.meta,
-    required this.playLabel,
-    required this.playing,
     required this.progress,
     required this.onBack,
     required this.onFavorite,
@@ -463,12 +457,10 @@ class _EpisodeCover extends StatelessWidget {
     required this.surface,
   });
 
+  final bool linkPodcast;
   final EpisodeEntry entry;
   final String? imageUrl;
   final String? imagePath;
-  final String meta;
-  final String playLabel;
-  final bool playing;
   final double? progress;
   final VoidCallback onBack;
   final VoidCallback onFavorite;
@@ -483,153 +475,151 @@ class _EpisodeCover extends StatelessWidget {
   Widget build(BuildContext context) {
     final episode = entry.episode;
     final top = statusBarInset(context);
-    final side = episodeCoverSide(MediaQuery.sizeOf(context));
+    final screenSide = episodeCoverSide(MediaQuery.sizeOf(context));
     final headers = podcastAuthHeaders(
       username: entry.podcast.authUsername,
       password: entry.podcast.authPassword,
     );
     final downloaded = episode.downloadPath != null;
 
-    return Column(
-      children: [
-        Center(
-          child: SizedBox(
-            width: side,
-            height: side,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                PodcastCover(
-                  url: imageUrl,
-                  localPath: imagePath,
-                  label: episode.title,
-                  colorKey: entry.podcast.title,
-                  httpHeaders: headers,
-                  radius: 0,
-                  expand: true,
-                  fit: BoxFit.contain,
-                  ecoTintFromImage: true,
-                ),
-                Positioned(
-                  top: top + 12,
-                  left: 12,
-                  child: _CoverIconButton(
-                    tooltip: 'Retour',
-                    onPressed: onBack,
-                    icon: Icons.arrow_back,
-                  ),
-                ),
-                Positioned(
-                  top: top + 12,
-                  right: 12,
-                  child: _HeartButton(
-                    favorite: episode.favorite,
-                    onPressed: onFavorite,
-                    size: 28,
-                    circled: true,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-          child: Column(
-            children: [
-              Text(
-                episode.title,
-                textAlign: TextAlign.center,
-                style: coverTextStyle(
-                  Theme.of(context).textTheme.titleLarge,
-                  surface,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final side = screenSide > constraints.maxWidth
+            ? constraints.maxWidth
+            : screenSide;
+        return Column(
+          children: [
+            Center(
+              child: SizedBox(
+                width: side,
+                height: side,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    PodcastCover(
+                      url: imageUrl,
+                      localPath: imagePath,
+                      label: episode.title,
+                      colorKey: entry.podcast.title,
+                      httpHeaders: headers,
+                      radius: 0,
+                      expand: true,
+                      fit: BoxFit.contain,
+                      ecoTintFromImage: true,
+                    ),
+                    Positioned(
+                      top: top + 12,
+                      left: 12,
+                      child: _CoverIconButton(
+                        tooltip: 'Retour',
+                        onPressed: onBack,
+                        icon: Icons.arrow_back,
+                      ),
+                    ),
+                    Positioned(
+                      top: top + 12,
+                      right: 12,
+                      child: _HeartButton(
+                        favorite: episode.favorite,
+                        onPressed: onFavorite,
+                        size: 28,
+                        circled: true,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 4),
-              GestureDetector(
-                onTap: () => context.push(AppRoutes.podcast(entry.podcast.id)),
-                child: Text(
-                  entry.podcast.title,
-                  textAlign: TextAlign.center,
-                  style: coverTextStyle(
-                    Theme.of(context).textTheme.titleSmall,
-                    surface,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+              child: Column(
+                children: [
+                  Text(
+                    episode.title,
+                    textAlign: TextAlign.center,
+                    style: coverTextStyle(
+                      Theme.of(context).textTheme.titleLarge,
+                      surface,
+                    ),
                   ),
+                  const SizedBox(height: 4),
+                  GestureDetector(
+                    onTap: linkPodcast
+                        ? () =>
+                              context.push(AppRoutes.podcast(entry.podcast.id))
+                        : null,
+                    child: Text(
+                      entry.podcast.title,
+                      textAlign: TextAlign.center,
+                      style: coverTextStyle(
+                        Theme.of(context).textTheme.titleSmall,
+                        surface,
+                      ),
+                    ),
+                  ),
+                  _EpisodeLiveMeta(episode: episode, surface: surface),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _CircleButton(
+                      tooltip: 'Ajouter à la playlist',
+                      onPressed: onPlaylist,
+                      fill: coverButtonFill(surface),
+                      ink: coverButtonInk(surface),
+                      child: const PlaylistAddIcon(size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    _CircleButton(
+                      tooltip: episode.played
+                          ? 'Marquer comme non lu'
+                          : 'Marquer comme lu',
+                      onPressed: onPlayed,
+                      fill: coverButtonFill(surface),
+                      ink: coverButtonInk(surface),
+                      child: Icon(
+                        episode.played
+                            ? Icons.mark_email_unread_outlined
+                            : Icons.check_circle_outline,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    _EpisodePlayPill(
+                      episode: episode,
+                      onPressed: onPlay,
+                      fill: coverButtonFill(surface),
+                      ink: coverButtonInk(surface),
+                    ),
+                    const SizedBox(width: 12),
+                    _DownloadButton(
+                      progress: progress,
+                      downloaded: downloaded,
+                      onPressed: onDownload,
+                      fill: coverButtonFill(surface),
+                      ink: coverButtonInk(surface),
+                    ),
+                    const SizedBox(width: 12),
+                    _CircleButton(
+                      tooltip: 'Partager',
+                      onPressed: onShare,
+                      fill: coverButtonFill(surface),
+                      ink: coverButtonInk(surface),
+                      child: const ShareIcon(size: 22),
+                    ),
+                  ],
                 ),
               ),
-              if (meta.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  meta,
-                  textAlign: TextAlign.center,
-                  style: coverTextStyle(
-                    Theme.of(context).textTheme.bodyMedium,
-                    surface,
-                    alpha: 0.77,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _CircleButton(
-                  tooltip: 'Ajouter à la playlist',
-                  onPressed: onPlaylist,
-                  fill: coverButtonFill(surface),
-                  ink: coverButtonInk(surface),
-                  child: const PlaylistAddIcon(size: 22),
-                ),
-                const SizedBox(width: 12),
-                _CircleButton(
-                  tooltip: episode.played
-                      ? 'Marquer comme non lu'
-                      : 'Marquer comme lu',
-                  onPressed: onPlayed,
-                  fill: coverButtonFill(surface),
-                  ink: coverButtonInk(surface),
-                  child: Icon(
-                    episode.played
-                        ? Icons.mark_email_unread_outlined
-                        : Icons.check_circle_outline,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                _PlayPill(
-                  label: playLabel,
-                  playing: playing,
-                  onPressed: onPlay,
-                  fill: coverButtonFill(surface),
-                  ink: coverButtonInk(surface),
-                ),
-                const SizedBox(width: 12),
-                _DownloadButton(
-                  progress: progress,
-                  downloaded: downloaded,
-                  onPressed: onDownload,
-                  fill: coverButtonFill(surface),
-                  ink: coverButtonInk(surface),
-                ),
-                const SizedBox(width: 12),
-                _CircleButton(
-                  tooltip: 'Partager',
-                  onPressed: onShare,
-                  fill: coverButtonFill(surface),
-                  ink: coverButtonInk(surface),
-                  child: const ShareIcon(size: 22),
-                ),
-              ],
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
@@ -730,6 +720,125 @@ class _CoverIconButton extends StatelessWidget {
         shape: const CircleBorder(),
       ),
       icon: Icon(icon, color: Colors.white),
+    );
+  }
+}
+
+({Duration position, Duration? total, bool playing}) _episodeLive(
+  WidgetRef ref,
+  Episode episode,
+) {
+  final playback = ref.watch(
+    playerProvider.select((state) {
+      if (state.episodeId != episode.id) return null;
+      return (
+        playing: state.playing,
+        position: state.position,
+        duration: state.duration,
+      );
+    }),
+  );
+  final stored = episode.durationSeconds == null
+      ? null
+      : Duration(seconds: episode.durationSeconds!);
+  if (playback == null) {
+    return (
+      position: Duration(milliseconds: episode.positionMs),
+      total: stored,
+      playing: false,
+    );
+  }
+  return (
+    position: playback.position,
+    total: playback.duration > Duration.zero ? playback.duration : stored,
+    playing: playback.playing,
+  );
+}
+
+class _EpisodeLiveMeta extends ConsumerWidget {
+  const _EpisodeLiveMeta({required this.episode, required this.surface});
+
+  final Episode episode;
+  final Color surface;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final live = _episodeLive(ref, episode);
+    final total = live.total;
+    final meta = [
+      formatDate(episode.publishedAt),
+      if (total != null) formatClock(total),
+      if (!episode.played && live.position > Duration.zero && total != null)
+        'reste ${formatClock(total - live.position)}',
+    ].where((part) => part.isNotEmpty).join(' · ');
+    if (meta.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Text(
+        meta,
+        textAlign: TextAlign.center,
+        style: coverTextStyle(
+          Theme.of(context).textTheme.bodyMedium,
+          surface,
+          alpha: 0.77,
+        ),
+      ),
+    );
+  }
+}
+
+class _EpisodePlayPill extends ConsumerWidget {
+  const _EpisodePlayPill({
+    required this.episode,
+    required this.onPressed,
+    required this.fill,
+    required this.ink,
+  });
+
+  final Episode episode;
+  final VoidCallback onPressed;
+  final Color fill;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final live = _episodeLive(ref, episode);
+    final label = live.playing
+        ? 'Pause'
+        : live.position > Duration.zero
+        ? 'Reprendre'
+        : episode.downloadPath != null
+        ? 'Lecture'
+        : 'Streaming';
+    return _PlayPill(
+      label: label,
+      playing: live.playing,
+      onPressed: onPressed,
+      fill: fill,
+      ink: ink,
+    );
+  }
+}
+
+class _EpisodeLiveProgress extends ConsumerWidget {
+  const _EpisodeLiveProgress({required this.episode});
+
+  final Episode episode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final live = _episodeLive(ref, episode);
+    final total = live.total;
+    if (total == null || total == Duration.zero) return const SizedBox.shrink();
+    if (live.position <= Duration.zero) return const SizedBox.shrink();
+    final fraction = (live.position.inMilliseconds / total.inMilliseconds)
+        .clamp(0.0, 1.0);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 4, 32, 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(2),
+        child: LinearProgressIndicator(value: fraction, minHeight: 4),
+      ),
     );
   }
 }

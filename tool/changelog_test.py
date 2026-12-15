@@ -192,5 +192,83 @@ class PullRequestTest(unittest.TestCase):
             changelog.check_pr("develop", root=self.root)
 
 
+class BetaVersionTest(unittest.TestCase):
+    def test_a_beta_sits_between_the_installed_release_and_the_next_stable(self):
+        installed = 2026 * 10000 + 11 * 100 + 21
+        beta = changelog.android_version_code("2026.12.0", 1)
+        stable = changelog.android_version_code("2026.12.0")
+        self.assertEqual(stable, 2026 * 1_000_000 + 12 * 10_000)
+        self.assertGreater(beta, installed)
+        self.assertLess(beta, stable)
+
+    def test_the_next_patch_still_replaces_its_betas(self):
+        previous = changelog.android_version_code("2026.12.0")
+        beta = changelog.android_version_code("2026.12.1", 1)
+        stable = changelog.android_version_code("2026.12.1")
+        self.assertGreater(beta, previous)
+        self.assertLess(beta, stable)
+        self.assertEqual(
+            changelog.windows_product_version("2026.12.1", 1),
+            "26.12.1",
+        )
+        self.assertEqual(changelog.windows_product_version("2026.12.0"), "26.12.0")
+        self.assertEqual(changelog.windows_product_version("2026.12.1"), "26.12.10")
+
+    def test_a_december_beta_stays_before_the_december_release_on_windows(self):
+        windows = changelog.windows_product_version("2026.12.0", 1, "2026.11.21")
+        self.assertEqual(windows, "26.11.211")
+        installed = tuple(int(part) for part in "26.11.21".split("."))
+        beta = tuple(int(part) for part in windows.split("."))
+        self.assertLess(installed, beta)
+        self.assertLess(beta, (26, 12, 0))
+
+    def test_debian_orders_the_beta_before_the_stable_version(self):
+        self.assertEqual(changelog.debian_version("2026.12.0-beta.1"), "2026.12.0~beta.1")
+        self.assertEqual(changelog.debian_version("2026.12.0"), "2026.12.0")
+
+    def test_beta_tags_follow_the_ones_already_published(self):
+        releases = [("2026.11.21", ["Shipped."])]
+        today = dt.date(2026, 12, 14)
+        self.assertEqual(
+            changelog.beta_tag(releases, today, [], True),
+            "2026.12.0-beta.1",
+        )
+        self.assertEqual(
+            changelog.beta_tag(
+                releases,
+                today,
+                ["2026.12.0-beta.1 android-arm64", "2026.11.21"],
+                True,
+            ),
+            "2026.12.0-beta.2",
+        )
+        open_release = [("2026.12.0", ["In progress."]), ("2026.11.21", ["Shipped."])]
+        self.assertEqual(
+            changelog.beta_tag(open_release, today, [], False),
+            "2026.12.0-beta.1",
+        )
+        with self.assertRaises(SystemExit):
+            changelog.beta_tag(
+                releases,
+                today,
+                [f"2026.12.0-beta.{number} android-arm64" for number in range(1, 100)],
+                True,
+            )
+
+    def test_a_debug_build_uses_the_same_base_as_the_beta(self):
+        releases = [("2026.11.21", ["Shipped."])]
+        today = dt.date(2026, 12, 15)
+        name, code = changelog.debug_version(releases, today, True)
+        self.assertEqual(name, "2026.12.0-debug")
+        self.assertEqual(code, changelog.android_version_code("2026.12.0"))
+        open_name, open_code = changelog.debug_version(
+            [("2026.12.0", ["In progress."])],
+            today,
+            False,
+        )
+        self.assertEqual(open_name, "2026.12.0-debug")
+        self.assertEqual(open_code, code)
+
+
 if __name__ == "__main__":
     unittest.main()

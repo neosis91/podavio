@@ -181,7 +181,7 @@ static gchar* resolve_podavio_icon_path() {
 }
 
 // Wayland ignore gtk_window_set_icon* : l’icône vient du .desktop dont le
-// nom = application-id (ici fr.podavio.podavio.desktop).
+// nom = application-id (ici org.podavio.app.desktop).
 static void install_wayland_desktop_entry() {
   g_autofree gchar* exe_path = resolve_exe_path();
   g_autofree gchar* icon_src = resolve_podavio_icon_path();

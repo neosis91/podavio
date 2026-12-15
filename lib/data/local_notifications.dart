@@ -17,7 +17,7 @@ const podavioNotificationSettings = InitializationSettings(
   linux: LinuxInitializationSettings(defaultActionName: 'Ouvrir'),
   windows: WindowsInitializationSettings(
     appName: 'Podavio',
-    appUserModelId: 'fr.podavio.podavio',
+    appUserModelId: 'org.podavio.app',
     guid: '8f3c2a91-6d4e-4b7a-9c15-2e6f0a8b4d31',
   ),
 );

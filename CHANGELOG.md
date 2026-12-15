@@ -5,6 +5,7 @@ une puce en anglais, une ou deux phrases. Le nom du fichier, en minuscules
 et avec des tirets, fixe l’ordre. Quand la pull request est fusionnée dans
 `develop`, ces fichiers sont rassemblés sous un titre `## AAAA.M.N`.
 La fusion de `develop` dans `main` publie cette version.
+L’action GitHub « Beta », lancée à la main, compile une cible de `develop`. Le fichier se télécharge sur le run et n’est pas publié.
 `python3 tool/changelog.py collect` fait le même rassemblement.
 Une pull request vers `develop` sans fragment porte `[skip changelog]`
 dans son titre, ou l’étiquette `skip-changelog`.

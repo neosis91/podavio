@@ -119,6 +119,44 @@ void main() {
       isNot(isA<ModalBottomSheetRoute<dynamic>>()),
     );
   });
+
+  testWidgets('every sheet uses the podcast action title size', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showAppModalBottomSheet<void>(
+                context: context,
+                builder: (context) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const ListTile(title: Text('Actualiser ce flux')),
+                    Text(
+                      'Petit',
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+              ),
+              child: const Text('Ouvrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Ouvrir'));
+    await tester.pumpAndSettle();
+
+    double sizeOf(String label) {
+      final element = tester.element(find.text(label));
+      final explicit = tester.widget<Text>(find.text(label)).style?.fontSize;
+      return explicit ?? DefaultTextStyle.of(element).style.fontSize!;
+    }
+
+    expect(sizeOf('Petit'), sizeOf('Actualiser ce flux'));
+    expect(sizeOf('Actualiser ce flux'), 16);
+  });
 }
 
 class _Harness {

@@ -109,6 +109,32 @@ void main() {
     await analyzer.findSegments(1);
   });
 
+  test('a status change reaches the screens that watch it', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(_draft())).podcastId;
+    final episodeId = (await database.watchEpisodes(podcastId: podcastId).first)
+        .single
+        .episode
+        .id;
+    final seen = <String?>[];
+    final subscription = database
+        .watchFingerprintStatus(episodeId)
+        .listen(seen.add);
+    addTearDown(subscription.cancel);
+
+    await Future<void>.delayed(Duration.zero);
+    expect(seen, [null]);
+
+    await database.markFingerprintRunning(episodeId);
+    await Future<void>.delayed(Duration.zero);
+    expect(seen.last, 'running');
+
+    await database.markFingerprintDone(episodeId);
+    await Future<void>.delayed(Duration.zero);
+    expect(seen.last, 'done');
+  });
+
   test('queries store fingerprints, templates and reviews', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
@@ -552,6 +578,73 @@ void main() {
       heldIds: <int>{},
     );
     expect(plain, isNull);
+  });
+
+  test('podcast passages keep the episode and the added name', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(
+      const FeedDraft(
+        feedUrl: 'https://example.com/feed.xml',
+        title: 'Essai',
+        author: 'Auteur',
+        description: 'Description',
+        episodes: [
+          EpisodeDraft(
+            guid: 'a',
+            title: 'Un',
+            description: 'Notes',
+            audioUrl: 'https://example.com/a.mp3',
+            publishedAt: null,
+          ),
+          EpisodeDraft(
+            guid: 'b',
+            title: 'Deux',
+            description: 'Notes',
+            audioUrl: 'https://example.com/b.mp3',
+          ),
+        ],
+      ),
+    )).podcastId;
+    final episodes = await database.episodesForPodcast(podcastId);
+    final first = episodes.firstWhere((row) => row.title == 'Un');
+    final second = episodes.firstWhere((row) => row.title == 'Deux');
+    final templateId = await database.insertSegmentTemplate(
+      podcastId: podcastId,
+      kind: SkipSegmentKind.ad,
+      label: 'Spot radio',
+      durationMs: 15000,
+    );
+    await database.insertSkipSegment(
+      episodeId: first.id,
+      startMs: 1000,
+      endMs: 16000,
+      kind: SkipSegmentKind.ad,
+      source: SkipSegmentSource.manual,
+      templateId: templateId,
+    );
+    await database.insertSkipSegment(
+      episodeId: second.id,
+      startMs: 4000,
+      endMs: 19000,
+      kind: SkipSegmentKind.ad,
+      source: SkipSegmentSource.fingerprint,
+      templateId: templateId,
+    );
+    await database.insertSkipSegment(
+      episodeId: first.id,
+      startMs: 30000,
+      endMs: 40000,
+      kind: SkipSegmentKind.ad,
+      source: SkipSegmentSource.fingerprint,
+    );
+
+    final rows = await database.watchPodcastPassages(podcastId).first;
+    expect(rows, hasLength(2));
+    expect(
+      rows.map((row) => (row.episodeTitle, row.label)).toList(),
+      containsAll([('Un', 'Spot radio'), ('Deux', 'Spot radio')]),
+    );
   });
 }
 

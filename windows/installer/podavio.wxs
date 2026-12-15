@@ -3,7 +3,8 @@
   Un seul fichier .msi. Le programme installé reste un dossier : Windows charge
   les bibliothèques à côté de podavio.exe.
   UpgradeCode est stable : le changer ferait de la mise à jour un second logiciel.
-  ProductVersion est AAAA%100.M.N, parce que le numéro majeur d’un MSI ne dépasse pas 255.
+  ProductVersion est AAAA%100.M.(N×10), parce que le numéro majeur d’un MSI ne dépasse pas 255.
+  Le pas de 10 laisse neuf numéros pour une bêta compilée depuis develop.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package

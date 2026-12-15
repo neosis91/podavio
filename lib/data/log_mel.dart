@@ -73,12 +73,28 @@ PcmAnalysis analyzePcmFileSync(String path) {
 /// l’ordonnancement. `fast` ne s’arrête presque pas.
 Future<PcmAnalysis> analyzePcmFilePaced(
   String path,
-  String Function() slow,
-) async {
-  final reader = _PcmReader(path);
+  String Function() slow, {
+  void Function(String phase)? onPhase,
+  bool Function()? sealed,
+}) async {
+  final reader = _PcmReader(
+    path,
+    melSamples: sealed == null
+        ? null
+        : (logMelSearchWindowMs * logMelSampleRate) ~/ 1000,
+  );
   var chunks = 0;
   try {
-    while (reader.pull()) {
+    while (true) {
+      if (!reader.pull()) {
+        if (sealed == null) break;
+        if (File('$path.fail').existsSync()) {
+          throw StateError('PCM disparu');
+        }
+        if (sealed()) break;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        continue;
+      }
       chunks++;
       final mode = slow();
       if (mode == 'play') {
@@ -91,21 +107,88 @@ Future<PcmAnalysis> analyzePcmFilePaced(
         await Future<void>.delayed(Duration.zero);
       }
     }
-    return reader.finish();
+    return reader.finish(onPhase: onPhase);
   } finally {
     reader.close();
   }
+}
+
+/// Parole et enveloppe, une fois l’empreinte déjà calculée ailleurs.
+class PcmRemainder {
+  const PcmRemainder({
+    required this.speech,
+    required this.envelope,
+    required this.peakRss,
+    required this.retainedBytes,
+    required this.elapsedMs,
+    required this.speechMs,
+  });
+
+  final Uint8List speech;
+  final Uint8List envelope;
+  final int peakRss;
+  final int retainedBytes;
+  final int elapsedMs;
+  final int speechMs;
+}
+
+/// Lit [path] pour la parole et l’enveloppe seulement.
+///
+/// L’empreinte et le log-mel viennent du décodage natif. Le fichier est
+/// le même PCM 11 025 Hz que [analyzePcmFileSync].
+PcmRemainder analyzePcmRemainderSync(String path) {
+  final watch = Stopwatch()..start();
+  final input = File(path).openSync();
+  final speech = SpeechTimelineBuilder();
+  final envelope = EnergyEnvelopeBuilder();
+  final raw = Uint8List(8192 * 2);
+  var peakRss = _rss();
+  var retained = 0;
+  var speechUs = 0;
+  try {
+    while (true) {
+      final read = input.readIntoSync(raw);
+      final even = read & ~1;
+      if (even < 2) break;
+      if (even < read) {
+        input.setPositionSync(input.positionSync() - 1);
+      }
+      final slice = Int16List.sublistView(raw, 0, even);
+      final spoken = Stopwatch()..start();
+      speech.add(slice);
+      speechUs += spoken.elapsedMicroseconds;
+      envelope.add(slice);
+      final held = raw.length + speech.retainedBytes + envelope.retainedBytes;
+      if (held > retained) retained = held;
+      final rss = _rss();
+      if (rss > peakRss) peakRss = rss;
+    }
+  } finally {
+    input.closeSync();
+  }
+  final speechBytes = speech.finish();
+  final wave = envelope.finish();
+  final endHeld = speechBytes.length + wave.length;
+  if (endHeld > retained) retained = endHeld;
+  return PcmRemainder(
+    speech: speechBytes,
+    envelope: wave,
+    peakRss: peakRss,
+    retainedBytes: retained,
+    elapsedMs: watch.elapsedMilliseconds,
+    speechMs: speechUs ~/ 1000,
+  );
 }
 
 /// Lecteur de PCM par blocs. L’empreinte, la parole, l’enveloppe et le
 /// rééchantillonnage avancent ensemble. Seules les 180 premières secondes
 /// du log-mel sont gardées.
 class _PcmReader {
-  _PcmReader(String path)
+  _PcmReader(String path, {int? melSamples})
     : _watch = Stopwatch()..start(),
       _input = File(path).openSync(),
       _resampler = LogMelResampler(
-        maxSamples: _melCap(File(path).lengthSync()),
+        maxSamples: melSamples ?? _melCap(File(path).lengthSync()),
       ),
       _peakRss = _rss();
 
@@ -124,7 +207,6 @@ class _PcmReader {
   final EnergyEnvelopeBuilder _envelope = EnergyEnvelopeBuilder();
   final LogMelResampler _resampler;
   final Uint8List _raw = Uint8List(8192 * 2);
-  final Int16List _piece = Int16List(8192);
   var _retained = 0;
   var _peakRss = 0;
   var _fingerprintUs = 0;
@@ -137,15 +219,12 @@ class _PcmReader {
 
   bool pull() {
     final read = _input.readIntoSync(_raw);
-    if (read < 2) return false;
-    final samples = read ~/ 2;
-    final view = ByteData.sublistView(_raw, 0, samples * 2);
-    for (var i = 0; i < samples; i++) {
-      _piece[i] = view.getInt16(i * 2, Endian.little);
+    final even = read & ~1;
+    if (even < 2) return false;
+    if (even < read) {
+      _input.setPositionSync(_input.positionSync() - 1);
     }
-    final slice = samples == _piece.length
-        ? _piece
-        : Int16List.sublistView(_piece, 0, samples);
+    final slice = Int16List.sublistView(_raw, 0, even);
     final finger = Stopwatch()..start();
     _hasher.add(slice);
     _fingerprintUs += finger.elapsedMicroseconds;
@@ -166,7 +245,8 @@ class _PcmReader {
     return true;
   }
 
-  PcmAnalysis finish() {
+  PcmAnalysis finish({void Function(String phase)? onPhase}) {
+    onPhase?.call('spectrogram');
     final fingerprint = _hasher.finish();
     final melWatch = Stopwatch()..start();
     final clip = computeLogMel(_resampler.output);

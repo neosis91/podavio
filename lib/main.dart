@@ -24,6 +24,9 @@ Future<void> _start() async {
   WidgetsFlutterBinding.ensureInitialized();
   await _ensureMpvCacheDir();
   JustAudioMediaKit.title = 'Podavio';
+  // 8 Mo de paquets devant la tête de lecture. Le retour est borné
+  // plus bas dans le lecteur : un podcast n’a pas besoin de 32 Mo de chaque côté.
+  JustAudioMediaKit.bufferSize = 8 * 1024 * 1024;
   JustAudioMediaKit.ensureInitialized();
   await _startMediaSession();
   for (final code in supportedInterfaceLanguageCodes) {

@@ -601,6 +601,62 @@ void main() {
       second,
       third,
     ]);
+
+    await database.removeFromQueue(outside);
+    await database.queueNext(outside);
+    final headed = await database.watchEpisodeWindow(queuedOnly: true).first;
+    expect(headed.first.episode.id, outside);
+  });
+
+  test('play next inserts into the playlist after the current episode', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final podcastId = (await database.saveFeed(
+      const FeedDraft(
+        feedUrl: 'https://example.com/feed.xml',
+        title: 'Essai',
+        author: 'Auteur',
+        description: '',
+        episodes: [
+          EpisodeDraft(
+            guid: 'a',
+            title: 'Un',
+            description: '',
+            audioUrl: 'https://example.com/1.mp3',
+          ),
+          EpisodeDraft(
+            guid: 'b',
+            title: 'Deux',
+            description: '',
+            audioUrl: 'https://example.com/2.mp3',
+          ),
+          EpisodeDraft(
+            guid: 'c',
+            title: 'Trois',
+            description: '',
+            audioUrl: 'https://example.com/3.mp3',
+          ),
+        ],
+      ),
+    )).podcastId;
+    final episodes = await database.watchEpisodes(podcastId: podcastId).first;
+    final byTitle = {
+      for (final entry in episodes) entry.episode.title: entry.episode.id,
+    };
+    final playlist = await database.createPlaylist('Soir');
+    await database.addToPlaylist(playlist, byTitle['Un']!);
+    await database.addToPlaylist(playlist, byTitle['Deux']!);
+    await database.playlistNext(
+      playlist,
+      byTitle['Trois']!,
+      afterEpisodeId: byTitle['Un']!,
+    );
+    expect(
+      (await database.watchPlaylistEpisodes(playlist).first)
+          .map((entry) => entry.episode.title)
+          .toList(),
+      ['Un', 'Trois', 'Deux'],
+    );
   });
 
   test('custom playlists keep order and the default one stays', () async {

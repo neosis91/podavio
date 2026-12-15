@@ -32,13 +32,10 @@ class PodavioApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Podavio',
       theme: fromWallpaper == null
-          ? buildLightTheme(settings.accent)
+          ? buildLightTheme()
           : themeFromScheme(fromWallpaper.light),
       darkTheme: fromWallpaper == null
-          ? buildDarkTheme(
-              settings.accent,
-              pureBlack: settings.pureBlack || settings.ecoMode,
-            )
+          ? buildDarkTheme(pureBlack: settings.pureBlack || settings.ecoMode)
           : themeFromScheme(
               fromWallpaper.dark,
               pureBlack: settings.pureBlack || settings.ecoMode,

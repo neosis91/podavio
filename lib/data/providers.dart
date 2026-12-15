@@ -104,6 +104,14 @@ final episodeProvider = StreamProvider.family<EpisodeEntry?, int>((ref, id) {
   return ref.watch(databaseProvider).watchEpisode(id);
 });
 
+/// `done`, `running`, `failed`, ou `null` si l’épisode n’a pas d’empreinte.
+final episodeFingerprintStatusProvider = StreamProvider.family<String?, int>((
+  ref,
+  id,
+) {
+  return ref.watch(databaseProvider).watchFingerprintStatus(id);
+});
+
 /// Chapitres d’un épisode (chargement lazy depuis l’URL Podcast Index).
 final chaptersProvider = StreamProvider.family<List<EpisodeChapter>, int>((
   ref,
@@ -117,6 +125,12 @@ final chaptersProvider = StreamProvider.family<List<EpisodeChapter>, int>((
 final activeSkipSegmentsProvider =
     StreamProvider.family<List<SkipSegment>, int>((ref, id) {
       return ref.watch(databaseProvider).watchActiveSkipSegments(id);
+    });
+
+/// Passages actifs d’un podcast, avec le nom et l’épisode.
+final podcastPassagesProvider =
+    StreamProvider.family<List<PodcastPassageRow>, int>((ref, podcastId) {
+      return ref.watch(databaseProvider).watchPodcastPassages(podcastId);
     });
 
 /// Chapitres du flux, avec les passages détectés insérés dedans.

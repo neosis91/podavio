@@ -366,8 +366,9 @@ class DownloadProgressNotifier extends Notifier<Map<int, double>> {
     }
   }
 
-  /// Empreinte du fichier terminé, puis recherche des passages du podcast.
-  /// La file traite un épisode à la fois, y compris les URI `content:`.
+  /// Empreinte du fichier terminé. Une seule analyse tourne : si une
+  /// autre n’est pas finie, celle-ci attend. Le téléchargement suivant
+  /// n’est pas couplé à cette attente.
   Future<void> _analyzeDownloaded(int episodeId) async {
     try {
       if (!ref.mounted) return;

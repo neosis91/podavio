@@ -166,6 +166,20 @@ void main() {
       findsOneWidget,
     );
     expect(container.read(settingsProvider).automaticDownload, isFalse);
+    expect(container.read(settingsProvider).enqueueDownloads, isFalse);
+    expect(container.read(settingsProvider).dequeueDeletedDownloads, isFalse);
+    expect(
+      tester.widget<SwitchListTile>(
+        find.widgetWithText(SwitchListTile, 'Ajouter à la playlist'),
+      ).value,
+      isFalse,
+    );
+    expect(
+      tester.widget<SwitchListTile>(
+        find.widgetWithText(SwitchListTile, 'Retirer de la playlist'),
+      ).value,
+      isFalse,
+    );
     expect(find.byType(SwitchListTile), findsNWidgets(3));
 
     await _openChoice(tester, 'Cache d’épisodes');

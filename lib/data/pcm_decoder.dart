@@ -17,32 +17,65 @@ class DecodedPcm {
     required this.sampleRate,
     required this.samples,
     required this.durationMs,
+    this.fingerprint,
+    this.logMel,
+    this.fingerprintMs = 0,
+    this.logMelMs = 0,
   });
 
   final String path;
   final int sampleRate;
   final int samples;
   final int durationMs;
+
+  /// uint32 little-endian. Présent quand le plugin a calculé l’empreinte,
+  /// même si elle est vide. Absent : Dart la calcule encore.
+  final Uint8List? fingerprint;
+
+  /// Float32 little-endian. Absent si le passage est trop court.
+  final Uint8List? logMel;
+  final int fingerprintMs;
+  final int logMelMs;
 }
 
 /// Décode un épisode téléchargé, y compris une URI `content:`.
 abstract class PcmDecoder {
   const PcmDecoder();
 
+  /// Abandonne le décodage en cours. Sans effet s’il n’y en a pas.
+  Future<void> cancel() async {}
+
   Future<DecodedPcm?> decode(
     String path, {
     int sampleRate = chromaprintSampleRate,
     Duration? budget,
     void Function(int samples, int expected, int sampleRate)? onProgress,
+    int? untilBytes,
+    void Function()? onPostponed,
+    void Function(String path)? onPcmPath,
   });
 }
 
-const _channel = MethodChannel('fr.podavio.podavio/audio_decode');
+/// Dit au décodeur s’il doit laisser passer la lecture ou un téléchargement.
+void publishDecodeLoad({required bool playing, bool downloading = false}) {
+  if (!Platform.isAndroid) return;
+  unawaited(
+    _channel
+        .invokeMethod<void>('setDecodeLoad', {
+          'playing': playing,
+          'downloading': downloading,
+        })
+        .then((_) {}, onError: (Object _) {}),
+  );
+}
+
+const _channel = MethodChannel('org.podavio.app/audio_decode');
 const _progressEvents = EventChannel(
-  'fr.podavio.podavio/audio_decode/progress',
+  'org.podavio.app/audio_decode/progress',
 );
 
 void Function(int samples, int expected, int sampleRate)? _decodeProgress;
+void Function(String path)? _decodePcmPath;
 StreamSubscription<dynamic>? _decodeProgressSub;
 
 int? _asInt(Object? value) {
@@ -56,8 +89,13 @@ void _listenDecodeProgress() {
   _decodeProgressSub ??= _progressEvents.receiveBroadcastStream().listen((
     event,
   ) {
+    if (event is! Map) return;
+    final pcmPath = event['path'];
+    if (pcmPath is String && pcmPath.isNotEmpty) {
+      _decodePcmPath?.call(pcmPath);
+    }
     final notify = _decodeProgress;
-    if (notify == null || event is! Map) return;
+    if (notify == null) return;
     final samples = _asInt(event['samples']);
     final rate = _asInt(event['sampleRate']);
     if (samples == null || rate == null || samples <= 0 || rate <= 0) return;
@@ -71,11 +109,25 @@ class PlatformPcmDecoder extends PcmDecoder {
   const PlatformPcmDecoder();
 
   @override
+  Future<void> cancel() async {
+    try {
+      await _channel.invokeMethod<void>('cancelDecode');
+    } on MissingPluginException {
+      debugPrint('Décodage audio: canal natif absent.');
+    } on PlatformException catch (error) {
+      debugPrint('Décodage audio: ${error.message}');
+    }
+  }
+
+  @override
   Future<DecodedPcm?> decode(
     String path, {
     int sampleRate = chromaprintSampleRate,
     Duration? budget,
     void Function(int samples, int expected, int sampleRate)? onProgress,
+    int? untilBytes,
+    void Function()? onPostponed,
+    void Function(String path)? onPcmPath,
   }) async {
     final stored = path.trim();
     if (stored.isEmpty) return null;
@@ -85,7 +137,15 @@ class PlatformPcmDecoder extends PcmDecoder {
     }
     final limit = budget ?? const Duration(minutes: 6);
     if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
-      return _invoke(stored, sampleRate, limit, onProgress);
+      return _invoke(
+        stored,
+        sampleRate,
+        limit,
+        onProgress,
+        untilBytes: untilBytes,
+        onPostponed: onPostponed,
+        onPcmPath: onPcmPath,
+      );
     }
     if (Platform.isLinux || Platform.isWindows) {
       return _ffmpeg(stored, sampleRate, limit, onProgress);
@@ -98,18 +158,28 @@ class PlatformPcmDecoder extends PcmDecoder {
     String path,
     int sampleRate,
     Duration budget,
-    void Function(int samples, int expected, int sampleRate)? onProgress,
-  ) async {
+    void Function(int samples, int expected, int sampleRate)? onProgress, {
+    int? untilBytes,
+    void Function()? onPostponed,
+    void Function(String path)? onPcmPath,
+  }) async {
     _listenDecodeProgress();
     _decodeProgress = onProgress;
+    _decodePcmPath = onPcmPath;
     try {
+      final arguments = <String, Object?>{
+        'path': path,
+        'sampleRate': sampleRate,
+        'deadlineMs': budget.inMilliseconds,
+      };
+      if (untilBytes != null) arguments['untilBytes'] = untilBytes;
       final raw = await _channel
-          .invokeMethod<Object?>('decodeToPcm', {
-            'path': path,
-            'sampleRate': sampleRate,
-            'deadlineMs': budget.inMilliseconds,
-          })
+          .invokeMethod<Object?>('decodeToPcm', arguments)
           .timeout(budget + const Duration(seconds: 5));
+      if (raw is Map && raw['postponed'] == true) {
+        onPostponed?.call();
+        return null;
+      }
       return _fromMap(raw);
     } on MissingPluginException {
       debugPrint('Décodage audio: canal natif absent.');
@@ -119,6 +189,7 @@ class PlatformPcmDecoder extends PcmDecoder {
       debugPrint('Décodage audio: délai dépassé.');
     } finally {
       if (_decodeProgress == onProgress) _decodeProgress = null;
+      if (_decodePcmPath == onPcmPath) _decodePcmPath = null;
     }
     return null;
   }
@@ -291,11 +362,19 @@ DecodedPcm? _fromMap(Object? raw) {
   if (path is! String || path.isEmpty) return null;
   if (rate is! num || samples is! num || duration is! num) return null;
   if (samples <= 0) return null;
+  final fingerprint = raw['fingerprint'];
+  final logMel = raw['logMel'];
   return DecodedPcm(
     path: path,
     sampleRate: rate.toInt(),
     samples: samples.toInt(),
     durationMs: duration.toInt(),
+    fingerprint: fingerprint is Uint8List && fingerprint.lengthInBytes % 4 == 0
+        ? fingerprint
+        : null,
+    logMel: logMel is Uint8List && logMel.isNotEmpty ? logMel : null,
+    fingerprintMs: _asInt(raw['fingerprintMs']) ?? 0,
+    logMelMs: _asInt(raw['logMelMs']) ?? 0,
   );
 }
 

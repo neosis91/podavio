@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 # Release lancée par .github/workflows/release.yml
 # quand develop est fusionné dans main par un commit de merge.
+# Une bêta (.github/workflows/beta.yml) compile develop et publie une préversion.
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)"
@@ -57,17 +58,11 @@ prepare_release_notes() {
 }
 
 build_ids() {
-  rest="${VERSION#*.}"
-  month="${rest%%.*}"
-  patch="${VERSION##*.}"
-  year="${VERSION%%.*}"
-  if [ "${month}" -lt 1 ] || [ "${month}" -gt 12 ]; then
-    fail "Mois invalide dans ${VERSION}."
-  fi
-  if [ "${patch}" -gt 99 ]; then
-    fail "Le numéro ${patch} dépasse 99."
-  fi
-  BUILD="$(printf '%d%02d%02d' "${year}" "${month}" "${patch}")"
+  ids="$(python3 tool/changelog.py build-ids "${VERSION}")"
+  BUILD="$(printf '%s\n' "${ids}" | sed -n '1p')"
+  WINDOWS="$(printf '%s\n' "${ids}" | sed -n '2p')"
+  [ -n "${BUILD}" ] || fail "Numéro Android vide pour ${VERSION}."
+  [ -n "${WINDOWS}" ] || fail "Numéro Windows vide pour ${VERSION}."
 }
 
 defines() {
@@ -125,6 +120,33 @@ case "${1:-}" in
     echo "Release ${VERSION} pour ${SHA}."
     ;;
 
+  beta)
+    SHA_FULL="$(git rev-parse HEAD)"
+    SHA="$(printf '%s' "${SHA_FULL}" | cut -c1-7)"
+    top="$(python3 tool/changelog.py top)"
+    [ -n "${top}" ] || fail "CHANGELOG.md n'a pas de version."
+    pre="$(gh release view "${top}" --json isPrerelease --jq .isPrerelease 2>/dev/null || true)"
+    released_flag=""
+    if [ "${pre}" = "false" ]; then
+      released_flag="--released"
+    fi
+    case "${PODAVIO_BUILD_TARGET:-}" in
+      android-arm64|android-armeabi-v7a|android-x86_64|android-universal|android-wear|linux|windows) ;;
+      *) fail "Cible inconnue : ${PODAVIO_BUILD_TARGET:-}." ;;
+    esac
+    titles="$(gh run list --workflow beta.yml --limit 100 --json displayTitle --jq '.[].displayTitle' 2>/dev/null || true)"
+    # shellcheck disable=SC2086
+    VERSION="$(python3 tool/changelog.py beta-tag --today "$(TZ=Europe/Paris date +%F)" ${released_flag} --tags "${titles}")"
+    [ -n "${VERSION}" ] || fail "Nom de bêta vide."
+    if [ -n "${GITHUB_RUN_ID:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
+      gh api --method PATCH "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+        -f "name=${VERSION} ${PODAVIO_BUILD_TARGET}" >/dev/null
+    fi
+    echo "version=${VERSION}" >> "${GITHUB_OUTPUT:?}"
+    echo "sha=${SHA_FULL}" >> "${GITHUB_OUTPUT:?}"
+    echo "Bêta ${VERSION} (${PODAVIO_BUILD_TARGET}) pour ${SHA}."
+    ;;
+
   manual)
     [ -n "${PODAVIO_RUN_ID:-}" ] || fail "PODAVIO_RUN_ID manquant."
     sha="$(gh run view "${PODAVIO_RUN_ID}" --json headSha --jq .headSha)"
@@ -154,28 +176,70 @@ EOF
     ;;
 
   build-android)
-    # Compile le pont montre dans l’APK téléphone, et le module :wear.
+    # Compile le pont montre dans l’APK téléphone, et le module :wear
+    # quand la cible est la release complète ou la montre.
     export ORG_GRADLE_PROJECT_podavioWear=true
     [ -n "${VERSION}" ] || fail "PODAVIO_RELEASE_VERSION manquant."
     [ -f android/key.properties ] || fail "android/key.properties manquant."
     [ -f android/upload-keystore.jks ] || fail "android/upload-keystore.jks manquant."
     build_ids
-    # shellcheck disable=SC2046
-    flutter build apk --release $(defines)
-    # shellcheck disable=SC2046
-    flutter build apk --release --split-per-abi $(defines)
     mkdir -p dist/android
-    cp build/app/outputs/flutter-apk/app-release.apk \
-      "dist/android/podavio-${VERSION}-android-universal.apk"
-    cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
-      "dist/android/podavio-${VERSION}-android-armeabi-v7a.apk"
-    cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
-      "dist/android/podavio-${VERSION}-android-arm64-v8a.apk"
-    cp build/app/outputs/flutter-apk/app-x86_64-release.apk \
-      "dist/android/podavio-${VERSION}-android-x86_64.apk"
-    ( cd android && ./gradlew :wear:assembleRelease )
-    cp build/wear/outputs/apk/release/wear-release.apk \
-      "dist/android/podavio-${VERSION}-android-wear.apk"
+    target="${PODAVIO_BUILD_TARGET:-all}"
+    case "${target}" in
+      all)
+        # shellcheck disable=SC2046
+        flutter build apk --release $(defines)
+        # shellcheck disable=SC2046
+        flutter build apk --release --split-per-abi $(defines)
+        cp build/app/outputs/flutter-apk/app-release.apk \
+          "dist/android/podavio-${VERSION}-android-universal.apk"
+        cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+          "dist/android/podavio-${VERSION}-android-armeabi-v7a.apk"
+        cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+          "dist/android/podavio-${VERSION}-android-arm64-v8a.apk"
+        cp build/app/outputs/flutter-apk/app-x86_64-release.apk \
+          "dist/android/podavio-${VERSION}-android-x86_64.apk"
+        export PODAVIO_VERSION_NAME="${VERSION}"
+        export PODAVIO_VERSION_CODE="${BUILD}"
+        ( cd android && ./gradlew :wear:assembleRelease )
+        cp build/wear/outputs/apk/release/wear-release.apk \
+          "dist/android/podavio-${VERSION}-android-wear.apk"
+        ;;
+      android-arm64)
+        # shellcheck disable=SC2046
+        flutter build apk --release --split-per-abi --target-platform android-arm64 $(defines)
+        cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+          "dist/android/podavio-${VERSION}-android-arm64-v8a.apk"
+        ;;
+      android-armeabi-v7a)
+        # shellcheck disable=SC2046
+        flutter build apk --release --split-per-abi --target-platform android-arm $(defines)
+        cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+          "dist/android/podavio-${VERSION}-android-armeabi-v7a.apk"
+        ;;
+      android-x86_64)
+        # shellcheck disable=SC2046
+        flutter build apk --release --split-per-abi --target-platform android-x64 $(defines)
+        cp build/app/outputs/flutter-apk/app-x86_64-release.apk \
+          "dist/android/podavio-${VERSION}-android-x86_64.apk"
+        ;;
+      android-universal)
+        # shellcheck disable=SC2046
+        flutter build apk --release $(defines)
+        cp build/app/outputs/flutter-apk/app-release.apk \
+          "dist/android/podavio-${VERSION}-android-universal.apk"
+        ;;
+      android-wear)
+        export PODAVIO_VERSION_NAME="${VERSION}"
+        export PODAVIO_VERSION_CODE="${BUILD}"
+        ( cd android && ./gradlew :wear:assembleRelease )
+        cp build/wear/outputs/apk/release/wear-release.apk \
+          "dist/android/podavio-${VERSION}-android-wear.apk"
+        ;;
+      *)
+        fail "Cible Android inconnue : ${target}."
+        ;;
+    esac
     PODAVIO_STORE_PASS="$(sed -n 's/^storePassword=//p' android/key.properties | head -1)"
     export PODAVIO_STORE_PASS
     expected="$(
@@ -194,7 +258,9 @@ EOF
       )"
       [ "${actual}" = "${expected}" ] || fail "Signature incorrecte : ${apk}"
     done
-    upload_symbols
+    if [ "${target}" != "android-wear" ]; then
+      upload_symbols
+    fi
     ;;
 
   build-linux)
@@ -219,11 +285,7 @@ EOF
     # shellcheck disable=SC2046
     flutter build windows --release $(defines)
     source="$(cygpath -w "${PWD}/build/windows/x64/runner/Release")"
-    year="${VERSION%%.*}"
-    rest="${VERSION#*.}"
-    month="${rest%%.*}"
-    patch="${VERSION##*.}"
-    msi_version="$(printf '%d.%s.%s' "$((year % 100))" "${month}" "${patch}")"
+    msi_version="${WINDOWS}"
     dotnet tool install --global wix --version 7.0.1
     export PATH="${HOME}/.dotnet/tools:${PATH}"
     mkdir -p dist/windows
@@ -267,9 +329,13 @@ EOF
     if gh release view "${VERSION}" >/dev/null 2>&1; then
       echo "Release GitHub ${VERSION} déjà présente."
     else
-      gh release create "${VERSION}" \
-        --title "Podavio ${VERSION}" \
-        --notes "${notes}" \
+      prerelease=""
+      case "${VERSION}" in
+        *-beta.*) prerelease="--prerelease" ;;
+      esac
+      set --
+      missing=0
+      for spec in \
         "dist/android/podavio-${VERSION}-android-universal.apk#APK universel" \
         "dist/android/podavio-${VERSION}-android-armeabi-v7a.apk#APK armeabi-v7a" \
         "dist/android/podavio-${VERSION}-android-arm64-v8a.apk#APK arm64-v8a" \
@@ -279,11 +345,31 @@ EOF
         "dist/linux/podavio-${VERSION}-linux-amd64.deb#Linux amd64 (.deb)" \
         "dist/windows/podavio-${VERSION}-windows-x64.msi#Windows x64 (.msi)" \
         "dist/windows/podavio-${VERSION}-windows-x64.zip#Windows x64 (.zip)"
+      do
+        file="${spec%%#*}"
+        if [ -f "${file}" ]; then
+          set -- "$@" "${spec}"
+        else
+          echo "Absent : ${file}" >&2
+          missing=1
+        fi
+      done
+      case "${VERSION}" in
+        *-beta.*) ;;
+        *) [ "${missing}" -eq 0 ] || fail "Des fichiers de release manquent." ;;
+      esac
+      [ "$#" -gt 0 ] || fail "Aucun fichier à publier."
+      # shellcheck disable=SC2086
+      gh release create "${VERSION}" \
+        ${prerelease} \
+        --title "Podavio ${VERSION}" \
+        --notes "${notes}" \
+        "$@"
     fi
     echo "Release ${VERSION} publiée."
     ;;
 
   *)
-    fail "Usage : tool/ci/github_release.sh gate|manual|keystore|build-android|build-linux|build-windows|publish"
+    fail "Usage : tool/ci/github_release.sh gate|beta|manual|keystore|build-android|build-linux|build-windows|publish"
     ;;
 esac

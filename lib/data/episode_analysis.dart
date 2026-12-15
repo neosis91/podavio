@@ -1,14 +1,76 @@
 import 'analysis_overview.dart';
 
 /// Étapes montrées pour un épisode, dans l’ordre où l’analyse les fait.
-enum EpisodeAnalysisPhase { preparing, decoding, saving, matching }
+///
+/// Même ordre et mêmes noms que `AnalysisStep`.
+enum EpisodeAnalysisPhase {
+  preparing,
+  decoding,
+  fingerprint,
+  spectrogram,
+  saving,
+  savingWaveform,
+  savingSpectrogram,
+  matching,
+  savingMatches,
+}
 
 const episodeAnalysisPhaseLabel = <EpisodeAnalysisPhase, String>{
   EpisodeAnalysisPhase.preparing: 'Preparing the episode',
   EpisodeAnalysisPhase.decoding: 'Decoding the audio',
+  EpisodeAnalysisPhase.fingerprint:
+      'Computing the fingerprint, speech and waveform',
+  EpisodeAnalysisPhase.spectrogram: 'Computing the spectrogram',
   EpisodeAnalysisPhase.saving: 'Saving the fingerprint',
+  EpisodeAnalysisPhase.savingWaveform: 'Saving the waveform',
+  EpisodeAnalysisPhase.savingSpectrogram: 'Saving the spectrogram',
   EpisodeAnalysisPhase.matching: 'Comparing episodes',
+  EpisodeAnalysisPhase.savingMatches: 'Saving the found passages',
 };
+
+/// Texte exact d’une durée mesurée.
+///
+/// Une étape en cours suit l’horloge à la seconde. Une étape finie
+/// garde les millisecondes : `5.723 s`, ou `850 ms` sous la seconde.
+({String key, Map<String, String> params}) analysisDurationText(
+  int milliseconds, {
+  required bool running,
+}) {
+  final ms = milliseconds < 0 ? 0 : milliseconds;
+  if (!running && ms < 1000) {
+    return (key: '{milliseconds} ms', params: {'milliseconds': '$ms'});
+  }
+  final whole = ms ~/ 1000;
+  final fraction = ms % 1000;
+  final hours = whole ~/ 3600;
+  final minutes = (whole % 3600) ~/ 60;
+  final seconds = whole % 60;
+  final showFraction = !running && fraction != 0;
+  final padded = hours > 0 || minutes > 0;
+  final secondText = StringBuffer(
+    padded ? seconds.toString().padLeft(2, '0') : '$seconds',
+  );
+  if (showFraction) {
+    secondText.write('.${fraction.toString().padLeft(3, '0')}');
+  }
+  if (hours > 0) {
+    return (
+      key: '{hours} h {minutes} min {seconds} s',
+      params: {
+        'hours': '$hours',
+        'minutes': '$minutes',
+        'seconds': secondText.toString(),
+      },
+    );
+  }
+  if (minutes > 0) {
+    return (
+      key: '{minutes} min {seconds} s',
+      params: {'minutes': '$minutes', 'seconds': secondText.toString()},
+    );
+  }
+  return (key: '{seconds} s', params: {'seconds': secondText.toString()});
+}
 
 /// Ce que la base sait d’un épisode téléchargé, sans l’état en direct.
 class EpisodeAnalysisSnapshot {
@@ -89,7 +151,8 @@ List<EpisodeAnalysisStep> _steps(
   int? runningPhase,
 }) {
   if (running) {
-    final current = (runningPhase ?? 0).clamp(0, 3);
+    final last = EpisodeAnalysisPhase.values.length - 1;
+    final current = (runningPhase ?? 0).clamp(0, last);
     return [
       for (var index = 0; index < EpisodeAnalysisPhase.values.length; index++)
         EpisodeAnalysisStep(
@@ -112,7 +175,9 @@ List<EpisodeAnalysisStep> _steps(
     ];
   }
   if (episode.fingerprintStatus == 'failed') {
-    final failedAt = episode.chromaprint ? 2 : 1;
+    final failedAt = episode.chromaprint
+        ? EpisodeAnalysisPhase.saving.index
+        : EpisodeAnalysisPhase.decoding.index;
     return [
       for (var index = 0; index < EpisodeAnalysisPhase.values.length; index++)
         EpisodeAnalysisStep(
@@ -126,7 +191,9 @@ List<EpisodeAnalysisStep> _steps(
     ];
   }
   if (episode.fingerprintStatus == 'running') {
-    final current = episode.chromaprint ? 2 : 1;
+    final current = episode.chromaprint
+        ? EpisodeAnalysisPhase.saving.index
+        : EpisodeAnalysisPhase.decoding.index;
     return [
       for (var index = 0; index < EpisodeAnalysisPhase.values.length; index++)
         EpisodeAnalysisStep(
@@ -145,11 +212,10 @@ List<EpisodeAnalysisStep> _steps(
   ];
 }
 
-/// Pourcentage déjà fait sur les quatre étapes, chacune pour un quart.
+/// Pourcentage déjà fait, chaque étape comptant pour la même part.
 ///
-/// Le décodage en cours ajoute la part d’audio déjà écrite, donc cette
-/// étape avance de 25 % à 50 %. Les autres étapes en cours comptent
-/// quand elles sont finies.
+/// Le décodage en cours ajoute la part d’audio déjà écrite. Les autres
+/// étapes en cours comptent quand elles sont finies.
 int groupedStepPercent(
   List<EpisodeAnalysisStep> steps, {
   double? decodeFraction,
@@ -172,6 +238,30 @@ int groupedStepPercent(
   return percent.round();
 }
 
+/// Part du fichier déjà décodée, pendant l’étape de décodage de cet épisode.
+double? runningDecodeFraction({
+  required bool decoding,
+  int? samples,
+  int? expected,
+}) {
+  if (!decoding || samples == null || expected == null) return null;
+  if (expected <= 0 || samples <= 0) return null;
+  return samples / expected;
+}
+
+/// Texte « 12 % », ou rien quand l’épisode est déjà analysé.
+({String key, Map<String, String> params})? analysisPercentText(
+  EpisodeAnalysisView view, {
+  double? decodeFraction,
+}) {
+  if (view.status == AnalysisOverviewStatus.analysed) return null;
+  final percent = groupedStepPercent(
+    view.steps,
+    decodeFraction: decodeFraction,
+  );
+  return (key: '{percent} %', params: {'percent': '$percent'});
+}
+
 /// Vitesse mesurée sur le décodage en cours.
 class DecodePace {
   const DecodePace({
@@ -179,23 +269,78 @@ class DecodePace {
     required this.expected,
     required this.sampleRate,
     required this.started,
+    this.reportedAt,
   });
 
   final int samples;
   final int expected;
   final int sampleRate;
   final DateTime started;
+
+  /// Instant de cette mesure. L’horloge peut avancer ensuite : le temps
+  /// restant compte à rebours, il ne repart pas à la hausse.
+  final DateTime? reportedAt;
 }
 
 /// Temps qui reste à ce décodage, d’après les échantillons déjà écrits.
 Duration? remainingFromDecode(DecodePace pace, DateTime now) {
   if (pace.samples <= 0 || pace.expected <= 0) return null;
-  final elapsed = now.difference(pace.started).inMilliseconds;
+  final mark = pace.reportedAt ?? now;
+  final elapsed = mark.difference(pace.started).inMilliseconds;
   if (elapsed <= 0) return null;
   if (pace.samples >= pace.expected) return Duration.zero;
-  final left = elapsed * (pace.expected - pace.samples) ~/ pace.samples;
+  var left = elapsed * (pace.expected - pace.samples) ~/ pace.samples;
+  final since = now.difference(mark).inMilliseconds;
+  if (since > 0) left -= since;
   if (left <= 0) return Duration.zero;
   return Duration(milliseconds: left);
+}
+
+/// Temps restant affiché pendant le décodage.
+///
+/// Les premières secondes, et un rythme hors de [minMsPerAudioSecond] à
+/// [maxMsPerAudioSecond], donnent une estimation trop courte ou trop longue.
+/// On garde alors la vitesse déjà observée sur ce téléphone.
+Duration steadyDecodeRemaining({
+  required DateTime now,
+  required int? audioSeconds,
+  required DateTime? runningSince,
+  DecodePace? pace,
+  int fallbackMsPerAudioSecond = 150,
+  int minMsPerAudioSecond = 80,
+  int maxMsPerAudioSecond = 500,
+}) {
+  Duration fallback() {
+    if (audioSeconds == null || audioSeconds <= 0) return Duration.zero;
+    var ms = audioSeconds * fallbackMsPerAudioSecond;
+    if (runningSince != null) {
+      final spent = now.difference(runningSince).inMilliseconds;
+      if (spent > 0) ms = ms > spent ? ms - spent : 0;
+    }
+    return Duration(milliseconds: ms);
+  }
+
+  if (pace == null ||
+      pace.samples <= 0 ||
+      pace.expected <= 0 ||
+      pace.sampleRate <= 0) {
+    return fallback();
+  }
+  final mark = pace.reportedAt ?? now;
+  final elapsedMs = mark.difference(pace.started).inMilliseconds;
+  final decodedSeconds = pace.samples / pace.sampleRate;
+  if (elapsedMs < 3000 || decodedSeconds < 2) return fallback();
+  final msPerAudio = elapsedMs / decodedSeconds;
+  if (msPerAudio < minMsPerAudioSecond || msPerAudio > maxMsPerAudioSecond) {
+    return fallback();
+  }
+  if (pace.samples >= pace.expected) return Duration.zero;
+  final audioLeft = (pace.expected - pace.samples) / pace.sampleRate;
+  var leftMs = (audioLeft * msPerAudio).round();
+  final since = now.difference(mark).inMilliseconds;
+  if (since > 0) leftMs -= since;
+  if (leftMs <= 0) return Duration.zero;
+  return Duration(milliseconds: leftMs);
 }
 
 /// Temps avant la fin de [episodeId] : le décodage mesuré s’il est en cours,
@@ -263,7 +408,8 @@ Duration _fromRate(
   if (seconds == null || seconds <= 0) return Duration.zero;
   var ms = seconds * fallbackMsPerAudioSecond;
   if (pace != null && pace.samples > 0 && pace.sampleRate > 0) {
-    final elapsed = now.difference(pace.started).inMilliseconds;
+    final mark = pace.reportedAt ?? now;
+    final elapsed = mark.difference(pace.started).inMilliseconds;
     if (elapsed > 0) {
       ms = seconds * elapsed * pace.sampleRate ~/ pace.samples;
     }
