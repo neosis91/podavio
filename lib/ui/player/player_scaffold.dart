@@ -601,8 +601,8 @@ class _CoverBackdropState extends State<_CoverBackdrop> {
   @override
   void didUpdateWidget(covariant _CoverBackdrop oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final previous = oldWidget.tone?.background;
-    final next = widget.tone?.background;
+    final previous = oldWidget.tone?.page;
+    final next = widget.tone?.page;
     _duration = previous != null && next != null && previous != next
         ? const Duration(milliseconds: 450)
         : Duration.zero;
@@ -613,7 +613,7 @@ class _CoverBackdropState extends State<_CoverBackdrop> {
     final brightness = Theme.of(context).brightness;
     final gradient = widget.tone == null
         ? LinearGradient(colors: [widget.fallback, widget.fallback])
-        : coverPlayerGradient(widget.tone!.background, brightness: brightness);
+        : coverPlayerGradient(widget.tone!.page, brightness: brightness);
     final theme = widget.tone == null
         ? Theme.of(context)
         : playbackTheme(widget.tone!.background, brightness: brightness);
@@ -622,7 +622,7 @@ class _CoverBackdropState extends State<_CoverBackdrop> {
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(gradient: gradient),
       child: PlayerHeaderInk(
-        color: playerHeaderInk(brightness, widget.tone?.background),
+        color: playerHeaderInk(brightness, widget.tone?.page),
         child: Theme(data: theme, child: widget.child),
       ),
     );

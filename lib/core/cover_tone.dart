@@ -6,11 +6,15 @@ import 'package:flutter/material.dart';
 import 'cover_cache.dart';
 import 'theme.dart';
 
-/// Couleur de la pochette, utilisée telle quelle comme fond du lecteur.
+/// Teintes tirées de la pochette.
+///
+/// [background] est la teinte ajustée du lecteur.
+/// [page] est le fond de la page d’épisode, repris en haut du fondu.
 class CoverTone {
-  const CoverTone(this.background);
+  const CoverTone({required this.background, required this.page});
 
   final Color background;
+  final Color page;
 }
 
 /// La teinte de l’image, gardée vive, sans partir dans le blanc ni le noir.
@@ -207,7 +211,10 @@ Future<CoverTone?> loadCoverTone({
   );
   if (dominant == null) return null;
 
-  final tone = CoverTone(coverBackground(dominant));
+  final tone = CoverTone(
+    background: coverBackground(dominant),
+    page: dominant,
+  );
   _memory[key] = tone;
   if (_memory.length > 32) {
     _memory.remove(_memory.keys.first);

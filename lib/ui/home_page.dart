@@ -834,7 +834,7 @@ class _HomePageWashState extends ConsumerState<_HomePageWash> {
     if ('${currentPath ?? ''}\n${currentUrl ?? ''}' != request) return;
     setState(() {
       _loaded = request;
-      _color = tone?.background;
+      _color = tone?.page;
     });
   }
 
