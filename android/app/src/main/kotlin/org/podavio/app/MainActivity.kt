@@ -8,6 +8,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.FlutterShellArgs
+import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +52,14 @@ class MainActivity : FlutterActivity() {
             WebCompanionPlugin.attach(flutterEngine, applicationContext)
             AnalysisPlugin.attach(flutterEngine, applicationContext)
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ACTIVITY_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "moveToBackground") {
+                    result.success(moveTaskToBack(true))
+                } else {
+                    result.notImplemented()
+                }
+            }
         DatabaseExportPlugin.attach(flutterEngine) { name ->
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -95,5 +104,6 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val REQUEST_CREATE_DOCUMENT = 0x70DA
+        const val ACTIVITY_CHANNEL = "org.podavio.app/activity"
     }
 }
