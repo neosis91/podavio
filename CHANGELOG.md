@@ -10,6 +10,10 @@ L’action GitHub « Beta », lancée à la main, compile une cible de `develop`
 Une pull request vers `develop` sans fragment porte `[skip changelog]`
 dans son titre, ou l’étiquette `skip-changelog`.
 
+## 2026.12.0
+
+- A beta compiled from develop on GitHub can be limited to one target, such as Android arm64. The file stays on the workflow run and is not published as a release, so the in-app update stays on the stable release. The next stable release replaces that beta.
+
 ## 2026.11.21
 
 - The Android analysis notification updates in place while episodes remain, instead of starting the foreground service again.
