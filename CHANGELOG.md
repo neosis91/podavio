@@ -14,6 +14,12 @@ dans son titre, ou l’étiquette `skip-changelog`.
 
 - A beta compiled from develop on GitHub can be limited to one target, such as Android arm64. The file stays on the workflow run and is not published as a release, so the in-app update stays on the stable release. The next stable release replaces that beta.
 
+- While audio is playing, analysis stays in the background, including when the file is already complete.
+- The large player, a podcast’s menu and empty states, and the update dialog follow the interface language. The rest of the interface is translated into every language the app already offers.
+- Starting playback from a podcast page keeps older episodes behind the current one and newer episodes ahead, even when the page shows the newest first.
+- The download page, Podavio Web, and the other links that opened podavio.com now open podavio.org.
+
+
 ## 2026.11.21
 
 - The Android analysis notification updates in place while episodes remain, instead of starting the foreground service again.
