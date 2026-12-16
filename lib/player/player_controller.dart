@@ -707,7 +707,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
   }
 
   /// Liste reprise au redémarrage : la file si l’épisode y est, sinon son
-  /// podcast dans l’ordre de la page.
+  /// podcast du plus ancien au plus récent.
   Future<PlaybackSource> _sourceForResume(EpisodeEntry entry) async {
     final queued = await ref
         .read(databaseProvider)
@@ -716,17 +716,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     if (queued.any((item) => item.episode.id == entry.episode.id)) {
       return PlaybackSource.queue;
     }
-    return PlaybackSource.podcast(
-      entry.podcast.id,
-      oldestFirst: _oldestFirst(entry.podcast.id),
-    );
-  }
-
-  bool _oldestFirst(int podcastId) {
-    return ref
-            .read(sharedPreferencesProvider)
-            .getBool(podcastListReversedKey(podcastId)) ??
-        false;
+    return PlaybackSource.podcast(entry.podcast.id, oldestFirst: true);
   }
 
   /// Place [episodeId] juste après l’épisode en cours dans la liste suivie.

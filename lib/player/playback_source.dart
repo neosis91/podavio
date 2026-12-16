@@ -11,10 +11,11 @@ class PlaybackSource {
     EpisodeQuery(queuedOnly: true, paginated: false),
   );
 
-  /// Épisodes d’un podcast, dans l’ordre de sa page.
+  /// Épisodes d’un podcast.
   ///
-  /// Par défaut le plus récent est en tête, comme la page. [oldestFirst]
-  /// suit l’inversion mémorisée pour ce podcast.
+  /// [oldestFirst] met le plus ancien en tête : il reste en précédent, et
+  /// le plus récent passe dans À suivre. La page du podcast demande cet
+  /// ordre. Sans lui, le plus récent est en tête.
   factory PlaybackSource.podcast(int podcastId, {bool oldestFirst = false}) {
     return PlaybackSource(
       EpisodeQuery(

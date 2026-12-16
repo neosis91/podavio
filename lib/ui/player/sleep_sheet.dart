@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../../player/player_controller.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/brand.dart';
@@ -115,7 +116,7 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Timer',
+                  context.tr('Sleep timer'),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: scheme.onSurface,
@@ -125,7 +126,7 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Saisir la durée du timer',
+              context.tr('Enter the timer duration'),
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 10),
@@ -171,14 +172,14 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
                       child: DropdownButton<_SleepUnit>(
                         value: _unit,
                         isExpanded: true,
-                        items: const [
+                        items: [
                           DropdownMenuItem(
                             value: _SleepUnit.minutes,
-                            child: Text('Minutes'),
+                            child: Text(context.tr('Minutes')),
                           ),
                           DropdownMenuItem(
                             value: _SleepUnit.hours,
-                            child: Text('Heures'),
+                            child: Text(context.tr('Hours')),
                           ),
                         ],
                         onChanged: (unit) {
@@ -215,13 +216,15 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
               child: Column(
                 children: [
                   _StopSwitch(
-                    label: 'Arrêter à la fin de l’épisode',
+                    label: context.tr('Stop at the end of the episode'),
                     value: _atEnd,
                     onChanged: (value) => setState(() => _atEnd = value),
                   ),
                   Divider(height: 1, color: scheme.outlineVariant),
                   _StopSwitch(
-                    label: 'Arrêter à la fin du chapitre (si disponible)',
+                    label: context.tr(
+                      'Stop at the end of the chapter (if available)',
+                    ),
                     value: chaptersAvailable && _atChapter,
                     onChanged: chaptersAvailable
                         ? (value) => setState(() => _atChapter = value)
@@ -237,7 +240,7 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   child: Text(
-                    'Annuler',
+                    context.tr('Cancel'),
                     style: TextStyle(
                       color: accent,
                       fontWeight: FontWeight.w600,
@@ -259,8 +262,8 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
                   onPressed: _value == null || _value! <= 0
                       ? null
                       : () => _start(chaptersAvailable),
-                  child: const Text(
-                    'Démarrer le minuteur',
+                  child: Text(
+                    context.tr('Start the timer'),
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),

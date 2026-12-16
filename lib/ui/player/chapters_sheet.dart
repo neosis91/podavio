@@ -132,7 +132,10 @@ class _ChaptersSheetState extends ConsumerState<_ChaptersSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text('Chapitres', style: theme.textTheme.titleMedium),
+              child: Text(
+                context.tr('Chapters'),
+                style: theme.textTheme.titleMedium,
+              ),
             ),
             Expanded(child: body),
           ],

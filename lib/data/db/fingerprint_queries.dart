@@ -45,6 +45,29 @@ mixin _FingerprintQueries on _$AppDatabase {
     return found;
   }
 
+  /// Enveloppes des épisodes demandés. Une liste vide ne lit rien.
+  Future<Map<int, Uint8List>> fingerprintEnvelopesForEpisodes(
+    Iterable<int> episodeIds,
+  ) async {
+    final ids = episodeIds.toSet().toList();
+    if (ids.isEmpty) return const {};
+    final marks = List.filled(ids.length, '?').join(', ');
+    final rows = await customSelect(
+      'SELECT f.episode_id AS episode_id, f.envelope AS envelope '
+      'FROM episode_fingerprints f '
+      'WHERE f.episode_id IN ($marks) AND f.envelope IS NOT NULL',
+      variables: [for (final id in ids) Variable.withInt(id)],
+      readsFrom: {episodeFingerprints},
+    ).get();
+    final found = <int, Uint8List>{};
+    for (final row in rows) {
+      final bytes = row.read<Uint8List?>('envelope');
+      if (bytes == null || bytes.isEmpty) continue;
+      found[row.read<int>('episode_id')] = bytes;
+    }
+    return found;
+  }
+
   Future<EpisodeFingerprint?> fingerprintForEpisode(int episodeId) {
     return (select(
       episodeFingerprints,

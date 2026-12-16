@@ -133,7 +133,7 @@ class _NearbySharePageState extends State<NearbySharePage>
       NearbyApkFailure.unsupportedPlatform =>
         'Share nearby is only available on Android',
       NearbyApkFailure.splitsWithoutCache =>
-        'This install cannot be shared offline. Download Podavio once from podavio.com while online, then try again.',
+        'This install cannot be shared offline. Download Podavio once from podavio.org while online, then try again.',
       NearbyApkFailure.downloadFailed =>
         'Could not download a shareable APK. Check your connection and try again.',
       NearbyApkFailure.missingFile =>

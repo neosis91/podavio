@@ -39,22 +39,51 @@ void main() {
     expect(unread, isNull);
   });
 
-  test('next stays on the first queued episode when the current one is outside', () async {
+  test(
+    'next stays on the first queued episode when the current one is outside',
+    () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final ids = await _show(database);
+      await database.addToQueue(ids.middle);
+      await database.addToQueue(ids.newest);
+
+      final following = await QueueCursor().relative(
+        delta: 1,
+        source: PlaybackSource.queue,
+        episodeId: ids.oldest,
+        playNext: null,
+        database: database,
+        isDisposed: () => false,
+      );
+      expect(following?.episode.id, ids.middle);
+    },
+  );
+
+  test('a podcast keeps older episodes behind and newer ones ahead', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final ids = await _show(database);
-    await database.addToQueue(ids.middle);
-    await database.addToQueue(ids.newest);
-
-    final following = await QueueCursor().relative(
-      delta: 1,
-      source: PlaybackSource.queue,
-      episodeId: ids.oldest,
+    final source = PlaybackSource.podcast(ids.podcastId, oldestFirst: true);
+    final cursor = QueueCursor();
+    final earlier = await cursor.relative(
+      delta: -1,
+      source: source,
+      episodeId: ids.middle,
       playNext: null,
       database: database,
       isDisposed: () => false,
     );
-    expect(following?.episode.id, ids.middle);
+    expect(earlier?.episode.id, ids.oldest);
+    final following = await cursor.relative(
+      delta: 1,
+      source: source,
+      episodeId: ids.middle,
+      playNext: null,
+      database: database,
+      isDisposed: () => false,
+    );
+    expect(following?.episode.id, ids.newest);
   });
 
   test('a podcast plays toward the episode below it on the page', () async {

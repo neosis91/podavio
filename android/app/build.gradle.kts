@@ -165,6 +165,7 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // MediaBrowserServiceCompat + MediaSessionCompat pour Android Auto.
     implementation("androidx.media:media:1.7.1")
+    testImplementation("junit:junit:4.13.2")
 }
 
 // R8 est activé sur la release Flutter. Le plugin, et donc sentry-cli,

@@ -75,7 +75,9 @@ class PlayerNowPlaying extends ConsumerWidget {
                   final iconSize = side * 0.45;
                   return Center(
                     child: IconButton.filled(
-                      tooltip: playing ? 'Pause' : 'Lecture',
+                      tooltip: playing
+                          ? context.tr('Pause')
+                          : context.tr('Play'),
                       style: IconButton.styleFrom(
                         backgroundColor: theme.colorScheme.onSurface,
                         foregroundColor: theme.colorScheme.surface,
@@ -329,7 +331,7 @@ class _CoverPlayGesturesState extends ConsumerState<_CoverPlayGestures> {
   Widget build(BuildContext context) {
     final shift = _dragDx.clamp(-56.0, 56.0);
     return Tooltip(
-      message: widget.playing ? 'Pause' : 'Lecture',
+      message: widget.playing ? context.tr('Pause') : context.tr('Play'),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _toggle,
