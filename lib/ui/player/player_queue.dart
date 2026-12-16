@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/cover_tone.dart';
 import '../../data/app_database.dart';
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../../player/playback_order.dart';
 import '../../player/playback_source.dart';
 import '../../player/player_controller.dart';
@@ -233,7 +234,7 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
               if (position > 0)
                 ListTile(
                   leading: const MoveUpIcon(),
-                  title: const Text('Monter'),
+                  title: Text(sheetContext.tr('Move up')),
                   onTap: () {
                     Navigator.pop(sheetContext);
                     _move(entries, position, -1);
@@ -242,7 +243,7 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
               if (position < count - 1)
                 ListTile(
                   leading: const MoveDownIcon(),
-                  title: const Text('Descendre'),
+                  title: Text(sheetContext.tr('Move down')),
                   onTap: () {
                     Navigator.pop(sheetContext);
                     _move(entries, position, 1);
@@ -250,7 +251,7 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
                 ),
               ListTile(
                 leading: const DeleteIcon(),
-                title: const Text('Supprimer'),
+                title: Text(sheetContext.tr('Delete')),
                 onTap: () {
                   Navigator.pop(sheetContext);
                   final source = ref.read(playerProvider).playbackSource;
@@ -346,7 +347,7 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
     final collapseBar = AppBar(
       foregroundColor: headerInk,
       leading: IconButton(
-        tooltip: 'Réduire',
+        tooltip: context.tr('Collapse'),
         color: headerInk,
         onPressed: () => ref.read(playerPanelProvider.notifier).close(),
         icon: const SkipIcon.collapse(),
@@ -372,7 +373,9 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
               ),
               slivers: [
                 if (previous.isNotEmpty) ...[
-                  SliverToBoxAdapter(child: _QueueSectionTitle('Précédents')),
+                  SliverToBoxAdapter(
+                    child: _QueueSectionTitle(context.tr('Previous episodes')),
+                  ),
                   SliverList.builder(
                     itemCount: previous.length,
                     itemBuilder: (context, index) {
@@ -416,20 +419,26 @@ class _PlayerQueueState extends ConsumerState<PlayerQueue> {
                     child: Center(child: CircularProgressIndicator()),
                   )
                 else ...[
-                  SliverToBoxAdapter(child: _QueueSectionTitle('À suivre')),
+                  SliverToBoxAdapter(
+                    child: _QueueSectionTitle(context.tr('Up next')),
+                  ),
                   if (emptyQueue || upcoming.isEmpty)
                     SliverToBoxAdapter(
                       child: EmptyState(
                         title: emptyQueue
                             ? (source.isQueue
-                                  ? 'La file d’attente est vide'
-                                  : 'Cette liste est vide')
-                            : 'Rien à suivre',
+                                  ? context.tr('The queue is empty')
+                                  : context.tr('This list is empty'))
+                            : context.tr('Nothing to play next'),
                         message: emptyQueue
                             ? (source.isQueue
-                                  ? 'Ajoutez des épisodes pour les écouter les uns à la suite des autres.'
-                                  : 'Les épisodes de cette liste apparaîtront ici.')
-                            : 'Les épisodes suivants apparaîtront ici.',
+                                  ? context.tr(
+                                      'Add episodes to listen to them one after another.',
+                                    )
+                                  : context.tr(
+                                      'Episodes from this list will appear here.',
+                                    ))
+                            : context.tr('The next episodes will appear here.'),
                       ),
                     )
                   else if (editable)
@@ -775,14 +784,14 @@ class _QueueNowPlaying extends ConsumerWidget {
               ),
               if (canAdd)
                 IconButton(
-                  tooltip: 'Ajouter l’épisode',
+                  tooltip: context.tr('Add the episode'),
                   onPressed: () =>
                       ref.read(databaseProvider).queueNext(entry.episode.id),
                   icon: const PlaylistAddIcon(),
                 ),
               if (onMore != null)
                 IconButton(
-                  tooltip: 'Actions',
+                  tooltip: context.tr('Actions'),
                   onPressed: onMore,
                   icon: const MoreVertIcon(),
                 ),
@@ -830,7 +839,7 @@ class _QueueRow extends ConsumerWidget {
             ),
             if (onMore != null)
               IconButton(
-                tooltip: 'Actions',
+                tooltip: context.tr('Actions'),
                 onPressed: onMore,
                 icon: const MoreVertIcon(),
               ),

@@ -270,7 +270,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
       error: (error, _) => FrostedScaffold(
         appBar: FrostedAppBar(),
         body: EmptyState(
-          title: 'Podcast introuvable',
+          title: context.tr('Podcast not found'),
           message: error.toString(),
         ),
       ),
@@ -278,9 +278,11 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
         if (item == null) {
           return FrostedScaffold(
             appBar: FrostedAppBar(),
-            body: const EmptyState(
-              title: 'Podcast introuvable',
-              message: 'Cet abonnement n’est plus dans la bibliothèque.',
+            body: EmptyState(
+              title: context.tr('Podcast not found'),
+              message: context.tr(
+                'This subscription is no longer in the library.',
+              ),
             ),
           );
         }
@@ -479,8 +481,8 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
       if (item.subscribed)
         IconButton(
           tooltip: item.preferred
-              ? 'Retirer des préférés'
-              : 'Marquer comme préféré',
+              ? context.tr('Remove from preferred shows')
+              : context.tr('Mark as a preferred show'),
           onPressed: () => ref
               .read(databaseProvider)
               .setPodcastPreferred(item.id, preferred: !item.preferred),
@@ -490,7 +492,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
           ),
         ),
       IconButton(
-        tooltip: 'Plus',
+        tooltip: context.tr('More'),
         onPressed: () => _showPodcastActions(item),
         icon: const Icon(Icons.more_vert, color: Colors.white),
       ),
@@ -509,7 +511,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
             children: [
               ListTile(
                 leading: const Icon(Icons.refresh),
-                title: const Text('Actualiser ce flux'),
+                title: Text(sheetContext.tr('Refresh this feed')),
                 onTap: () {
                   Navigator.pop(sheetContext);
                   _refresh(context, ref, item.feedUrl);
@@ -517,7 +519,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
               ),
               ListTile(
                 leading: const Icon(Icons.bar_chart_outlined),
-                title: const Text('Informations'),
+                title: Text(sheetContext.tr('Information')),
                 onTap: () {
                   Navigator.pop(sheetContext);
                   context.push(AppRoutes.podcastAbout(item.id));
@@ -526,7 +528,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
               if (item.subscribed)
                 ListTile(
                   leading: const Icon(Icons.settings_outlined),
-                  title: const Text('Paramètres'),
+                  title: Text(sheetContext.tr('Settings')),
                   onTap: () {
                     Navigator.pop(sheetContext);
                     context.push(AppRoutes.podcastSettings(item.id));
@@ -539,8 +541,8 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
                   ),
                   title: Text(
                     item.keepUpdated
-                        ? 'Ne plus maintenir à jour'
-                        : 'Maintenir à jour',
+                        ? sheetContext.tr('Stop keeping this show updated')
+                        : sheetContext.tr('Keep this show updated'),
                   ),
                   onTap: () {
                     Navigator.pop(sheetContext);
@@ -568,7 +570,9 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
                       : Icons.delete_outline,
                 ),
                 title: Text(
-                  item.subscribed ? 'Se désabonner' : 'Retirer l’aperçu',
+                  item.subscribed
+                      ? sheetContext.tr('Unsubscribe')
+                      : sheetContext.tr('Remove the preview'),
                 ),
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -753,7 +757,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
             sliver: SliverFillRemaining(
               hasScrollBody: false,
               child: EmptyState(
-                title: 'Épisodes indisponibles',
+                title: context.tr('Episodes unavailable'),
                 message: error.toString(),
               ),
             ),
@@ -766,11 +770,13 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
       return [
         DecoratedSliver(
           decoration: BoxDecoration(color: background),
-          sliver: const SliverFillRemaining(
+          sliver: SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyState(
-              title: 'Aucun épisode',
-              message: 'Ce flux ne contient pas encore d’épisode audio.',
+              title: context.tr('No episodes'),
+              message: context.tr(
+                'This feed does not contain an audio episode yet.',
+              ),
             ),
           ),
         ),
@@ -892,20 +898,32 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(isPreview ? 'Retirer cet aperçu ?' : 'Se désabonner ?'),
+        title: Text(
+          isPreview
+              ? context.tr('Remove this preview?')
+              : context.tr('Unsubscribe?'),
+        ),
         content: Text(
           isPreview
-              ? '« ${item.title} » et ses épisodes seront retirés. Les fichiers téléchargés seront aussi supprimés.'
-              : '« ${item.title} » et ses épisodes seront retirés de Podavio. Les fichiers téléchargés seront aussi supprimés.',
+              ? context.tr(
+                  '“{title}” and its episodes will be removed. Downloaded files will be deleted too.',
+                  {'title': item.title},
+                )
+              : context.tr(
+                  '“{title}” and its episodes will be removed from Podavio. Downloaded files will be deleted too.',
+                  {'title': item.title},
+                ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annuler'),
+            child: Text(context.tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(isPreview ? 'Retirer' : 'Se désabonner'),
+            child: Text(
+              isPreview ? context.tr('Remove') : context.tr('Unsubscribe'),
+            ),
           ),
         ],
       ),
