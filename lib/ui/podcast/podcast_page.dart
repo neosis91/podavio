@@ -89,11 +89,10 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
 
   bool _reversed() => ref.read(podcastListReversedProvider(widget.podcastId));
 
+  /// La file du lecteur reste chronologique : plus ancien en précédent,
+  /// plus récent dans À suivre. La page peut afficher l’inverse.
   PlaybackSource _playbackSource() {
-    return PlaybackSource.podcast(
-      widget.podcastId,
-      oldestFirst: _reversed(),
-    );
+    return PlaybackSource.podcast(widget.podcastId, oldestFirst: true);
   }
 
   EpisodeQuery _showQuery({bool paginated = true}) {
@@ -127,9 +126,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
     if (!mounted) return;
     final source = ref.read(playerProvider).playbackSource;
     if (!_isThisShow(source)) return;
-    ref
-        .read(playerProvider.notifier)
-        .setPlaybackSource(_playbackSource());
+    ref.read(playerProvider.notifier).setPlaybackSource(_playbackSource());
   }
 
   bool _isThisShow(PlaybackSource source) {
@@ -626,10 +623,7 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
     }
     ref
         .read(playerProvider.notifier)
-        .playOrPauseEntry(
-          first,
-          source: _playbackSource(),
-        );
+        .playOrPauseEntry(first, source: _playbackSource());
   }
 
   Widget _podcastScrollView({

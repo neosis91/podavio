@@ -14,7 +14,6 @@ import '../player/player_controller.dart';
 import '../settings/settings_controller.dart';
 import 'playlist_membership.dart';
 import 'podcast/passage_creation.dart';
-import 'podcast/podcast_list_order.dart';
 import 'podcast/cover_palette.dart';
 import 'podcast/podcast_album_header.dart';
 import 'router.dart';
@@ -318,10 +317,7 @@ class _EpisodeDetailState extends ConsumerState<_EpisodeDetail> {
     }
     await player.playEntry(
       entry,
-      source: PlaybackSource.podcast(
-        entry.podcast.id,
-        oldestFirst: ref.read(podcastListReversedProvider(entry.podcast.id)),
-      ),
+      source: PlaybackSource.podcast(entry.podcast.id, oldestFirst: true),
     );
   }
 
