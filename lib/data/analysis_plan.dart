@@ -586,12 +586,39 @@ Future<void> applyLogMelFindings(
   });
 }
 
+/// Épisodes dont un passage du plan sera calé sur le silence.
+Set<int> _logMelPlanEpisodeIds(Map<Object?, Object?> plan) {
+  final ids = <int>{};
+  void add(Object? raw) {
+    if (raw is! Map) return;
+    final id = Map<Object?, Object?>.from(raw)['episodeId'];
+    if (id is int) ids.add(id);
+  }
+
+  for (final raw in plan['jingles'] as List? ?? const []) {
+    if (raw is! Map) continue;
+    final hits = Map<Object?, Object?>.from(raw)['hits'];
+    if (hits is! List) continue;
+    for (final hit in hits) {
+      add(hit);
+    }
+  }
+  for (final key in ['refinements', 'spans', 'postAd']) {
+    for (final raw in plan[key] as List? ?? const []) {
+      add(raw);
+    }
+  }
+  return ids;
+}
+
 Future<void> _applyLogMelPlan(
   AppDatabase database,
   int podcastId,
   Map<Object?, Object?> plan,
 ) async {
-  final envelopes = await database.fingerprintEnvelopes(podcastId);
+  final envelopes = await database.fingerprintEnvelopesForEpisodes(
+    _logMelPlanEpisodeIds(plan),
+  );
   ({int startMs, int endMs}) edges(int episodeId, int startMs, int endMs) {
     final envelope = envelopes[episodeId];
     if (envelope == null || envelope.isEmpty) {

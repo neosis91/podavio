@@ -205,7 +205,7 @@ object AudioDecodePlugin {
                         failed = true
                         break
                     }
-                    paced = paceDecode(paced, sealed = true)
+                    paced = paceDecode(paced)
                     var progressed = false
                     if (!inputDone) {
                         val inIndex = codec.dequeueInputBuffer(10_000)
@@ -364,7 +364,7 @@ object AudioDecodePlugin {
                             lastLength = length
                             lastGrowth = SystemClock.elapsedRealtime()
                         }
-                        paced = paceDecode(paced, sealed = length >= untilBytes)
+                        paced = paceDecode(paced)
                         // Le lecteur trame par trame reste derrière MediaExtractor.
                         // Si le fichier est fini et qu’on n’en a lu qu’une part,
                         // on s’arrête : l’analyse reprend sur le fichier complet.
@@ -524,13 +524,13 @@ object AudioDecodePlugin {
     }
 
     /// Tant qu’un téléchargement est en cours, le décodage reste à la
-    /// priorité normale sur tous les cœurs. La lecture d’un fichier encore
-    /// ouvert reste discrète. Sinon les cœurs rapides sont repris, et
-    /// reposés régulièrement si l’écran éteint les a déplacés.
-    private fun paceDecode(applied: DecodePace?, sealed: Boolean): DecodePace {
+    /// priorité normale sur tous les cœurs. Pendant la lecture, même d’un
+    /// fichier déjà complet, il reste discret. Sinon les cœurs rapides sont
+    /// repris, et reposés régulièrement si l’écran éteint les a déplacés.
+    private fun paceDecode(applied: DecodePace?): DecodePace {
         val want = when {
             downloading -> DecodePace.NORMAL
-            playing && !sealed -> DecodePace.QUIET
+            playing -> DecodePace.QUIET
             else -> DecodePace.FAST
         }
         val now = SystemClock.elapsedRealtime()
