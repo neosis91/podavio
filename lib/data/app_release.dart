@@ -10,7 +10,7 @@ import 'providers.dart';
 const githubLatestReleaseUrl =
     'https://api.github.com/repos/neosis91/podavio/releases/latest';
 const githubProjectUrl = 'https://github.com/neosis91/podavio';
-const downloadPageUrl = 'https://podavio.com/download';
+const downloadPageUrl = 'https://podavio.org/download';
 
 const _githubAssetSuffixes = {
   'android-arm64-v8a': '-android-arm64-v8a.apk',
@@ -33,7 +33,7 @@ class AppRelease {
   final DateTime? date;
   final List<String> notes;
 
-  /// URL absolue, ou chemin relatif sous podavio.com.
+  /// URL absolue, ou chemin relatif sous podavio.org.
   final Map<String, String> files;
 
   /// URL de téléchargement d’un artefact, ou null.
@@ -42,7 +42,7 @@ class AppRelease {
     if (value == null || value.isEmpty) return null;
     final absolute = Uri.tryParse(value);
     if (absolute != null && absolute.hasScheme) return absolute;
-    return Uri.parse('https://podavio.com/$value');
+    return Uri.parse('https://podavio.org/$value');
   }
 
   static AppRelease? tryParse(String body) {

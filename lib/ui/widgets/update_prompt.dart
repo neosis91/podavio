@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/app_release.dart';
+import '../../l10n/l10n.dart';
 
 /// Boîte affichée une fois par lancement quand une release plus récente existe.
 class UpdatePrompt extends ConsumerStatefulWidget {
@@ -55,21 +56,25 @@ class _UpdateDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = _releaseDate(release.date);
+    final date = _releaseDate(context, release.date);
     return PopScope(
       canPop: false,
       child: AlertDialog(
-        title: const Text('Mise à jour disponible'),
+        title: Text(context.tr('Update available')),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 400),
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('La version ${release.version} est disponible.'),
+                Text(
+                  context.tr('Version {version} is available.', {
+                    'version': release.version,
+                  }),
+                ),
                 if (date != null) ...[
                   const SizedBox(height: 4),
-                  Text('Publication : $date'),
+                  Text(context.tr('Published: {date}', {'date': date})),
                 ],
                 if (release.notes.isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -86,11 +91,11 @@ class _UpdateDialog extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annuler'),
+            child: Text(context.tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Télécharger'),
+            child: Text(context.tr('Download')),
           ),
         ],
       ),
@@ -98,8 +103,9 @@ class _UpdateDialog extends StatelessWidget {
   }
 }
 
-String? _releaseDate(DateTime? date) {
+String? _releaseDate(BuildContext context, DateTime? date) {
   if (date == null) return null;
   final day = DateTime(date.year, date.month, date.day);
-  return DateFormat.yMMMd('fr').format(day);
+  final code = InterfaceLocale.maybeOf(context)?.languageCode ?? 'fr';
+  return DateFormat.yMMMd(code).format(day);
 }

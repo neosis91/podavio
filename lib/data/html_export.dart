@@ -303,7 +303,7 @@ String _document({
     <p class="subtitle">$safeSubtitle</p>
   </header>
   $body
-  <footer>${DateTime.now().year} – <a href="https://podavio.com">podavio.com</a></footer>
+  <footer>${DateTime.now().year} – <a href="https://podavio.org">podavio.org</a></footer>
 </body>
 </html>
 ''';

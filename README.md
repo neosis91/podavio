@@ -15,9 +15,9 @@
 <p align="center">
   <a href="https://github.com/neosis91/podavio/releases/latest"><b>GitHub release</b></a>
   ·
-  <a href="https://podavio.com/download"><b>podavio.com/download</b></a>
+  <a href="https://podavio.org/download"><b>podavio.org/download</b></a>
   ·
-  <a href="https://web.podavio.com"><b>Podavio Web</b></a>
+  <a href="https://web.podavio.org"><b>Podavio Web</b></a>
 </p>
 
 > Podavio Web opens the phone’s library in the browser after a QR code is scanned.
@@ -65,7 +65,7 @@ The [latest release](https://github.com/neosis91/podavio/releases/latest) contai
 - Windows: `podavio-*-windows-x64.msi`. Opening it installs Podavio for the current user and adds a Start menu shortcut. `podavio-*-windows-x64.zip` extracts and runs with `podavio.exe`, without a shortcut.
 - Linux: `podavio-*-linux-amd64.deb` for Debian, Ubuntu, and derivatives. `sudo apt install ./podavio-*-linux-amd64.deb`. The `podavio-*-linux-x64.tar.gz` archive remains for a manual extract. The system provides GTK 3, libsecret, libcurl, and libmpv. On EndeavourOS and Arch Linux, the AUR package `podavio-bin` is installed with `yay -S podavio-bin`.
 
-The page [podavio.com/download](https://podavio.com/download) points to the same files. When the app offers an update, it opens that page.
+The page [podavio.org/download](https://podavio.org/download) points to the same files. When the app offers an update, it opens that page.
 
 macOS and iOS build from source. They are not in the release.
 
@@ -93,7 +93,7 @@ It stays with the podcast’s publisher. Podavio does not host it.
 It sends crashes to Sentry, with the IP address, so the app can be fixed. A build without the Sentry address does not.
 
 **How do I update?**
-The app compares the installed version with the latest GitHub release. The button opens [podavio.com/download](https://podavio.com/download).
+The app compares the installed version with the latest GitHub release. The button opens [podavio.org/download](https://podavio.org/download).
 
 ## Contributing
 

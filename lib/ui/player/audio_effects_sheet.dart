@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../player/audio_effects.dart';
 import '../widgets/app_bottom_sheet.dart';
 
@@ -30,7 +31,7 @@ class _AudioEffectsSheet extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Effets audios',
+                context.tr('Audio effects'),
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -39,17 +40,17 @@ class _AudioEffectsSheet extends ConsumerWidget {
               _EffectGroup(
                 children: [
                   _EffectSwitch(
-                    label: 'Amplification',
+                    label: context.tr('Amplification'),
                     value: effects.amplify,
                     onChanged: notifier.setAmplify,
                   ),
                   _EffectSwitch(
-                    label: 'Stabilisateur de volume',
+                    label: context.tr('Volume stabilizer'),
                     value: effects.stabilizeVolume,
                     onChanged: notifier.setStabilizeVolume,
                   ),
                   _EffectSwitch(
-                    label: 'Audio mono',
+                    label: context.tr('Mono audio'),
                     value: effects.mono,
                     onChanged: notifier.setMono,
                   ),
@@ -59,7 +60,7 @@ class _AudioEffectsSheet extends ConsumerWidget {
               _EffectGroup(
                 children: [
                   _EffectSwitch(
-                    label: 'Suppression des silences',
+                    label: context.tr('Skip silences'),
                     value: effects.skipSilence,
                     onChanged: notifier.setSkipSilence,
                   ),
@@ -144,7 +145,10 @@ class _SilenceStrengthRow extends StatelessWidget {
       itemBuilder: (context) {
         return [
           for (final level in SilenceStrength.values)
-            PopupMenuItem(value: level, child: Text(level.label)),
+            PopupMenuItem(
+              value: level,
+              child: Text(_silenceStrengthLabel(context, level)),
+            ),
         ];
       },
       child: Padding(
@@ -153,8 +157,11 @@ class _SilenceStrengthRow extends StatelessWidget {
           height: 52,
           child: Row(
             children: [
-              const Expanded(child: Text('Efficacité')),
-              Text(strength.label, style: TextStyle(color: muted)),
+              Expanded(child: Text(context.tr('Strength'))),
+              Text(
+                _silenceStrengthLabel(context, strength),
+                style: TextStyle(color: muted),
+              ),
               Icon(Icons.arrow_drop_down, color: muted),
             ],
           ),
@@ -162,4 +169,14 @@ class _SilenceStrengthRow extends StatelessWidget {
       ),
     );
   }
+}
+
+String _silenceStrengthLabel(BuildContext context, SilenceStrength strength) {
+  return switch (strength) {
+    SilenceStrength.low => context.tr('Low'),
+    SilenceStrength.medium => context.tr('Medium'),
+    SilenceStrength.high => context.tr('High'),
+    SilenceStrength.veryHigh => context.tr('Very high'),
+    SilenceStrength.extreme => context.tr('Extreme'),
+  };
 }

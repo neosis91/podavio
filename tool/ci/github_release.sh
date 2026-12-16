@@ -134,14 +134,16 @@ case "${1:-}" in
       android-arm64|android-armeabi-v7a|android-x86_64|android-universal|android-wear|linux|windows) ;;
       *) fail "Cible inconnue : ${PODAVIO_BUILD_TARGET:-}." ;;
     esac
+    # L'API ne permet pas de renommer le run : PATCH répond 404.
+    # Le numéro se lit sur les artefacts déjà déposés, podavio-AAAA.M.N-beta.K-cible.
     titles="$(gh run list --workflow beta.yml --limit 100 --json displayTitle --jq '.[].displayTitle' 2>/dev/null || true)"
-    # shellcheck disable=SC2086
-    VERSION="$(python3 tool/changelog.py beta-tag --today "$(TZ=Europe/Paris date +%F)" ${released_flag} --tags "${titles}")"
-    [ -n "${VERSION}" ] || fail "Nom de bêta vide."
-    if [ -n "${GITHUB_RUN_ID:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
-      gh api --method PATCH "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
-        -f "name=${VERSION} ${PODAVIO_BUILD_TARGET}" >/dev/null
+    artifacts=""
+    if [ -n "${GITHUB_REPOSITORY:-}" ]; then
+      artifacts="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" --jq '.artifacts[].name' 2>/dev/null || true)"
     fi
+    # shellcheck disable=SC2086
+    VERSION="$(python3 tool/changelog.py beta-tag --today "$(TZ=Europe/Paris date +%F)" ${released_flag} --tags "${titles} ${artifacts}")"
+    [ -n "${VERSION}" ] || fail "Nom de bêta vide."
     echo "version=${VERSION}" >> "${GITHUB_OUTPUT:?}"
     echo "sha=${SHA_FULL}" >> "${GITHUB_OUTPUT:?}"
     echo "Bêta ${VERSION} (${PODAVIO_BUILD_TARGET}) pour ${SHA}."

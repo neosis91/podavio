@@ -19,8 +19,8 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   # La recette F-Droid lit cette ligne, une seule fois dans le fichier.
-  # flutter-version: '3.47.9'
-  FLUTTER_VERSION: '3.47.9'
+  # flutter-version: '3.50.3'
+  FLUTTER_VERSION: '3.50.3'
 
 concurrency:
   group: release-${{ github.sha }}

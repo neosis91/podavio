@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Rouge du cœur déjà en favori, le même que la carte Bibliothèque.
 const favoriteHeartColor = Color(0xffD10000);
 
@@ -206,7 +208,7 @@ class TuneIcon extends StatelessWidget {
       width: size,
       height: size,
       colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-      semanticsLabel: 'Effets audios',
+      semanticsLabel: context.tr('Audio effects'),
     );
   }
 }

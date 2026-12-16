@@ -228,7 +228,7 @@ class PlayerTransport extends ConsumerWidget {
                 icon: const InfoIcon(),
               ),
               IconButton(
-                tooltip: 'Effets audios',
+                tooltip: context.tr('Audio effects'),
                 onPressed: () => showAudioEffectsSheet(context),
                 icon: const TuneIcon(),
               ),
