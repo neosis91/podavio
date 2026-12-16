@@ -10,6 +10,10 @@ L’action GitHub « Beta », lancée à la main, compile une cible de `develop`
 Une pull request vers `develop` sans fragment porte `[skip changelog]`
 dans son titre, ou l’étiquette `skip-changelog`.
 
+## 2026.12.1
+
+- A release build no longer crashes when an analysis finishes. The native result stays in the shrunk Android package, and a missing result is calculated in Dart.
+
 ## 2026.12.0
 
 - A beta compiled from develop on GitHub can be limited to one target, such as Android arm64. The file stays on the workflow run and is not published as a release, so the in-app update stays on the stable release. The next stable release replaces that beta.
