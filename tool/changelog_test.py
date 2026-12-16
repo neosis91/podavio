@@ -242,6 +242,15 @@ class BetaVersionTest(unittest.TestCase):
             ),
             "2026.12.0-beta.2",
         )
+        self.assertEqual(
+            changelog.beta_tag(
+                releases,
+                today,
+                ["podavio-2026.12.0-beta.1-android-arm64", "android"],
+                True,
+            ),
+            "2026.12.0-beta.2",
+        )
         open_release = [("2026.12.0", ["In progress."]), ("2026.11.21", ["Shipped."])]
         self.assertEqual(
             changelog.beta_tag(open_release, today, [], False),
