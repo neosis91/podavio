@@ -452,15 +452,15 @@ const _fr = <String, String>{
   'Notify about new episodes': 'Prévenir des nouveaux épisodes',
   'Nutrition': 'Nutrition',
   'OPML file': 'Fichier OPML',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Sur un ordinateur, ouvrez web.podavio.com et scannez le code affiché. Le téléphone conserve les données, chiffrées de bout en bout.',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Sur un ordinateur, ouvrez web.podavio.org et scannez le code affiché. Le téléphone conserve les données, chiffrées de bout en bout.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'Sur iOS, laissez Podavio ouvert. Sur Android, une notification maintient le lien.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'Sur le même Wi-Fi. Podavio ne passe par aucun serveur.',
   'On the server, link this device to the others so they stay together.': 'Sur le serveur, reliez cet appareil aux autres pour qu’ils restent ensemble.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Uniquement si le cache est plein, avant un téléchargement automatique. Les favoris sont conservés.',
   'Open the browser': 'Ouvrir le navigateur',
-  'Open web.podavio.com on a computer, then scan the code.':
-      'Ouvrez web.podavio.com sur un ordinateur, puis scannez le code.',
+  'Open web.podavio.org on a computer, then scan the code.':
+      'Ouvrez web.podavio.org sur un ordinateur, puis scannez le code.',
   'Open website': 'Ouvrir le site web',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'Ouvrez votre bibliothèque dans le navigateur. Le téléphone conserve les données, chiffrées de bout en bout.',
   'Orange': 'Orange',
@@ -690,7 +690,7 @@ const _fr = <String, String>{
   'This episode is not downloaded': 'Cet épisode n’est pas téléchargé',
   'This episode is not in your library.':
       'Cet épisode n’est pas dans votre bibliothèque.',
-  'This install cannot be shared offline. Download Podavio once from podavio.com while online, then try again.': 'Cette installation ne peut pas être partagée hors ligne. Téléchargez Podavio une fois depuis podavio.com en étant en ligne, puis réessayez.',
+  'This install cannot be shared offline. Download Podavio once from podavio.org while online, then try again.': 'Cette installation ne peut pas être partagée hors ligne. Téléchargez Podavio une fois depuis podavio.org en étant en ligne, puis réessayez.',
   'This passage no longer exists.': 'Ce passage n’existe plus.',
   'This passage overlaps one placed by hand. Adjust that one instead.': 'Cette portion chevauche une portion posée à la main. Ajustez plutôt celle-ci.',
   'This refresh will use mobile data.':
@@ -1080,7 +1080,7 @@ const _de = <String, String>{
   'Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.': 'Benachrichtigt, wenn ein Abo veröffentlicht. Jeder Podcast lässt sich in seinen Einstellungen ausschalten. Ausschalten behält diese Auswahl.',
   'Notify about new episodes': 'Über neue Episoden benachrichtigen',
   'Nutrition': 'Ernährung',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Öffnen Sie auf einem Computer web.podavio.com und scannen Sie den angezeigten Code. Das Telefon behält die Daten, Ende-zu-Ende verschlüsselt.',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Öffnen Sie auf einem Computer web.podavio.org und scannen Sie den angezeigten Code. Das Telefon behält die Daten, Ende-zu-Ende verschlüsselt.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'Unter iOS Podavio geöffnet lassen. Unter Android hält eine Benachrichtigung die Verbindung.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'Im selben WLAN. Podavio nutzt keinen Server.',
@@ -1606,7 +1606,7 @@ const _es = <String, String>{
   'Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.': 'Avisa cuando una suscripción publica. Cada pódcast se puede apagar en sus ajustes. Al desactivarlo se conservan esas opciones.',
   'Notify about new episodes': 'Avisar de episodios nuevos',
   'Nutrition': 'Nutrición',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.': 'En un ordenador, abre web.podavio.com y escanea el código que aparece. El teléfono conserva los datos, cifrados de extremo a extremo.',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'En un ordenador, abre web.podavio.org y escanea el código que aparece. El teléfono conserva los datos, cifrados de extremo a extremo.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'En iOS, deja Podavio abierto. En Android, una notificación mantiene el enlace.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'En la misma Wi-Fi. Podavio no usa ningún servidor.',
@@ -2130,7 +2130,7 @@ const _it = <String, String>{
   'Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.': 'Avvisa quando un abbonamento pubblica. Ogni podcast si può spegnere nelle sue impostazioni. Disattivarlo conserva queste scelte.',
   'Notify about new episodes': 'Avvisa dei nuovi episodi',
   'Nutrition': 'Nutrizione',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Su un computer, apri web.podavio.com e scansiona il codice mostrato. Il telefono conserva i dati, cifrati end-to-end.',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Su un computer, apri web.podavio.org e scansiona il codice mostrato. Il telefono conserva i dati, cifrati end-to-end.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'Su iOS, tieni Podavio aperto. Su Android, una notifica mantiene il collegamento.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'Sulla stessa rete Wi-Fi. Podavio non usa alcun server.',
@@ -2651,7 +2651,7 @@ const _pt = <String, String>{
   'Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.': 'Avisa quando uma subscrição publica. Cada podcast pode ser desligado nas suas definições. Desligar conserva essas escolhas.',
   'Notify about new episodes': 'Avisar de episódios novos',
   'Nutrition': 'Nutrição',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Num computador, abra web.podavio.com e digitalize o código apresentado. O telefone guarda os dados, cifrados de ponta a ponta.',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Num computador, abra web.podavio.org e digitalize o código apresentado. O telefone guarda os dados, cifrados de ponta a ponta.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'No iOS, mantenha o Podavio aberto. No Android, uma notificação mantém a ligação.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'Na mesma rede Wi-Fi. O Podavio não usa nenhum servidor.',
@@ -3180,7 +3180,7 @@ const _nl = <String, String>{
   'Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.': 'Meldt wanneer een abonnement publiceert. Elke podcast kan in de instellingen worden uitgezet. Uitzetten behoudt die keuzes.',
   'Notify about new episodes': 'Melden bij nieuwe afleveringen',
   'Nutrition': 'Voeding',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Open op een computer web.podavio.com en scan de code die daar staat. De telefoon bewaart de gegevens, end-to-end versleuteld.',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Open op een computer web.podavio.org en scan de code die daar staat. De telefoon bewaart de gegevens, end-to-end versleuteld.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'Op iOS houd je Podavio open. Op Android houdt een melding de koppeling vast.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'Op hetzelfde wifi-netwerk. Podavio gebruikt geen server.',
@@ -3695,8 +3695,8 @@ const _zh = <String, String>{
       '订阅发布时通知。可以在每个播客的设置里关闭。关掉后这些选择会保留。',
   'Notify about new episodes': '提醒新单集',
   'Nutrition': '营养',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.':
-      '在电脑上打开 web.podavio.com，然后扫描页面上的二维码。数据留在手机上，并端到端加密。',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.':
+      '在电脑上打开 web.podavio.org，然后扫描页面上的二维码。数据留在手机上，并端到端加密。',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.':
       '在 iOS 上请保持 Podavio 打开。在 Android 上，通知会维持连接。',
   'On the same Wi-Fi. Podavio does not use a server.':
@@ -4204,7 +4204,7 @@ const _hi = <String, String>{
   'Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.': 'सदस्यता प्रकाशित होने पर सूचित करता है। प्रत्येक पॉडकास्ट को उसकी सेटिंग में बंद किया जा सकता है। इसे बंद करने पर वे विकल्प बने रहते हैं।',
   'Notify about new episodes': 'नए एपिसोड की सूचना',
   'Nutrition': 'पोषण',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.': 'कंप्यूटर पर web.podavio.com खोलें और वहाँ दिखा कोड स्कैन करें। डेटा फ़ोन पर रहता है और एंड-टू-एंड एन्क्रिप्टेड है।',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'कंप्यूटर पर web.podavio.org खोलें और वहाँ दिखा कोड स्कैन करें। डेटा फ़ोन पर रहता है और एंड-टू-एंड एन्क्रिप्टेड है।',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.':
       'iOS पर Podavio खुला रखें। Android पर एक सूचना लिंक बनाए रखती है।',
   'On the same Wi-Fi. Podavio does not use a server.':
@@ -4725,7 +4725,7 @@ const _id = <String, String>{
   'Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.': 'Memberi tahu saat langganan menerbitkan. Setiap podcast dapat dimatikan di pengaturannya. Mematikannya mempertahankan pilihan itu.',
   'Notify about new episodes': 'Beri tahu episode baru',
   'Nutrition': 'Nutrisi',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Di komputer, buka web.podavio.com lalu pindai kode yang tampil. Data tetap di ponsel dan dienkripsi ujung ke ujung.',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Di komputer, buka web.podavio.org lalu pindai kode yang tampil. Data tetap di ponsel dan dienkripsi ujung ke ujung.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.':
       'Di iOS, biarkan Podavio terbuka. Di Android, notifikasi menjaga tautan.',
   'On the same Wi-Fi. Podavio does not use a server.':
@@ -5244,8 +5244,8 @@ const _ja = <String, String>{
       '購読が公開されたときに知らせます。各ポッドキャストは設定で止められます。オフにしてもその選択は残ります。',
   'Notify about new episodes': '新しいエピソードを通知',
   'Nutrition': '栄養',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.':
-      'パソコンで web.podavio.com を開き、表示されたコードをスキャンします。データは端末に残り、端から端まで暗号化されます。',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.':
+      'パソコンで web.podavio.org を開き、表示されたコードをスキャンします。データは端末に残り、端から端まで暗号化されます。',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.':
       'iOS では Podavio を開いたままにしてください。Android では通知が接続を維持します。',
   'On the same Wi-Fi. Podavio does not use a server.':
@@ -5759,8 +5759,8 @@ const _ko = <String, String>{
       '구독이 발행되면 알립니다. 각 팟캐스트는 설정에서 끌 수 있습니다. 끄면 그 선택은 유지됩니다.',
   'Notify about new episodes': '새 에피소드 알림',
   'Nutrition': '영양',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.':
-      '컴퓨터에서 web.podavio.com을 열고 표시된 코드를 스캔하세요. 데이터는 휴대폰에 남고 종단간 암호화됩니다.',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.':
+      '컴퓨터에서 web.podavio.org을 열고 표시된 코드를 스캔하세요. 데이터는 휴대폰에 남고 종단간 암호화됩니다.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.':
       'iOS에서는 Podavio를 열어 두세요. Android에서는 알림이 연결을 유지합니다.',
   'On the same Wi-Fi. Podavio does not use a server.':
@@ -6278,7 +6278,7 @@ const _ru = <String, String>{
   'Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.': 'Сообщает, когда подписка публикует выпуск. Каждый подкаст можно выключить в его настройках. Выключение сохраняет этот выбор.',
   'Notify about new episodes': 'Сообщать о новых выпусках',
   'Nutrition': 'Питание',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.': 'На компьютере откройте web.podavio.com и сканируйте показанный код. Данные остаются на телефоне и шифруются сквозным шифрованием.',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'На компьютере откройте web.podavio.org и сканируйте показанный код. Данные остаются на телефоне и шифруются сквозным шифрованием.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'На iOS держите Podavio открытым. На Android уведомление поддерживает связь.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'В одной сети Wi-Fi. Podavio не использует сервер.',
@@ -6802,7 +6802,7 @@ const _tr = <String, String>{
   'Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.': 'Bir abonelik yayınlayınca haber verir. Her podcast kendi ayarlarından kapatılabilir. Kapatmak bu seçimleri korur.',
   'Notify about new episodes': 'Yeni bölümleri bildir',
   'Nutrition': 'Beslenme',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Bilgisayarda web.podavio.com adresini açın ve görünen kodu tarayın. Veriler telefonda kalır ve uçtan uca şifrelenir.',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Bilgisayarda web.podavio.org adresini açın ve görünen kodu tarayın. Veriler telefonda kalır ve uçtan uca şifrelenir.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'iOS’ta Podavio’yu açık tutun. Android’de bir bildirim bağlantıyı sürdürür.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'Aynı Wi-Fi’de. Podavio bir sunucu kullanmaz.',
@@ -7323,7 +7323,7 @@ const _ar = <String, String>{
   'Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.': 'ينبّه عندما ينشر اشتراك. يمكن إيقاف كل بودكاست من إعداداته. إيقافه يُبقي هذه الخيارات.',
   'Notify about new episodes': 'التنبيه بالحلقات الجديدة',
   'Nutrition': 'تغذية',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.': 'على جهاز الكمبيوتر، افتح web.podavio.com وامسح الرمز الظاهر. تبقى البيانات على الهاتف ومشفّرة من الطرف إلى الطرف.',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'على جهاز الكمبيوتر، افتح web.podavio.org وامسح الرمز الظاهر. تبقى البيانات على الهاتف ومشفّرة من الطرف إلى الطرف.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.':
       'على iOS أبقِ Podavio مفتوحًا. على Android يُبقي إشعار الرابط قائمًا.',
   'On the same Wi-Fi. Podavio does not use a server.':
@@ -7842,7 +7842,7 @@ const _pl = <String, String>{
   'Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.': 'Powiadamia, gdy subskrypcja publikuje. Każdy podcast można wyłączyć w jego ustawieniach. Wyłączenie zachowuje te wybory.',
   'Notify about new episodes': 'Powiadamiaj o nowych odcinkach',
   'Nutrition': 'Odżywianie',
-  'On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Na komputerze otwórz web.podavio.com i zeskanuj wyświetlony kod. Dane zostają w telefonie i są szyfrowane od końca do końca.',
+  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Na komputerze otwórz web.podavio.org i zeskanuj wyświetlony kod. Dane zostają w telefonie i są szyfrowane od końca do końca.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'Na iOS zostaw Podavio otwarte. Na Androidzie powiadomienie utrzymuje połączenie.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'W tej samej sieci Wi-Fi. Podavio nie używa serwera.',

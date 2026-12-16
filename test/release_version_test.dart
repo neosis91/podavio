@@ -25,7 +25,7 @@ void main() {
 {
   "version": "2026.10.11",
   "date": "2026-10-07",
-  "notes": ["Fichiers Android et Linux disponibles sur podavio.com."],
+  "notes": ["Fichiers Android et Linux disponibles sur podavio.org."],
   "files": {
     "android-universal": "releases/2026.10.11/podavio-2026.10.11-android-universal.apk",
     "linux-x64": "releases/2026.10.11/podavio-2026.10.11-linux-x64.tar.gz"
@@ -35,11 +35,11 @@ void main() {
     expect(release?.version, '2026.10.11');
     expect(release?.date, DateTime.parse('2026-10-07'));
     expect(release?.notes, [
-      'Fichiers Android et Linux disponibles sur podavio.com.',
+      'Fichiers Android et Linux disponibles sur podavio.org.',
     ]);
     expect(
       release?.fileUri('android-universal')?.toString(),
-      'https://podavio.com/releases/2026.10.11/podavio-2026.10.11-android-universal.apk',
+      'https://podavio.org/releases/2026.10.11/podavio-2026.10.11-android-universal.apk',
     );
     expect(AppRelease.tryParse('{}'), isNull);
   });

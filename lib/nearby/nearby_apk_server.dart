@@ -247,7 +247,7 @@ String _landingHtml({
   <p class="meta">Version $safeBuild · shared nearby</p>
   <a class="download" href="/podavio.apk">Download Podavio</a>
   <p class="hint">After download, open the file and allow installing from this browser if Android asks.</p>
-  <footer>${DateTime.now().year} – <a href="https://podavio.com">podavio.com</a></footer>
+  <footer>${DateTime.now().year} – <a href="https://podavio.org">podavio.org</a></footer>
 </body>
 </html>
 ''';

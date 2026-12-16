@@ -279,7 +279,7 @@
   "Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.": "सदस्यता प्रकाशित होने पर सूचित करता है। प्रत्येक पॉडकास्ट को उसकी सेटिंग में बंद किया जा सकता है। इसे बंद करने पर वे विकल्प बने रहते हैं।",
   "Notify about new episodes": "नए एपिसोड की सूचना",
   "Nutrition": "पोषण",
-  "On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.": "कंप्यूटर पर web.podavio.com खोलें और वहाँ दिखा कोड स्कैन करें। डेटा फ़ोन पर रहता है और एंड-टू-एंड एन्क्रिप्टेड है।",
+  "On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.": "कंप्यूटर पर web.podavio.org खोलें और वहाँ दिखा कोड स्कैन करें। डेटा फ़ोन पर रहता है और एंड-टू-एंड एन्क्रिप्टेड है।",
   "On iOS, keep Podavio open. On Android, a notification keeps the link.": "iOS पर Podavio खुला रखें। Android पर एक सूचना लिंक बनाए रखती है।",
   "On the same Wi-Fi. Podavio does not use a server.": "एक ही वाई-फाई पर। Podavio किसी सर्वर का उपयोग नहीं करता।",
   "On the server, link this device to the others so they stay together.": "सर्वर पर इस डिवाइस को बाकी डिवाइसों से जोड़ें, ताकि वे साथ रहें।",

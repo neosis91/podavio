@@ -77,7 +77,7 @@ Section: sound
 Priority: optional
 Architecture: amd64
 Maintainer: neosis91 <bertrand.jaunet@posteo.net>
-Homepage: https://podavio.com
+Homepage: https://podavio.org
 Installed-Size: ${size}
 Depends: libgtk-3-0t64 | libgtk-3-0, libepoxy0, libfontconfig1, libsecret-1-0, libcurl4t64 | libcurl4, libmpv2 | libmpv1, zlib1g, libc6
 Description: Lecteur de podcasts

@@ -384,7 +384,7 @@ class _WebCompanionScanPageState extends ConsumerState<WebCompanionScanPage>
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
             child: Text(
               context.tr(
-                'Open web.podavio.com on a computer, then scan the code.',
+                'Open web.podavio.org on a computer, then scan the code.',
               ),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyLarge?.copyWith(

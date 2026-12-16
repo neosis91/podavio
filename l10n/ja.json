@@ -279,7 +279,7 @@
   "Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.": "購読が公開されたときに知らせます。各ポッドキャストは設定で止められます。オフにしてもその選択は残ります。",
   "Notify about new episodes": "新しいエピソードを通知",
   "Nutrition": "栄養",
-  "On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.": "パソコンで web.podavio.com を開き、表示されたコードをスキャンします。データは端末に残り、端から端まで暗号化されます。",
+  "On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.": "パソコンで web.podavio.org を開き、表示されたコードをスキャンします。データは端末に残り、端から端まで暗号化されます。",
   "On iOS, keep Podavio open. On Android, a notification keeps the link.": "iOS では Podavio を開いたままにしてください。Android では通知が接続を維持します。",
   "On the same Wi-Fi. Podavio does not use a server.": "同じ Wi-Fi 上です。Podavio はサーバーを使いません。",
   "On the server, link this device to the others so they stay together.": "サーバー上でこの端末を他の端末と結び、まとめて同期します。",

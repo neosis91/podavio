@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Compile la page Podavio Web et l’envoie sur https://web.podavio.com.
+# Compile la page Podavio Web et l’envoie sur https://web.podavio.org.
 #
 # Usage : tool/deploy_web.sh
 #
@@ -45,4 +45,4 @@ rsync -az --delete -e "ssh -o BatchMode=yes" \
   dist/web/browser/ \
   "${HOST}:${DEST}"
 
-echo "Page publiée sur https://web.podavio.com"
+echo "Page publiée sur https://web.podavio.org"

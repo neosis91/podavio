@@ -280,7 +280,7 @@
   "Notifies when a subscription publishes. Each podcast can be turned off in its settings. Turning this off keeps those choices.": "订阅发布时通知。可以在每个播客的设置里关闭。关掉后这些选择会保留。",
   "Notify about new episodes": "提醒新单集",
   "Nutrition": "营养",
-  "On a computer, open web.podavio.com and scan the code shown there. The phone keeps the data, encrypted end to end.": "在电脑上打开 web.podavio.com，然后扫描页面上的二维码。数据留在手机上，并端到端加密。",
+  "On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.": "在电脑上打开 web.podavio.org，然后扫描页面上的二维码。数据留在手机上，并端到端加密。",
   "On iOS, keep Podavio open. On Android, a notification keeps the link.": "在 iOS 上请保持 Podavio 打开。在 Android 上，通知会维持连接。",
   "On the same Wi-Fi. Podavio does not use a server.": "在同一 Wi-Fi 上。Podavio 不使用服务器。",
   "On the server, link this device to the others so they stay together.": "在服务器上把此设备和其他设备关联起来，让它们保持同步。",
