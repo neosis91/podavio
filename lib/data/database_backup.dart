@@ -15,6 +15,7 @@ import '../player/player_controller.dart';
 import '../settings/settings_controller.dart';
 import 'app_database.dart';
 import 'download_service.dart';
+import 'playback_file.dart';
 import 'providers.dart';
 
 const automaticDatabaseBackupKey = 'automaticDatabaseBackup';
@@ -65,9 +66,7 @@ String _backupStamp(DateTime stamp) {
       '${two(stamp.hour)}${two(stamp.minute)}${two(stamp.second)}';
 }
 
-const _databaseExportChannel = MethodChannel(
-  'org.podavio.app/database_export',
-);
+const _databaseExportChannel = MethodChannel('org.podavio.app/database_export');
 
 /// Taille d’un morceau envoyé au stockage Android. Reste très en dessous
 /// de la limite du tas Java, contrairement au fichier entier.
@@ -170,7 +169,9 @@ Future<void> importDatabaseFile(
   File source,
 ) async {
   await _assertSqliteFile(source);
-  await container.read(playerProvider.notifier).dismiss();
+  final player = container.read(playerProvider.notifier);
+  final playback = await player.capturePlayback();
+  await player.dismiss();
 
   final live = await podavioDatabaseFile();
   final database = container.read(databaseProvider);
@@ -200,12 +201,26 @@ Future<void> importDatabaseFile(
     final fresh = AppDatabase.defaults();
     try {
       await forgetMissingLocalFiles(fresh);
+      final support = await getApplicationSupportDirectory();
+      await forgetReplacedEpisodeFiles(
+        fresh,
+        streamCache: Directory(p.join(support.path, streamCacheFolder)),
+        partials: Directory(p.join(support.path, downloadPartialFolder)),
+      );
     } finally {
       await closeAppDatabase(fresh);
     }
+    final prefs = container.read(sharedPreferencesProvider);
+    await prefs.remove(PlayerNotifier.nowPlayingEpisodePrefKey);
   } finally {
     container.read(databasePhaseProvider.notifier).finishReplacement();
     container.read(databaseProvider);
+  }
+  if (playback == null) return;
+  try {
+    await container.read(playerProvider.notifier).resumeAsStream(playback);
+  } catch (error, stack) {
+    debugPrint('Reprise après import: $error\n$stack');
   }
 }
 
@@ -231,6 +246,73 @@ Future<void> forgetMissingLocalFiles(AppDatabase database) async {
     if (!await storedFileExists(file.path)) missingCovers.add(file.id);
   }
   await database.clearPodcastImagePaths(missingCovers);
+
+  final missingCaches = <int>[];
+  for (final file in await database.episodeCacheFiles()) {
+    if (!await storedFileExists(file.path)) missingCaches.add(file.id);
+  }
+  await database.clearEpisodeCachePaths(missingCaches);
+}
+
+/// Oublie le cache de flux et les morceaux qui ne sont plus ceux de [database].
+///
+/// Ces fichiers portent l’identifiant d’épisode. Après un import, le même
+/// numéro peut désigner un autre épisode : le cache serait relu à sa place.
+/// Un morceau est gardé seulement si l’épisode existe encore et que l’adresse
+/// écrite à côté du fichier est la sienne. Les empreintes restent dans la
+/// base importée : elles suivent l’épisode, pas un fichier nommé par son id.
+Future<void> forgetReplacedEpisodeFiles(
+  AppDatabase database, {
+  required Directory streamCache,
+  required Directory partials,
+}) async {
+  await database.clearAllCachePaths();
+  await _deleteChildren(streamCache);
+  await _reconcilePartials(database, partials);
+}
+
+Future<void> _deleteChildren(Directory directory) async {
+  if (!await directory.exists()) return;
+  await for (final entity in directory.list()) {
+    try {
+      await entity.delete(recursive: true);
+    } catch (_) {}
+  }
+}
+
+Future<void> _reconcilePartials(AppDatabase database, Directory folder) async {
+  if (!await folder.exists()) return;
+  final urls = await database.episodeAudioUrls();
+  await for (final entity in folder.list()) {
+    if (entity is! File) continue;
+    final name = p.basename(entity.path);
+    if (!name.endsWith('.part')) continue;
+    final id = int.tryParse(name.substring(0, name.length - '.part'.length));
+    final expected = id == null ? null : urls[id];
+    final stored = await _partialUrl(File('${entity.path}.url'));
+    if (expected != null && stored == expected) continue;
+    await _deleteQuiet(entity);
+    await _deleteQuiet(File('${entity.path}.url'));
+    await _deleteQuiet(File('${entity.path}.incoming'));
+  }
+}
+
+Future<String> _partialUrl(File marker) async {
+  if (!await marker.exists()) return '';
+  try {
+    final text = await marker.readAsString();
+    final line = text.split('\n').first.trim();
+    return line;
+  } catch (_) {
+    return '';
+  }
+}
+
+Future<void> _deleteQuiet(File file) async {
+  if (!await file.exists()) return;
+  try {
+    await file.delete();
+  } catch (_) {}
 }
 
 Future<bool> storedFileExists(String path) async {

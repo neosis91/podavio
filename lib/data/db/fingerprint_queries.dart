@@ -7,8 +7,9 @@ mixin _FingerprintQueries on _$AppDatabase {
     required int hopMicros,
     Uint8List? speech,
     DateTime? createdAt,
-  }) {
-    return into(episodeFingerprints).insertOnConflictUpdate(
+  }) async {
+    if (!await _episodeRowExists(episodeId)) return;
+    await into(episodeFingerprints).insertOnConflictUpdate(
       EpisodeFingerprintsCompanion.insert(
         episodeId: Value(episodeId),
         data: data,
@@ -233,6 +234,7 @@ mixin _FingerprintQueries on _$AppDatabase {
 
   /// Pose `running` sans effacer une empreinte déjà bonne.
   Future<void> markFingerprintRunning(int episodeId) async {
+    if (!await _episodeRowExists(episodeId)) return;
     final existing = await fingerprintForEpisode(episodeId);
     if (existing == null) {
       await upsertEpisodeFingerprint(
@@ -251,6 +253,7 @@ mixin _FingerprintQueries on _$AppDatabase {
 
   /// Échec ou analyse interrompue. Une empreinte déjà `done` est gardée.
   Future<void> markFingerprintFailed(int episodeId) async {
+    if (!await _episodeRowExists(episodeId)) return;
     final status = await fingerprintStatus(episodeId);
     if (status == 'done') return;
     if (status == null) {
@@ -303,8 +306,9 @@ mixin _FingerprintQueries on _$AppDatabase {
     required Uint8List data,
     int hopMs = logMelHopMs,
     DateTime? createdAt,
-  }) {
-    return into(episodeLogMels).insertOnConflictUpdate(
+  }) async {
+    if (!await _episodeRowExists(episodeId)) return;
+    await into(episodeLogMels).insertOnConflictUpdate(
       EpisodeLogMelsCompanion.insert(
         episodeId: Value(episodeId),
         data: data,
@@ -312,6 +316,15 @@ mixin _FingerprintQueries on _$AppDatabase {
         createdAt: createdAt ?? DateTime.now(),
       ),
     );
+  }
+
+  Future<bool> _episodeRowExists(int id) async {
+    final row =
+        await (selectOnly(episodes)
+              ..addColumns([episodes.id])
+              ..where(episodes.id.equals(id)))
+            .getSingleOrNull();
+    return row != null;
   }
 
   Future<EpisodeLogMel?> logMelForEpisode(int episodeId) {

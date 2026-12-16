@@ -535,14 +535,29 @@ mixin _EpisodeQueries on _$AppDatabase, _SkipSegmentQueries {
     );
   }
 
+  /// Vrai si la ligne est encore là. Un import peut l’avoir retirée
+  /// pendant que le lecteur tient encore son identifiant.
+  Future<bool> episodeExists(int id) async {
+    final row =
+        await (selectOnly(episodes)
+              ..addColumns([episodes.id])
+              ..where(episodes.id.equals(id)))
+            .getSingleOrNull();
+    return row != null;
+  }
+
   /// Écrit uniquement dans `playback_positions` (pas de pulse des listes Drift).
-  Future<void> upsertPlaybackPosition(int episodeId, int positionMs) {
-    return into(playbackPositions).insertOnConflictUpdate(
+  ///
+  /// Faux si l’épisode n’existe plus : la clé étrangère refuserait l’insert.
+  Future<bool> upsertPlaybackPosition(int episodeId, int positionMs) async {
+    if (!await episodeExists(episodeId)) return false;
+    await into(playbackPositions).insertOnConflictUpdate(
       PlaybackPositionsCompanion(
         episodeId: Value(episodeId),
         positionMs: Value(positionMs),
       ),
     );
+    return true;
   }
 
   Future<int?> playbackPositionMs(int episodeId) async {
@@ -686,6 +701,20 @@ mixin _EpisodeQueries on _$AppDatabase, _SkipSegmentQueries {
     if (path == null) await clearDownloadAnalysis(id);
   }
 
+  /// Oublie le fichier local sans toucher à l’analyse.
+  ///
+  /// L’épisode redevient un flux : le chemin de téléchargement et le cache
+  /// ne désignent plus un fichier de l’ancienne bibliothèque.
+  Future<void> forgetLocalFile(int id) {
+    return (update(episodes)..where((table) => table.id.equals(id))).write(
+      const EpisodesCompanion(
+        downloadPath: Value(null),
+        downloadedAt: Value(null),
+        cachePath: Value(null),
+      ),
+    );
+  }
+
   /// Mémorise ou retire le fichier gardé pendant le streaming.
   Future<void> setCachePath(int id, String? path) {
     final stored = path?.trim();
@@ -698,6 +727,21 @@ mixin _EpisodeQueries on _$AppDatabase, _SkipSegmentQueries {
 
   Future<List<({int id, String path})>> episodeDownloadFiles() {
     return _episodeFiles(episodes.downloadPath);
+  }
+
+  Future<List<({int id, String path})>> episodeCacheFiles() {
+    return _episodeFiles(episodes.cachePath);
+  }
+
+  /// Adresse audio de chaque épisode, pour reconnaître un morceau repris.
+  Future<Map<int, String>> episodeAudioUrls() async {
+    final query = selectOnly(episodes)
+      ..addColumns([episodes.id, episodes.audioUrl]);
+    final rows = await query.get();
+    return {
+      for (final row in rows)
+        row.read(episodes.id)!: row.read(episodes.audioUrl)!,
+    };
   }
 
   Future<List<({int id, String path})>> episodeImageFiles() {
@@ -733,6 +777,20 @@ mixin _EpisodeQueries on _$AppDatabase, _SkipSegmentQueries {
       ids,
       const EpisodesCompanion(imagePath: Value(null)),
     );
+  }
+
+  Future<void> clearEpisodeCachePaths(List<int> ids) {
+    return _updateEpisodeIds(
+      ids,
+      const EpisodesCompanion(cachePath: Value(null)),
+    );
+  }
+
+  /// Oublie tous les caches de flux. Leurs fichiers portent l’identifiant
+  /// d’épisode et ne correspondent plus après un import.
+  Future<void> clearAllCachePaths() {
+    return update(episodes)
+        .write(const EpisodesCompanion(cachePath: Value(null)));
   }
 
   Future<void> _updateEpisodeIds(

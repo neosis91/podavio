@@ -11,6 +11,10 @@ const playbackCacheFolder = 'podavio-playback';
 /// Fichiers audio gardés pendant une lecture en streaming.
 const streamCacheFolder = 'podavio-stream-cache';
 
+/// Morceaux d’un téléchargement interrompu. Le nom est l’identifiant
+/// d’épisode : il ne survit pas au remplacement de la base.
+const downloadPartialFolder = 'download-partials';
+
 /// Chemin disque d’un téléchargement, ou `null` pour un URI `content://`
 /// ou une valeur vide. Ne teste pas l’existence du fichier : un contrôle
 /// qui échoue ne doit pas renvoyer la lecture vers internet.
