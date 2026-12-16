@@ -326,9 +326,15 @@ extern "C" JNIEXPORT jobject JNICALL
 Java_org_podavio_app_PcmNative_analysisFinish(JNIEnv* env, jclass, jlong handle) {
     if (handle == 0) return nullptr;
     jclass cls = env->FindClass("org/podavio/app/NativeAnalysis");
-    if (cls == nullptr) return nullptr;
+    if (cls == nullptr) {
+        env->ExceptionClear();
+        return nullptr;
+    }
     jmethodID ctor = env->GetMethodID(cls, "<init>", "([B[BII)V");
-    if (ctor == nullptr) return nullptr;
+    if (ctor == nullptr) {
+        env->ExceptionClear();
+        return nullptr;
+    }
     PodavioAnalysisBytes out;
     std::memset(&out, 0, sizeof(out));
     podavio_analysis_finish(reinterpret_cast<PodavioAnalysis*>(handle), &out);

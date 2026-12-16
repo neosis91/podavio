@@ -184,7 +184,7 @@ class _ScriptedPlayer extends PlayerNotifier {
   Future<void> restoreLastEpisode() async {}
 
   @override
-  Future<void> persistPosition() async {}
+  Future<void> persistPosition({bool recover = true}) async {}
 
   @override
   Future<void> toggle() async {}
