@@ -14,6 +14,9 @@ dans son titre, ou l’étiquette `skip-changelog`.
 
 - A release build no longer crashes when an analysis finishes. The native result stays in the shrunk Android package, and a missing result is calculated in Dart.
 
+- After importing a library, an episode whose downloaded file no longer belongs to it keeps playing as a stream. The saved file path is cleared, and saving the position no longer crashes.
+
+
 ## 2026.12.0
 
 - A beta compiled from develop on GitHub can be limited to one target, such as Android arm64. The file stays on the workflow run and is not published as a release, so the in-app update stays on the stable release. The next stable release replaces that beta.
