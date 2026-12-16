@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
 
 import 'package:audio_session/audio_session.dart';
 import 'package:cast/device.dart';
@@ -183,7 +183,7 @@ final hasNextInQueueProvider = StreamProvider<bool>((ref) {
 });
 
 class PlayerNotifier extends Notifier<PlayerUiState> {
-  static const _nowPlayingKey = 'nowPlayingEpisodeId';
+  static const nowPlayingEpisodePrefKey = 'nowPlayingEpisodeId';
   static const _carModeKey = 'carMode';
 
   late AudioPlayer _player;
@@ -210,6 +210,11 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
   Duration _skipOutro = Duration.zero;
   int? _outroSkippedEpisodeId;
   var _playingFromDownload = false;
+  var _switchingSource = false;
+  int? _detachedEpisodeId;
+  String? _feedUrl;
+  String? _episodeGuid;
+  String? _audioUrl;
   // Les interrupteurs de type suffisent : un type coché se saute tout seul.
   var _autoSkipAds = true;
   Set<SkipSegmentKind> _autoSkipKinds = const {};
@@ -519,25 +524,25 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     final db = ref.read(databaseProvider);
 
     // 1) Pref écrite lors d’une vraie lecture (y compris épisode terminé).
-    final savedId = prefs.getInt(_nowPlayingKey);
+    final savedId = prefs.getInt(nowPlayingEpisodePrefKey);
     if (savedId != null) {
       final saved = await db.getEpisode(savedId);
       if (!ref.mounted) return null;
       if (saved != null) return saved;
-      await prefs.remove(_nowPlayingKey);
+      await prefs.remove(nowPlayingEpisodePrefKey);
     }
 
     // 2) Repli : dernier lastPlayedAt, terminé ou non.
     if (!ref.mounted) return null;
     final latest = await db.lastPlayedEpisode();
     if (!ref.mounted || latest == null) return latest;
-    await prefs.setInt(_nowPlayingKey, latest.episode.id);
+    await prefs.setInt(nowPlayingEpisodePrefKey, latest.episode.id);
     return latest;
   }
 
   Future<void> _rememberNowPlaying(int episodeId) async {
     final prefs = ref.read(sharedPreferencesProvider);
-    await prefs.setInt(_nowPlayingKey, episodeId);
+    await prefs.setInt(nowPlayingEpisodePrefKey, episodeId);
   }
 
   Future<void> toggle() async {
@@ -570,6 +575,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
       playbackHandler?.activate();
       await _prepareSession();
       await _markPlayedInSession();
+      if (!_ui.hasEpisode || _disposed) return;
       await _player.play();
     }
   }
@@ -689,7 +695,11 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
   Future<void> dismiss() async {
     if (!_ui.hasEpisode || _disposed) return;
     await persistPosition();
-    await syncPositionToEpisode();
+    if (_ui.hasEpisode) await syncPositionToEpisode();
+    await _closePlayer();
+  }
+
+  Future<void> _closePlayer() async {
     if (_disposed || !ref.mounted) return;
     _sleep.close();
     try {
@@ -946,17 +956,149 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     if (id == null || !ref.mounted) return;
     await _rememberNowPlaying(id);
     await persistPosition();
+    if (_disposed || !ref.mounted || _ui.episodeId != id) return;
     await syncPositionToEpisode(touchLastPlayed: true);
   }
 
   /// Persist légère : table `playback_positions` seule (pas de pulse listes).
-  Future<void> persistPosition() async {
+  ///
+  /// Si l’épisode n’est plus là, la position n’est pas écrite. La lecture
+  /// continue sur le flux, une fois le fichier local oublié.
+  Future<void> persistPosition({bool recover = true}) async {
     final id = _ui.episodeId;
     if (id == null || _disposed || !ref.mounted) return;
     _lastPersist = DateTime.now();
-    await ref
+    final kept = await ref
         .read(databaseProvider)
         .upsertPlaybackPosition(id, _ui.position.inMilliseconds);
+    if (kept || !recover || _switchingSource || _detachedEpisodeId == id) {
+      return;
+    }
+    if (_disposed || !ref.mounted || _ui.episodeId != id) return;
+    await _continueWithoutLocalFile(id);
+  }
+
+  /// Identité de l’épisode en cours, lue avant de remplacer la base.
+  Future<
+    ({
+      String feedUrl,
+      String guid,
+      String audioUrl,
+      Duration position,
+      bool playing,
+    })?
+  >
+  capturePlayback() async {
+    final id = _ui.episodeId;
+    if (id == null || _disposed || !ref.mounted) return null;
+    final entry = await ref.read(databaseProvider).getEpisode(id);
+    final feed = entry?.podcast.feedUrl ?? _feedUrl;
+    final audio = entry?.episode.audioUrl ?? _audioUrl;
+    if (feed == null || audio == null || audio.isEmpty) return null;
+    return (
+      feedUrl: feed,
+      guid: entry?.episode.guid ?? _episodeGuid ?? '',
+      audioUrl: audio,
+      position: _ui.position,
+      playing: _ui.playing,
+    );
+  }
+
+  /// Retrouve l’épisode dans la base courante, oublie son fichier, et le lit.
+  Future<void> resumeAsStream(
+    ({
+      String feedUrl,
+      String guid,
+      String audioUrl,
+      Duration position,
+      bool playing,
+    })
+    playback,
+  ) async {
+    if (_disposed || !ref.mounted || _switchingSource) return;
+    final db = ref.read(databaseProvider);
+    final match = await db.episodeForSync(
+      feedUrl: playback.feedUrl,
+      audioUrl: playback.audioUrl,
+      guid: playback.guid,
+    );
+    if (match == null || _disposed || !ref.mounted) return;
+    await db.forgetLocalFile(match.id);
+    final entry = await db.getEpisode(match.id);
+    if (entry == null || _disposed || !ref.mounted) return;
+    _feedUrl = playback.feedUrl;
+    _episodeGuid = playback.guid;
+    _audioUrl = playback.audioUrl;
+    await _rememberNowPlaying(entry.episode.id);
+    await _play(
+      entry.episode,
+      entry.podcast,
+      autoplay: playback.playing,
+      resumeAt: playback.position,
+    );
+  }
+
+  Future<String?> _usableDownloadPath(String stored) async {
+    final path = await ref
+        .read(downloadServiceProvider)
+        .readablePlaybackPath(stored);
+    if (path == null || path.isEmpty) return null;
+    final file = File(path);
+    if (!await file.exists() || await file.length() == 0) return null;
+    return path;
+  }
+
+  /// L’identifiant en cours n’a plus de ligne. On suit l’adresse audio,
+  /// on retire le fichier local, et la lecture continue en flux.
+  Future<void> _continueWithoutLocalFile(
+    int missingId, {
+    Duration? resumeAt,
+  }) async {
+    final audio = _audioUrl;
+    final feed = _feedUrl;
+    if (audio == null || audio.isEmpty || feed == null || _switchingSource) {
+      return;
+    }
+    _switchingSource = true;
+    try {
+      if (_disposed || !ref.mounted || _ui.episodeId != missingId) return;
+      final db = ref.read(databaseProvider);
+      final match = await db.episodeForSync(
+        feedUrl: feed,
+        audioUrl: audio,
+        guid: _episodeGuid ?? '',
+      );
+      if (_disposed || !ref.mounted || _ui.episodeId != missingId) return;
+      final position = resumeAt ?? _ui.position;
+      final playing = _ui.playing;
+      if (match == null) {
+        _detachedEpisodeId = missingId;
+        await _cache.open(
+          _player,
+          Uri.parse(audio),
+          headers: podcastRequestHeaders(userAgent: podavioUserAgent),
+          episodeId: null,
+          isUsable: () => ref.mounted && !_disposed,
+          isSameEpisode: () =>
+              ref.mounted && !_disposed && _ui.episodeId == missingId,
+        );
+        if (position > Duration.zero) await _player.seek(position);
+        if (playing) await _player.play();
+        return;
+      }
+      _detachedEpisodeId = null;
+      await db.forgetLocalFile(match.id);
+      final entry = await db.getEpisode(match.id);
+      if (entry == null || _disposed || !ref.mounted) return;
+      await _play(
+        entry.episode,
+        entry.podcast,
+        autoplay: playing,
+        resumeAt: position,
+      );
+    } finally {
+      _switchingSource = false;
+    }
   }
 
   /// Sync métier vers `episodes` (tuiles « en cours », lectures récentes, lastPlayedAt).
@@ -1007,10 +1149,14 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     Episode episode,
     Podcast podcast, {
     bool autoplay = true,
+    Duration? resumeAt,
   }) async {
     final settings = ref.read(settingsProvider);
+    _feedUrl = podcast.feedUrl;
+    _episodeGuid = episode.guid;
+    _audioUrl = episode.audioUrl;
     final storedDownload = episode.downloadPath?.trim();
-    final downloaded = storedDownload != null && storedDownload.isNotEmpty;
+    var downloaded = storedDownload != null && storedDownload.isNotEmpty;
     var blockRemote = false;
     if (!downloaded) {
       final remote = Uri.tryParse(episode.audioUrl);
@@ -1031,7 +1177,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     if (!blockRemote) _streamBlocked = false;
     final previousId = _ui.episodeId;
     if (previousId != null && previousId != episode.id) {
-      await persistPosition();
+      await persistPosition(recover: false);
       await syncPositionToEpisode();
     }
     if (!ref.mounted || _disposed) return;
@@ -1043,7 +1189,8 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     final duration = episode.durationSeconds == null
         ? Duration.zero
         : Duration(seconds: episode.durationSeconds!);
-    var start = Duration(milliseconds: savedMs ?? episode.positionMs);
+    var start =
+        resumeAt ?? Duration(milliseconds: savedMs ?? episode.positionMs);
     if (duration > Duration.zero &&
         start >= duration - const Duration(seconds: 5)) {
       start = Duration.zero;
@@ -1078,21 +1225,40 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
         clearStreamQuality: true,
       ),
     );
-    // Un fichier téléchargé se lit toujours en local. Le Wi-Fi, les données
-    // mobiles et l’absence d’internet ne s’appliquent qu’au flux distant.
+    // Un fichier téléchargé se lit en local tant qu’il est ouvrable.
+    // Sinon le chemin est effacé et l’épisode est lu comme un flux.
     final Uri sourceUri;
     if (downloaded) {
-      final path = await ref
-          .read(downloadServiceProvider)
-          .readablePlaybackPath(storedDownload);
+      final path = await _usableDownloadPath(storedDownload);
       if (!ref.mounted || _disposed) return;
-      if (path == null || path.isEmpty) {
-        _emit(
-          _ui.copyWith(playing: false, error: 'Impossible de lire ce fichier.'),
-        );
-        return;
+      if (path == null) {
+        if (await db.episodeExists(episode.id)) {
+          await db.forgetLocalFile(episode.id);
+          if (!ref.mounted || _disposed || _switchingSource) return;
+          final fresh = await db.getEpisode(episode.id);
+          if (fresh == null || !ref.mounted || _disposed) return;
+          return _play(
+            fresh.episode,
+            fresh.podcast,
+            autoplay: autoplay,
+            resumeAt: start,
+          );
+        }
+        downloaded = false;
+        sourceUri = Uri.parse(episode.audioUrl);
+        if (blockRemote) {
+          _streamBlocked = true;
+          _emit(
+            _ui.copyWith(
+              playing: false,
+              error: 'Le streaming est limité au Wi-Fi.',
+            ),
+          );
+          return;
+        }
+      } else {
+        sourceUri = Uri.file(path);
       }
-      sourceUri = Uri.file(path);
     } else {
       sourceUri = Uri.parse(episode.audioUrl);
       if (blockRemote) {
@@ -1124,12 +1290,21 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     if (autoplay) {
       // Mémoriser seulement lors d’une vraie lecture (pas d’une reprise).
       await _rememberNowPlaying(episode.id);
-      await db.upsertPlaybackPosition(episode.id, start.inMilliseconds);
-      await db.setPosition(
+      final kept = await db.upsertPlaybackPosition(
         episode.id,
         start.inMilliseconds,
-        touchLastPlayed: true,
       );
+      if (!ref.mounted || _disposed) return;
+      if (kept) {
+        await db.setPosition(
+          episode.id,
+          start.inMilliseconds,
+          touchLastPlayed: true,
+        );
+      } else if (!_switchingSource) {
+        await _continueWithoutLocalFile(episode.id, resumeAt: start);
+        return;
+      }
     }
     if (!ref.mounted || _disposed) return;
     try {
@@ -1270,16 +1445,10 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
         _ui.copyWith(position: update.position, playing: update.playing),
       ),
     );
-    final id = _ui.episodeId;
-    if (id == null) return;
+    if (_ui.episodeId == null) return;
     final now = DateTime.now();
     if (now.difference(_lastPersist) < const Duration(seconds: 5)) return;
-    _lastPersist = now;
-    unawaited(
-      ref
-          .read(databaseProvider)
-          .upsertPlaybackPosition(id, update.position.inMilliseconds),
-    );
+    unawaited(persistPosition());
   }
 
   Future<void> _publishStreamQuality({
@@ -1399,12 +1568,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
       _maybeStopPreview(position);
       _maybeSleepAtChapter(position);
       if (now.difference(_lastPersist) < const Duration(seconds: 5)) return;
-      _lastPersist = now;
-      unawaited(
-        ref
-            .read(databaseProvider)
-            .upsertPlaybackPosition(id, position.inMilliseconds),
-      );
+      unawaited(persistPosition());
     });
     _durationSub = _player.durationStream.listen((duration) {
       if (duration == null || _remote) return;

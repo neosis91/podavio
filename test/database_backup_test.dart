@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,8 +49,15 @@ void main() {
     final keep = created.singleWhere((row) => row.episode.guid == 'keep');
     final gone = created.singleWhere((row) => row.episode.guid == 'gone');
 
+    final cache = File('${dir.path}/cache.mp3');
+    await cache.writeAsBytes([6]);
     await database.setDownloadPath(keep.episode.id, audio.path);
     await database.setDownloadPath(gone.episode.id, '${dir.path}/missing.mp3');
+    await database.setCachePath(keep.episode.id, cache.path);
+    await database.setCachePath(
+      gone.episode.id,
+      '${dir.path}/missing-cache.mp3',
+    );
     await database.setEpisodeImagePath(keep.episode.id, cover.path);
     await database.setEpisodeImagePath(
       gone.episode.id,
@@ -110,11 +118,13 @@ void main() {
         .episode;
     expect(kept.downloadPath, audio.path);
     expect(kept.downloadedAt, isNotNull);
+    expect(kept.cachePath, cache.path);
     expect(kept.imagePath, cover.path);
     expect(kept.positionMs, 15000);
     expect(kept.favorite, isTrue);
     expect(dropped.downloadPath, isNull);
     expect(dropped.downloadedAt, isNull);
+    expect(dropped.cachePath, isNull);
     expect(dropped.imagePath, isNull);
 
     final covers = await database.podcastImageFiles();
@@ -133,6 +143,187 @@ void main() {
             .episode;
     expect(safAfter.downloadPath, 'content://com.android.externalstorage/keep');
   });
+
+  test(
+    'a missing episode does not receive a position or an analysis',
+    () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      const missingId = 8;
+
+      await database.upsertPlaybackPosition(missingId, 62563);
+      await database.upsertEpisodeFingerprint(
+        episodeId: missingId,
+        data: Uint8List.fromList([1, 2, 3, 4]),
+        hopMicros: 123,
+      );
+      await database.upsertEpisodeLogMel(
+        episodeId: missingId,
+        data: Uint8List.fromList([5, 6]),
+      );
+      await database.markFingerprintRunning(missingId);
+      await database.markFingerprintFailed(missingId);
+
+      expect(await database.playbackPositionMs(missingId), isNull);
+      expect(await database.fingerprintForEpisode(missingId), isNull);
+      expect(await database.logMelForEpisode(missingId), isNull);
+
+      final saved = await database.saveFeed(
+        const FeedDraft(
+          feedUrl: 'https://example.com/feed.xml',
+          title: 'Essai',
+          author: 'Auteur',
+          description: 'Description',
+          episodes: [
+            EpisodeDraft(
+              guid: 'keep',
+              title: 'Présent',
+              description: 'Notes',
+              audioUrl: 'https://example.com/keep.mp3',
+            ),
+          ],
+        ),
+      );
+      final episode =
+          (await database.watchEpisodes(podcastId: saved.podcastId).first)
+              .single
+              .episode;
+      expect(await database.upsertPlaybackPosition(episode.id, 4000), isTrue);
+      expect(await database.playbackPositionMs(episode.id), 4000);
+      await database.upsertEpisodeFingerprint(
+        episodeId: episode.id,
+        data: Uint8List.fromList([1, 2, 3, 4]),
+        hopMicros: 123,
+      );
+      expect(await database.fingerprintForEpisode(episode.id), isNotNull);
+    },
+  );
+
+  test('forgetting the local file leaves the episode to stream', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final saved = await database.saveFeed(
+      const FeedDraft(
+        feedUrl: 'https://example.com/feed.xml',
+        title: 'Essai',
+        author: 'Auteur',
+        description: 'Description',
+        episodes: [
+          EpisodeDraft(
+            guid: 'keep',
+            title: 'Présent',
+            description: 'Notes',
+            audioUrl: 'https://example.com/keep.mp3',
+          ),
+        ],
+      ),
+    );
+    final episode =
+        (await database.watchEpisodes(podcastId: saved.podcastId).first)
+            .single
+            .episode;
+    await database.setDownloadPath(episode.id, '/library/keep.mp3');
+    await database.setCachePath(episode.id, '/library/keep-cache.mp3');
+    await database.upsertEpisodeFingerprint(
+      episodeId: episode.id,
+      data: Uint8List.fromList([1, 2, 3, 4]),
+      hopMicros: 123,
+    );
+
+    await database.forgetLocalFile(episode.id);
+
+    final after =
+        (await database.watchEpisodes(podcastId: saved.podcastId).first)
+            .single
+            .episode;
+    expect(after.downloadPath, isNull);
+    expect(after.downloadedAt, isNull);
+    expect(after.cachePath, isNull);
+    expect(await database.fingerprintForEpisode(episode.id), isNotNull);
+    expect(await database.upsertPlaybackPosition(episode.id, 62563), isTrue);
+    expect(await database.playbackPositionMs(episode.id), 62563);
+  });
+
+  test(
+    'import drops stream caches and partials that belong to another library',
+    () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final dir = await Directory.systemTemp.createTemp('podavio-replaced');
+      addTearDown(() async {
+        if (await dir.exists()) await dir.delete(recursive: true);
+      });
+      final stream = Directory('${dir.path}/stream')..createSync();
+      final partials = Directory('${dir.path}/partials')..createSync();
+
+      final saved = await database.saveFeed(
+        const FeedDraft(
+          feedUrl: 'https://example.com/feed.xml',
+          title: 'Essai',
+          author: 'Auteur',
+          description: 'Description',
+          episodes: [
+            EpisodeDraft(
+              guid: 'same',
+              title: 'Même adresse',
+              description: 'Notes',
+              audioUrl: 'https://example.com/same.mp3',
+            ),
+            EpisodeDraft(
+              guid: 'other',
+              title: 'Autre adresse',
+              description: 'Notes',
+              audioUrl: 'https://example.com/other.mp3',
+            ),
+          ],
+        ),
+      );
+      final episodes = await database
+          .watchEpisodes(podcastId: saved.podcastId)
+          .first;
+      final same = episodes
+          .singleWhere((row) => row.episode.guid == 'same')
+          .episode;
+      final other = episodes
+          .singleWhere((row) => row.episode.guid == 'other')
+          .episode;
+
+      final cache = File('${stream.path}/${same.id}.mp3');
+      await cache.writeAsBytes([1, 2, 3]);
+      await database.setCachePath(same.id, cache.path);
+
+      final keptPartial = File('${partials.path}/${same.id}.part');
+      await keptPartial.writeAsBytes([4]);
+      await File('${keptPartial.path}.url')
+          .writeAsString('https://example.com/same.mp3\n');
+      final wrongPartial = File('${partials.path}/${other.id}.part');
+      await wrongPartial.writeAsBytes([5]);
+      await File('${wrongPartial.path}.url')
+          .writeAsString('https://example.com/previous.mp3\n');
+      final orphan = File('${partials.path}/8.part');
+      await orphan.writeAsBytes([6]);
+      await File('${orphan.path}.url')
+          .writeAsString('https://example.com/gone.mp3\n');
+
+      await forgetReplacedEpisodeFiles(
+        database,
+        streamCache: stream,
+        partials: partials,
+      );
+
+      final after =
+          (await database.watchEpisodes(podcastId: saved.podcastId).first)
+              .singleWhere((row) => row.episode.id == same.id)
+              .episode;
+      expect(after.cachePath, isNull);
+      expect(await cache.exists(), isFalse);
+      expect(await keptPartial.exists(), isTrue);
+      expect(await wrongPartial.exists(), isFalse);
+      expect(await File('${wrongPartial.path}.url').exists(), isFalse);
+      expect(await orphan.exists(), isFalse);
+      expect(await File('${orphan.path}.url').exists(), isFalse);
+    },
+  );
 
   test('backup names keep a manual export out of the automatic set', () {
     final when = DateTime(2026, 11, 19, 8, 5, 9);

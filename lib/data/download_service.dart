@@ -528,7 +528,7 @@ class DownloadService {
 
   Future<Directory> _partialDirectory() async {
     final root = partials ?? await getApplicationSupportDirectory();
-    final folder = Directory(p.join(root.path, 'download-partials'));
+    final folder = Directory(p.join(root.path, downloadPartialFolder));
     await folder.create(recursive: true);
     return folder;
   }
