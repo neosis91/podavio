@@ -528,11 +528,7 @@ object AudioDecodePlugin {
     /// fichier déjà complet, il reste discret. Sinon les cœurs rapides sont
     /// repris, et reposés régulièrement si l’écran éteint les a déplacés.
     private fun paceDecode(applied: DecodePace?): DecodePace {
-        val want = when {
-            downloading -> DecodePace.NORMAL
-            playing -> DecodePace.QUIET
-            else -> DecodePace.FAST
-        }
+        val want = wantedDecodePace(downloading = downloading, playing = playing)
         val now = SystemClock.elapsedRealtime()
         if (applied == want) {
             if (want == DecodePace.FAST && now - lastPinAt >= 2_000L) {
@@ -791,5 +787,3 @@ class NativeAnalysis(
     val fingerprintMs: Int,
     val logMelMs: Int,
 )
-
-private enum class DecodePace { FAST, NORMAL, QUIET }

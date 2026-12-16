@@ -587,7 +587,7 @@ Future<void> applyLogMelFindings(
 }
 
 /// Épisodes dont un passage du plan sera calé sur le silence.
-Set<int> _logMelPlanEpisodeIds(Map<Object?, Object?> plan) {
+Set<int> logMelPlanEpisodeIds(Map<Object?, Object?> plan) {
   final ids = <int>{};
   void add(Object? raw) {
     if (raw is! Map) return;
@@ -617,7 +617,7 @@ Future<void> _applyLogMelPlan(
   Map<Object?, Object?> plan,
 ) async {
   final envelopes = await database.fingerprintEnvelopesForEpisodes(
-    _logMelPlanEpisodeIds(plan),
+    logMelPlanEpisodeIds(plan),
   );
   ({int startMs, int endMs}) edges(int episodeId, int startMs, int endMs) {
     final envelope = envelopes[episodeId];
