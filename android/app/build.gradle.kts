@@ -135,6 +135,10 @@ android {
             manifestPlaceholders["appName"] = "Podavio debug"
         }
         release {
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
             } else {
