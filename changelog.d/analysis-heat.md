@@ -1,0 +1,1 @@
+Analysis slows as soon as the phone warms up, and leaves a pause between episodes when the analysis screen is not open. A hot phone holds the queue until it cools, and the fast cores are used only while that screen is open and the phone is still cool.

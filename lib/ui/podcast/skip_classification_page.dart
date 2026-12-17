@@ -131,23 +131,34 @@ class SkipClassificationPage extends ConsumerWidget {
                   16,
                   8 + MediaQuery.paddingOf(context).bottom,
                 ),
-                child: FilledButton(
-                  onPressed: () {
-                    final notifier = ref.read(audioAnalysisProvider.notifier);
-                    if (busy) {
-                      notifier.cancelAll();
-                      return;
-                    }
-                    notifier.analyzeDownloaded(podcastId);
-                  },
-                  child: Text(
-                    context.tr(
-                      busy
-                          ? 'Stop the analyses'
-                          : 'Analyze downloaded episodes',
-                    ),
-                  ),
-                ),
+                child: busy
+                    ? FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: analysisStatusColors(
+                            theme.brightness,
+                          ).danger,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () => ref
+                            .read(audioAnalysisProvider.notifier)
+                            .cancelAll(),
+                        icon: SvgPicture.string(
+                          _stopAnalysisIcon,
+                          width: 20,
+                          height: 20,
+                          colorFilter: const ColorFilter.mode(
+                            Colors.white,
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                        label: Text(context.tr('Stop the analyses')),
+                      )
+                    : FilledButton(
+                        onPressed: () => ref
+                            .read(audioAnalysisProvider.notifier)
+                            .analyzeDownloaded(podcastId),
+                        child: Text(context.tr('Analyze downloaded episodes')),
+                      ),
               ),
             ],
           ),

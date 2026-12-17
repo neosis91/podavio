@@ -211,6 +211,51 @@ void main() {
       approximateInsertedAdMs(rssDurationMs: null, fileDurationMs: 1800000),
       isNull,
     );
+    expect(
+      approximateInsertedAdMs(rssDurationMs: 1800000, fileDurationMs: 1799000),
+      isNull,
+    );
+    expect(
+      approximateInsertedAdMs(rssDurationMs: 1800000, fileDurationMs: 1800001),
+      1,
+    );
+  });
+
+  test('agreement, offset slack and confidence stay inside their bounds', () {
+    expect(chromaprintAgreementOk(0, 0), isFalse);
+    expect(chromaprintAgreementOk(11, 20), isTrue);
+    expect(chromaprintAgreementOk(10, 20), isFalse);
+    expect(hammingDistance32(0x01010101, 0), 4);
+
+    expect(offsetsAreStable(const []), isFalse);
+    expect(offsetsAreStable(const [1000]), isTrue);
+    expect(offsetsAreStable(const [0, 2000]), isTrue);
+    expect(offsetsAreStable(const [0, 2001]), isFalse);
+
+    final sponsor = [
+      _hit(1, start: 600000, end: 630000, duration: 3600000),
+      _hit(2, start: 602000, end: 632000, duration: 3600000),
+    ];
+    expect(classifyRepeatedSegment(sponsor).kind, SkipSegmentKind.sponsor);
+
+    final ad = [
+      _hit(1, start: 600000, end: 630000, duration: 3600000),
+      _hit(2, start: 602001, end: 632001, duration: 3600000),
+    ];
+    expect(classifyRepeatedSegment(ad).kind, SkipSegmentKind.ad);
+
+    final openings = [
+      _hit(1, start: 0, end: 8000, duration: 3600000),
+      _hit(2, start: 10000, end: 18000, duration: 3600000),
+      _hit(3, start: 20000, end: 28000, duration: 3600000),
+    ];
+    expect(acceptJingleCandidate(openings), isFalse);
+    expect(classifyRepeatedSegment(openings).kind, SkipSegmentKind.ad);
+
+    expect(intraEpisodeConfidence(null, periodic: false), 42);
+    expect(intraEpisodeConfidence(null, periodic: true), 15);
+    expect(intraEpisodeConfidence(1, periodic: false), 80);
+    expect(intraEpisodeConfidence(0, periodic: true), 8);
   });
 }
 

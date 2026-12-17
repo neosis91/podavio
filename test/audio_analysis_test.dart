@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podavio/data/analysis_pace.dart';
 import 'package:podavio/data/app_database.dart';
 import 'package:podavio/data/audio_analysis.dart';
 import 'package:podavio/data/chromaprint.dart';
@@ -32,6 +33,16 @@ void _pacedHang(List<Object?> args) {
 }
 
 void main() {
+  setUp(() {
+    analysisRestGap = Duration.zero;
+    analysisHeatPoll = const Duration(seconds: 5);
+    analysisHeatReader = readAnalysisHeat;
+    AnalysisPace.playing = false;
+    AnalysisPace.foreground = false;
+    AnalysisPace.waiting = false;
+    AnalysisPace.heat = AnalysisHeat.cool;
+  });
+
   test('stopping a paced analysis does not send to a dead isolate', () async {
     final tracked = await trackAnalysisIsolate(_pacedHang, null, paced: true);
     addTearDown(() {
@@ -175,6 +186,18 @@ void main() {
       nativeDecodeBudgetFor(const Duration(milliseconds: 30)),
       const Duration(milliseconds: 30),
     );
+    expect(analysisBudgetFor(null), audioAnalysisBudget);
+    expect(analysisBudgetFor(0), audioAnalysisBudget);
+    expect(analysisBudgetFor(10 * 60), audioAnalysisBudget);
+    expect(analysisBudgetFor(24 * 60), audioAnalysisBudget);
+    expect(
+      nativeDecodeBudgetFor(const Duration(minutes: 7)),
+      nativeDecodeBudget,
+    );
+    expect(
+      nativeDecodeBudgetFor(const Duration(minutes: 10)),
+      const Duration(minutes: 8),
+    );
   });
 
   test('comparison passes never overlap and coalesce', () async {
@@ -290,6 +313,162 @@ void main() {
       measuredAudioSeconds: 1447,
     );
     expect(measured, const Duration(milliseconds: 1512 * 216614 ~/ 1447));
+
+    expect(
+      estimateAnalysisRemaining(
+        podcastId: 1,
+        runningPodcastId: null,
+        runningDurationSeconds: null,
+        runningSince: null,
+        now: now,
+        pending: const [(podcastId: 2, durationSeconds: 1000)],
+        measuredMs: 0,
+        measuredAudioSeconds: 0,
+      ),
+      isNull,
+    );
+    expect(
+      estimateAnalysisRemaining(
+        podcastId: 1,
+        runningPodcastId: 1,
+        runningDurationSeconds: 10,
+        runningSince: now.subtract(const Duration(seconds: 100)),
+        now: now,
+        pending: const [],
+        measuredMs: 0,
+        measuredAudioSeconds: 0,
+      ),
+      Duration.zero,
+    );
+
+    final progress = AudioAnalysisProgress(
+      runningPodcastId: 5,
+      pending: const [
+        (episodeId: 1, podcastId: 5, durationSeconds: 10),
+        (episodeId: 2, podcastId: 5, durationSeconds: 10),
+        (episodeId: 3, podcastId: 6, durationSeconds: 10),
+      ],
+    );
+    expect(progress.pendingFor(5), 3);
+    expect(progress.pendingFor(6), 1);
+    expect(progress.pendingFor(7), 0);
+  });
+
+  test('only the open analysis screen keeps the fast pace', () {
+    expect(AnalysisPace.mode, 'rest');
+    AnalysisPace.foreground = true;
+    expect(AnalysisPace.mode, 'rest');
+    AnalysisPace.waiting = true;
+    expect(AnalysisPace.mode, 'front');
+    AnalysisPace.heat = AnalysisHeat.warm;
+    expect(AnalysisPace.mode, 'rest');
+    AnalysisPace.heat = AnalysisHeat.cool;
+    AnalysisPace.playing = true;
+    expect(AnalysisPace.mode, 'play');
+
+    expect(analysisScreenOpen('/analysis-settings'), isTrue);
+    expect(analysisScreenOpen('/analysis-settings/kinds'), isTrue);
+    expect(
+      analysisScreenOpen('/podcasts/4/settings/segments/analyses'),
+      isTrue,
+    );
+    expect(
+      analysisScreenOpen('/podcasts/4/settings/segments/analyses?episode=2'),
+      isTrue,
+    );
+    expect(analysisScreenOpen('/home'), isFalse);
+    expect(analysisScreenOpen('/podcasts/4/settings/segments'), isFalse);
+
+    expect(
+      analysisGap(
+        between: false,
+        waiting: false,
+        foreground: false,
+        heat: AnalysisHeat.cool,
+        rest: const Duration(seconds: 2),
+      ),
+      Duration.zero,
+    );
+    expect(
+      analysisGap(
+        between: true,
+        waiting: false,
+        foreground: true,
+        heat: AnalysisHeat.cool,
+        rest: const Duration(seconds: 2),
+      ),
+      const Duration(seconds: 2),
+    );
+    expect(
+      analysisGap(
+        between: true,
+        waiting: true,
+        foreground: true,
+        heat: AnalysisHeat.cool,
+        rest: const Duration(seconds: 2),
+      ),
+      Duration.zero,
+    );
+    expect(
+      analysisGap(
+        between: true,
+        waiting: true,
+        foreground: false,
+        heat: AnalysisHeat.cool,
+        rest: const Duration(seconds: 2),
+      ),
+      const Duration(seconds: 2),
+    );
+    expect(
+      analysisGap(
+        between: false,
+        waiting: true,
+        foreground: true,
+        heat: AnalysisHeat.hot,
+        hold: const Duration(seconds: 5),
+      ),
+      const Duration(seconds: 5),
+    );
+    expect(analysisHeatFromName('warm'), AnalysisHeat.warm);
+    expect(analysisHeatFromName('hot'), AnalysisHeat.hot);
+    expect(analysisHeatFromName(null), AnalysisHeat.cool);
+  });
+
+  test('a follow-up without a template list searches every template', () async {
+    final queue = ComparisonPassQueue();
+    final gate = Completer<void>();
+    final seen = <Set<int>?>[];
+
+    Future<void> run(int? except) {
+      final only = queue.onlyTemplates;
+      seen.add(only == null ? null : {...only});
+      if (seen.length == 1) return gate.future;
+      return Future<void>.value();
+    }
+
+    final first = queue.schedule(run, templateIds: {1});
+    await Future<void>.delayed(Duration.zero);
+    final second = queue.schedule(run, templateIds: {2});
+    final third = queue.schedule(run);
+    gate.complete();
+    await Future.wait([first, second, third]);
+    expect(seen, [
+      {1},
+      null,
+    ]);
+  });
+
+  test('a comparison that throws still frees the queue', () async {
+    final queue = ComparisonPassQueue();
+    await expectLater(
+      queue.schedule((_) => throw StateError('boom')),
+      throwsA(isA<StateError>()),
+    );
+    var ran = false;
+    await queue.schedule((_) async {
+      ran = true;
+    });
+    expect(ran, isTrue);
   });
 
   test('without a hand-made passage, analysis detects nothing', () async {
@@ -1218,6 +1397,147 @@ void main() {
     await notifier.enqueueMissing();
     expect(decoder.calls, 0);
   });
+
+  test('two episodes leave a gap when nobody is watching', () async {
+    analysisRestGap = const Duration(milliseconds: 400);
+    final gap = await _queuedPair();
+    addTearDown(gap.database.close);
+    addTearDown(gap.container.dispose);
+    final notifier = gap.container.read(audioAnalysisProvider.notifier);
+    await Future.wait([
+      notifier.enqueueEpisode(gap.first),
+      notifier.enqueueEpisode(gap.second),
+    ]);
+    expect(gap.decoder.calls, 2);
+    expect(gap.between(), greaterThan(const Duration(milliseconds: 300)));
+  });
+
+  test('opening the analysis screen cuts the pause short', () async {
+    analysisRestGap = const Duration(milliseconds: 1000);
+    final gap = await _queuedPair(
+      onFirstFinished: () {
+        Future<void>.delayed(const Duration(milliseconds: 200), () {
+          AnalysisPace.foreground = true;
+          AnalysisPace.waiting = true;
+        });
+      },
+    );
+    addTearDown(gap.database.close);
+    addTearDown(gap.container.dispose);
+    final notifier = gap.container.read(audioAnalysisProvider.notifier);
+    await Future.wait([
+      notifier.enqueueEpisode(gap.first),
+      notifier.enqueueEpisode(gap.second),
+    ]);
+    expect(gap.between(), greaterThan(const Duration(milliseconds: 150)));
+    expect(gap.between(), lessThan(const Duration(milliseconds: 800)));
+  });
+
+  test('stopping during the pause does not wait it out', () async {
+    analysisRestGap = const Duration(seconds: 2);
+    AudioAnalysisController? notifier;
+    final gap = await _queuedPair(
+      onFirstFinished: () {
+        final current = notifier;
+        if (current == null) return;
+        Future<void>.delayed(
+          const Duration(milliseconds: 200),
+          current.cancelAll,
+        );
+      },
+    );
+    addTearDown(gap.database.close);
+    addTearDown(gap.container.dispose);
+    final controller = gap.container.read(audioAnalysisProvider.notifier);
+    notifier = controller;
+    final watch = Stopwatch()..start();
+    await Future.wait([
+      controller.enqueueEpisode(gap.first),
+      controller.enqueueEpisode(gap.second),
+    ]);
+    watch.stop();
+    expect(gap.decoder.calls, 1);
+    expect(watch.elapsed, lessThan(const Duration(milliseconds: 900)));
+  });
+
+  test('severe heat holds the queue until the phone cools', () async {
+    analysisHeatPoll = const Duration(milliseconds: 250);
+    var reads = 0;
+    analysisHeatReader = () async {
+      reads++;
+      return reads <= 2 ? AnalysisHeat.hot : AnalysisHeat.cool;
+    };
+    final gap = await _queuedPair();
+    addTearDown(gap.database.close);
+    addTearDown(gap.container.dispose);
+    final notifier = gap.container.read(audioAnalysisProvider.notifier);
+    final watch = Stopwatch()..start();
+    await notifier.enqueueEpisode(gap.first);
+    watch.stop();
+    expect(gap.decoder.calls, 1);
+    expect(watch.elapsed, greaterThan(const Duration(milliseconds: 400)));
+  });
+}
+
+/// Deux épisodes prêts à être analysés, et le temps entre la fin du
+/// premier décodage et le début du second.
+Future<
+  ({
+    AppDatabase database,
+    _CountingDecoder decoder,
+    ProviderContainer container,
+    int first,
+    int second,
+    Duration Function() between,
+  })
+>
+_queuedPair({void Function()? onFirstFinished}) async {
+  final database = AppDatabase(NativeDatabase.memory());
+  final podcastId = (await database.saveFeed(
+    _draft([_episodeDraft('a', 'Un'), _episodeDraft('b', 'Deux')]),
+  )).podcastId;
+  final episodes = await database.watchEpisodes(podcastId: podcastId).first;
+  final first = episodes[0].episode;
+  final second = episodes[1].episode;
+  await database.setDownloadPath(first.id, '/tmp/gap-a.pcm');
+  await database.setDownloadPath(second.id, '/tmp/gap-b.pcm');
+  final pcm = Int16List(chromaprintSampleRate);
+  DateTime? finished;
+  DateTime? startedNext;
+  var seenFinished = false;
+  final decoder = _CountingDecoder(
+    {'/tmp/gap-a.pcm': pcm, '/tmp/gap-b.pcm': pcm},
+    onStart: () {
+      if (finished != null && startedNext == null) {
+        startedNext = DateTime.now();
+      }
+    },
+    onFinished: () {
+      if (seenFinished) return;
+      seenFinished = true;
+      finished = DateTime.now();
+      onFirstFinished?.call();
+    },
+  );
+  final container = ProviderContainer(
+    overrides: [
+      databaseProvider.overrideWithValue(database),
+      pcmDecoderProvider.overrideWithValue(decoder),
+    ],
+  );
+  return (
+    database: database,
+    decoder: decoder,
+    container: container,
+    first: first.id,
+    second: second.id,
+    between: () {
+      final from = finished;
+      final to = startedNext;
+      if (from == null || to == null) return Duration.zero;
+      return to.difference(from);
+    },
+  );
 }
 
 Future<void> _until(
@@ -1428,11 +1748,15 @@ class _CountingDecoder extends PcmDecoder {
     this.files, {
     this.delay = Duration.zero,
     this.hang = const {},
+    this.onStart,
+    this.onFinished,
   });
 
   final Map<String, Int16List> files;
   final Duration delay;
   final Set<String> hang;
+  final void Function()? onStart;
+  final void Function()? onFinished;
   var calls = 0;
   final byPath = <String, int>{};
   final order = <String>[];
@@ -1452,12 +1776,17 @@ class _CountingDecoder extends PcmDecoder {
     calls++;
     order.add(path);
     byPath[path] = (byPath[path] ?? 0) + 1;
-    if (hang.contains(path)) {
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      return null;
+    onStart?.call();
+    try {
+      if (hang.contains(path)) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        return null;
+      }
+      if (delay > Duration.zero) await Future<void>.delayed(delay);
+      return await _MapDecoder(files).decode(path, sampleRate: sampleRate);
+    } finally {
+      onFinished?.call();
     }
-    if (delay > Duration.zero) await Future<void>.delayed(delay);
-    return _MapDecoder(files).decode(path, sampleRate: sampleRate);
   }
 }
 

@@ -30,6 +30,13 @@ void main() {
     expect(speechRatioIn(noiseBytes, 0, 3000), greaterThan(0.7));
     expect(speechRatioIn(musicBytes, 0, 3000), lessThan(intraMusicRejectRatio));
     expect(speechRatioIn(null, 0, 3000), isNull);
+    expect(speechRatioIn(Uint8List(0), 0, 1000), isNull);
+    expect(speechRatioIn(noiseBytes, 1000, 1000), isNull);
+    expect(speechRatioIn(noiseBytes, 9000, 12000), isNull);
+
+    final mixed = Uint8List.fromList([0, 255]);
+    expect(speechRatioIn(mixed, 0, 1500), closeTo(0.5, 1e-9));
+    expect(speechRatioIn(mixed, 1000, 1001), closeTo(1, 1e-9));
   });
 
   test('timeline cost stays under a few seconds per hour', () {

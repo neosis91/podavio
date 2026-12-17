@@ -68,9 +68,10 @@ PcmAnalysis analyzePcmFileSync(String path) {
 
 /// Comme [analyzePcmFileSync], en rendant la main entre les blocs.
 ///
-/// [slow] renvoie `play`, `front` ou `fast`. Pendant la lecture, chaque
-/// bloc est suivi de 12 ms de pause. Au premier plan, on cède seulement
-/// l’ordonnancement. `fast` ne s’arrête presque pas.
+/// [slow] renvoie `play`, `front`, `rest` ou `fast`. Pendant la lecture
+/// et au repos, chaque bloc est suivi de 12 ms de pause. Devant l’écran
+/// d’analyse, on cède seulement l’ordonnancement. `fast` ne s’arrête
+/// presque pas : il reste pour un fichier encore en cours d’écriture.
 Future<PcmAnalysis> analyzePcmFilePaced(
   String path,
   String Function() slow, {
@@ -97,9 +98,10 @@ Future<PcmAnalysis> analyzePcmFilePaced(
       }
       chunks++;
       final mode = slow();
-      if (mode == 'play') {
+      if (mode == 'play' || mode == 'rest') {
         // ~8 ms de calcul par bloc sur un téléphone : 12 ms de pause
-        // ramène le cœur sous la moitié, le temps que l’audio passe.
+        // ramène le cœur sous la moitié. Au repos, la même pause
+        // empêche l’analyse de garder un cœur à fond.
         await Future<void>.delayed(const Duration(milliseconds: 12));
       } else if (mode == 'front' && chunks % 8 == 0) {
         await Future<void>.delayed(Duration.zero);

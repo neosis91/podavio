@@ -200,5 +200,245 @@ void main() {
     final whole = analysisDurationText(180000, running: false);
     expect(whole.params['minutes'], '3');
     expect(whole.params['seconds'], '00');
+
+    final measuredHour = analysisDurationText(3661500, running: false);
+    expect(measuredHour.key, '{hours} h {minutes} min {seconds} s');
+    expect(measuredHour.params['hours'], '1');
+    expect(measuredHour.params['minutes'], '1');
+    expect(measuredHour.params['seconds'], '01.500');
+
+    final runningHour = analysisDurationText(3661500, running: true);
+    expect(runningHour.params['seconds'], '01');
+
+    final negative = analysisDurationText(-40, running: false);
+    expect(negative.key, '{milliseconds} ms');
+    expect(negative.params['milliseconds'], '0');
+  });
+
+  test('a failed save keeps the fingerprint steps and stops at saving', () {
+    final view = describeEpisodeAnalysis(
+      episode(status: 'failed', chromaprint: true),
+      running: false,
+      queued: false,
+    );
+    expect(view.status, AnalysisOverviewStatus.failed);
+    expect(
+      view.steps[EpisodeAnalysisPhase.spectrogram.index].status,
+      AnalysisOverviewStatus.analysed,
+    );
+    expect(
+      view.steps[EpisodeAnalysisPhase.saving.index].status,
+      AnalysisOverviewStatus.failed,
+    );
+    expect(
+      view.steps[EpisodeAnalysisPhase.savingWaveform.index].status,
+      AnalysisOverviewStatus.pending,
+    );
+  });
+
+  test('a stored running mark resumes at decode or at save', () {
+    final decoding = describeEpisodeAnalysis(
+      episode(status: 'running'),
+      running: false,
+      queued: false,
+    );
+    expect(decoding.status, AnalysisOverviewStatus.inProgress);
+    expect(
+      decoding.steps[EpisodeAnalysisPhase.decoding.index].status,
+      AnalysisOverviewStatus.inProgress,
+    );
+
+    final saving = describeEpisodeAnalysis(
+      episode(status: 'running', chromaprint: true),
+      running: false,
+      queued: false,
+    );
+    expect(
+      saving.steps[EpisodeAnalysisPhase.fingerprint.index].status,
+      AnalysisOverviewStatus.analysed,
+    );
+    expect(
+      saving.steps[EpisodeAnalysisPhase.saving.index].status,
+      AnalysisOverviewStatus.inProgress,
+    );
+    expect(
+      saving.steps[EpisodeAnalysisPhase.matching.index].status,
+      AnalysisOverviewStatus.pending,
+    );
+  });
+
+  test('an out of range phase stays on the first or last step', () {
+    final early = describeEpisodeAnalysis(
+      episode(),
+      running: true,
+      runningPhase: -3,
+      queued: false,
+    );
+    expect(early.steps.first.status, AnalysisOverviewStatus.inProgress);
+    expect(early.steps[1].status, AnalysisOverviewStatus.pending);
+
+    final late = describeEpisodeAnalysis(
+      episode(),
+      running: true,
+      runningPhase: 99,
+      queued: true,
+    );
+    expect(late.status, AnalysisOverviewStatus.inProgress);
+    expect(
+      late.steps[EpisodeAnalysisPhase.matching.index].status,
+      AnalysisOverviewStatus.analysed,
+    );
+    expect(late.steps.last.status, AnalysisOverviewStatus.inProgress);
+  });
+
+  test('the header percent is hidden once the episode is analysed', () {
+    final done = describeEpisodeAnalysis(
+      episode(status: 'done', chromaprint: true),
+      running: false,
+      queued: false,
+    );
+    expect(analysisPercentText(done), isNull);
+
+    final failed = describeEpisodeAnalysis(
+      episode(status: 'failed'),
+      running: false,
+      queued: false,
+    );
+    expect(groupedStepPercent(failed.steps), 11);
+    final text = analysisPercentText(failed);
+    expect(text?.key, '{percent} %');
+    expect(text?.params['percent'], '11');
+
+    expect(groupedStepPercent(const []), 0);
+    final decoding = describeEpisodeAnalysis(
+      episode(),
+      running: true,
+      runningPhase: 1,
+      queued: false,
+    );
+    expect(groupedStepPercent(decoding.steps, decodeFraction: 2), 22);
+    expect(groupedStepPercent(decoding.steps, decodeFraction: -1), 11);
+  });
+
+  test('decode progress stays quiet without a usable measurement', () {
+    expect(
+      runningDecodeFraction(decoding: false, samples: 10, expected: 40),
+      isNull,
+    );
+    expect(
+      runningDecodeFraction(decoding: true, samples: 0, expected: 40),
+      isNull,
+    );
+    expect(
+      runningDecodeFraction(decoding: true, samples: 10, expected: 0),
+      isNull,
+    );
+    expect(
+      runningDecodeFraction(decoding: true, samples: 10, expected: 40),
+      0.25,
+    );
+
+    final started = DateTime.utc(2026, 1, 1);
+    expect(
+      remainingFromDecode(
+        DecodePace(samples: 0, expected: 10, sampleRate: 1, started: started),
+        started.add(const Duration(seconds: 1)),
+      ),
+      isNull,
+    );
+    expect(
+      remainingFromDecode(
+        DecodePace(
+          samples: 10,
+          expected: 10,
+          sampleRate: 1,
+          started: started,
+        ),
+        started.add(const Duration(seconds: 1)),
+      ),
+      Duration.zero,
+    );
+    expect(
+      remainingFromDecode(
+        DecodePace(
+          samples: 10,
+          expected: 20,
+          sampleRate: 1,
+          started: started,
+          reportedAt: started.add(const Duration(seconds: 1)),
+        ),
+        started.add(const Duration(seconds: 5)),
+      ),
+      Duration.zero,
+    );
+  });
+
+  test('the first seconds of a decode keep the phone pace', () {
+    final started = DateTime.utc(2026, 1, 1);
+    final now = started.add(const Duration(seconds: 2));
+    expect(
+      steadyDecodeRemaining(
+        now: now,
+        audioSeconds: 100,
+        runningSince: started,
+        pace: DecodePace(
+          samples: 11025 * 10,
+          expected: 11025 * 100,
+          sampleRate: 11025,
+          started: started,
+          reportedAt: now,
+        ),
+      ),
+      const Duration(milliseconds: 100 * 150 - 2000),
+    );
+    expect(
+      steadyDecodeRemaining(
+        now: started.add(const Duration(seconds: 20)),
+        audioSeconds: null,
+        runningSince: started,
+        pace: null,
+      ),
+      Duration.zero,
+    );
+  });
+
+  test('an episode that is not decoding yet has no remaining time', () {
+    final now = DateTime.utc(2026, 1, 1, 0, 0, 10);
+    expect(
+      episodeRemaining(
+        episodeId: 1,
+        runningEpisodeId: 1,
+        runningDurationSeconds: 40,
+        runningSince: now,
+        decoding: false,
+        pending: const [],
+        now: now,
+      ),
+      isNull,
+    );
+    expect(
+      episodeRemaining(
+        episodeId: 9,
+        runningEpisodeId: 1,
+        runningDurationSeconds: 40,
+        runningSince: now,
+        decoding: true,
+        pending: const [(episodeId: 2, durationSeconds: 10)],
+        now: now,
+      ),
+      isNull,
+    );
+    expect(
+      episodeRemaining(
+        episodeId: 2,
+        runningEpisodeId: 1,
+        runningDurationSeconds: null,
+        runningSince: null,
+        decoding: false,
+        pending: const [(episodeId: 2, durationSeconds: 10)],
+        now: now,
+      ),
+      const Duration(milliseconds: 10 * 150),
+    );
   });
 }

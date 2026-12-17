@@ -9,7 +9,6 @@ The library, downloaded files, and playback position stay on the device. The aud
 • Episode downloads, including automatic downloads, for listening offline
 • Chapters, light, dark, or system theme, eco mode, and comfortable or compact lists
 • Chromecast and Android Auto
-• Podavio Web: the phone library in the browser, after scanning a QR code
 
 Podavio does not ask for an account. An F-Droid build is compiled without the Sentry address and sends no crash reports. The GitHub release sends crashes to Sentry, including the IP address, and traces only the opening of the app.
 

@@ -16,11 +16,7 @@
   <a href="https://github.com/neosis91/podavio/releases/latest"><b>GitHub release</b></a>
   ·
   <a href="https://podavio.org/download"><b>podavio.org/download</b></a>
-  ·
-  <a href="https://web.podavio.org"><b>Podavio Web</b></a>
 </p>
-
-> Podavio Web opens the phone’s library in the browser after a QR code is scanned.
 
 ## Features
 
@@ -31,7 +27,6 @@
 - Episode downloads, including automatic downloads, for offline listening
 - Chapters, a light, dark, or system theme, eco mode, and comfortable or compact lists
 - Chromecast and Android Auto
-- Podavio Web: the phone’s library in the browser
 - An update check against the latest GitHub release
 
 ## Screenshots

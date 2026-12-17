@@ -366,6 +366,10 @@ class _PlaybackLifecycleState extends ConsumerState<PlaybackLifecycle>
   var _wakelockEnabled = false;
   bool? _decodeLoadPlaying;
   bool? _decodeLoadDownloading;
+  bool? _sentPlaying;
+  bool? _sentDownloading;
+  bool? _sentWaiting;
+  GoRouter? _router;
 
   @override
   void initState() {
@@ -378,8 +382,16 @@ class _PlaybackLifecycleState extends ConsumerState<PlaybackLifecycle>
     });
   }
 
+  void _bindRouter(GoRouter router) {
+    if (identical(_router, router)) return;
+    _router?.routerDelegate.removeListener(_onRoute);
+    _router = router;
+    router.routerDelegate.addListener(_onRoute);
+  }
+
   @override
   void dispose() {
+    _router?.routerDelegate.removeListener(_onRoute);
     WidgetsBinding.instance.removeObserver(this);
     if (_wakelockEnabled) {
       unawaited(WakelockPlus.disable());
@@ -388,14 +400,47 @@ class _PlaybackLifecycleState extends ConsumerState<PlaybackLifecycle>
     super.dispose();
   }
 
+  void _onRoute() {
+    final playing = _decodeLoadPlaying;
+    final downloading = _decodeLoadDownloading;
+    if (playing == null || downloading == null) return;
+    _syncDecodeLoad(playing: playing, downloading: downloading);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     AnalysisPace.foreground = state == AppLifecycleState.resumed;
+    final playing = _decodeLoadPlaying;
+    final downloading = _decodeLoadDownloading;
+    if (playing != null && downloading != null) {
+      _syncDecodeLoad(playing: playing, downloading: downloading);
+    }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached) {
       ref.read(playerProvider.notifier).persistPosition();
     }
+  }
+
+  void _syncDecodeLoad({required bool playing, required bool downloading}) {
+    _decodeLoadPlaying = playing;
+    _decodeLoadDownloading = downloading;
+    final path = _router?.routeInformationProvider.value.uri.path ?? '';
+    final waiting = AnalysisPace.foreground && analysisScreenOpen(path);
+    AnalysisPace.waiting = waiting;
+    if (playing == _sentPlaying &&
+        downloading == _sentDownloading &&
+        waiting == _sentWaiting) {
+      return;
+    }
+    _sentPlaying = playing;
+    _sentDownloading = downloading;
+    _sentWaiting = waiting;
+    publishDecodeLoad(
+      playing: playing,
+      downloading: downloading,
+      waiting: waiting,
+    );
   }
 
   void _syncWakelock({required bool keepOn, required bool playing}) {
@@ -413,6 +458,7 @@ class _PlaybackLifecycleState extends ConsumerState<PlaybackLifecycle>
   Widget build(BuildContext context) {
     // Active le pont Android Auto (browse + sync session) sur Android.
     // Podavio Web n’est pas démarré : le site reste en dehors de l’application.
+    _bindRouter(ref.watch(routerProvider));
     ref.watch(androidAutoBridgeProvider);
     final keepOn = ref.watch(
       settingsProvider.select((settings) => settings.keepScreenOn),
@@ -422,15 +468,10 @@ class _PlaybackLifecycleState extends ConsumerState<PlaybackLifecycle>
       downloadProgressProvider.select((items) => items.isNotEmpty),
     );
     AnalysisPace.playing = playing;
-    if (_decodeLoadPlaying != playing ||
-        _decodeLoadDownloading != downloading) {
-      _decodeLoadPlaying = playing;
-      _decodeLoadDownloading = downloading;
-      publishDecodeLoad(playing: playing, downloading: downloading);
-    }
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     AnalysisPace.foreground =
         lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    _syncDecodeLoad(playing: playing, downloading: downloading);
     _syncWakelock(keepOn: keepOn, playing: playing);
     return widget.child;
   }

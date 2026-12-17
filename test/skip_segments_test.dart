@@ -81,6 +81,32 @@ void main() {
     expect(skipKindForStoredLabel('Interview'), isNull);
   });
 
+  test('a network edit stays protected and any other edit becomes manual', () {
+    expect(
+      sourceAfterEdit(SkipSegmentSource.network),
+      SkipSegmentSource.networkEdited,
+    );
+    expect(
+      sourceAfterEdit(SkipSegmentSource.networkEdited),
+      SkipSegmentSource.networkEdited,
+    );
+    expect(
+      sourceAfterEdit(SkipSegmentSource.fingerprint),
+      SkipSegmentSource.manual,
+    );
+    expect(
+      sourceAfterEdit(SkipSegmentSource.chapter),
+      SkipSegmentSource.manual,
+    );
+    expect(sourceAfterEdit(SkipSegmentSource.manual), SkipSegmentSource.manual);
+
+    expect(sourceIsProtected(SkipSegmentSource.manual), isTrue);
+    expect(sourceIsProtected(SkipSegmentSource.networkEdited), isTrue);
+    expect(sourceIsProtected(SkipSegmentSource.network), isFalse);
+    expect(sourceIsProtected(SkipSegmentSource.fingerprint), isFalse);
+    expect(sourceIsProtected(SkipSegmentSource.chapter), isFalse);
+  });
+
   test('auto-skip kinds and fingerprints round-trip', () {
     expect(decodeAutoSkipKinds('[]'), isEmpty);
     expect(decodeAutoSkipKinds('nope'), isEmpty);

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podavio/data/app_database.dart';
 import 'package:podavio/data/audio_analysis.dart';
@@ -322,6 +323,15 @@ void main() {
     );
     final button = find.widgetWithText(FilledButton, 'Arrêter les analyses');
     expect(button, findsOneWidget);
+    final filled = tester.widget<FilledButton>(button);
+    expect(
+      filled.style?.backgroundColor?.resolve({}),
+      analysisStatusColors(Brightness.light).danger,
+    );
+    expect(
+      find.descendant(of: button, matching: find.byType(SvgPicture)),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<Padding>(
