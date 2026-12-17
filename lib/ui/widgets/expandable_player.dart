@@ -8,6 +8,7 @@ import '../../data/providers.dart';
 import '../../player/player_controller.dart';
 import '../../player/player_sheet_controller.dart';
 import '../../settings/settings_controller.dart';
+import '../fit_range.dart';
 import '../player_page.dart';
 import 'app_bottom_sheet.dart';
 import 'brand.dart';
@@ -130,9 +131,10 @@ class _ExpandablePlayerState extends ConsumerState<ExpandablePlayer>
     );
     final tone = tintFromCover ? watchPlayerCoverTone(ref) : null;
     // Course du haut de la carte, du mini-lecteur jusqu’au haut de l’écran.
-    final extent = (size.height - widget.bottomInset - miniPlayerHeight).clamp(
-      1.0,
-      size.height,
+    final extent = playerOpenTravel(
+      height: size.height,
+      bottomInset: widget.bottomInset,
+      miniHeight: miniPlayerHeight,
     );
 
     return Positioned(
@@ -146,8 +148,11 @@ class _ExpandablePlayerState extends ConsumerState<ExpandablePlayer>
           final t = _controller.value;
           final bottom = widget.bottomInset * (1 - t);
           final span = size.height - bottom;
-          final height = (miniPlayerHeight + (span - miniPlayerHeight) * t)
-              .clamp(miniPlayerHeight, span);
+          final height = playerCardHeight(
+            progress: t,
+            span: span,
+            miniHeight: miniPlayerHeight,
+          );
           final margin = 16 * (1 - t);
 
           return Padding(

@@ -45,7 +45,11 @@ class StreamCache {
       return;
     }
     try {
-      await player.setAudioSource(AudioSource.uri(uri, headers: headers));
+      if (!await finishUnlessInterrupted(
+        player.setAudioSource(AudioSource.uri(uri, headers: headers)),
+      )) {
+        return;
+      }
     } catch (error, stack) {
       final path = uri.scheme == 'file' ? uri.toFilePath() : null;
       if (path == null || isPlaybackCacheFile(path)) {
@@ -55,7 +59,11 @@ class StreamCache {
       debugPrint('Lecture du fichier, nouvel essai: $error\n$stack');
       final copy = await _downloads.copyLocalFileForPlayback(path);
       if (!isUsable() || copy == null) rethrow;
-      await player.setAudioSource(AudioSource.file(copy));
+      if (!await finishUnlessInterrupted(
+        player.setAudioSource(AudioSource.file(copy)),
+      )) {
+        return;
+      }
     }
   }
 
@@ -99,13 +107,17 @@ class StreamCache {
         unawaited(_remember(episodeId, file, isSameEpisode));
       });
       _proxyEpisodeId = episodeId;
-      await _setSourceInProxyZone(player, source);
+      if (!await finishUnlessInterrupted(
+        _setSourceInProxyZone(player, source),
+      )) {
+        return;
+      }
     } catch (error, stack) {
+      if (isPlaybackInterrupted(error)) return;
       debugPrint('Cache de lecture indisponible: $error\n$stack');
       if (!isUsable()) return;
-      await _setSourceInProxyZone(
-        player,
-        AudioSource.uri(uri, headers: headers),
+      await finishUnlessInterrupted(
+        _setSourceInProxyZone(player, AudioSource.uri(uri, headers: headers)),
       );
     }
   }
@@ -148,6 +160,21 @@ class StreamCache {
   }
 }
 
+/// Un nouveau chargement a annulé celui-ci. Ce n’est pas un plantage.
+@visibleForTesting
+bool isPlaybackInterrupted(Object error) => error is PlayerInterruptedException;
+
+/// Attend [action]. Retourne faux si un autre chargement l’a annulée.
+@visibleForTesting
+Future<bool> finishUnlessInterrupted(Future<Object?> action) async {
+  try {
+    await action;
+    return true;
+  } on PlayerInterruptedException {
+    return false;
+  }
+}
+
 /// Fermeture du proxy local de just_audio avant la taille annoncée.
 /// Le lecteur la provoque aussi en changeant d’épisode ou en cherchant
 /// dans le flux : ce n’est pas un plantage à signaler.
@@ -172,6 +199,7 @@ Zone createCacheProxyZone({
       onAbort(error, stack);
       return;
     }
+    if (isPlaybackInterrupted(error)) return;
     parent.handleUncaughtError(error, stack);
   });
   return zone;

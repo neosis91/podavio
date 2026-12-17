@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:podavio/player/stream_cache.dart';
 
 void main() {
@@ -54,6 +55,37 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(aborts, isEmpty);
     expect(forwarded.single, isA<HttpException>());
+  });
+
+  test('une interruption de chargement ne remonte pas', () async {
+    expect(
+      isPlaybackInterrupted(PlayerInterruptedException('Loading interrupted')),
+      isTrue,
+    );
+    expect(isPlaybackInterrupted(StateError('x')), isFalse);
+    final finished = await finishUnlessInterrupted(
+      Future<void>.error(PlayerInterruptedException('Loading interrupted')),
+    );
+    expect(finished, isFalse);
+    expect(
+      finishUnlessInterrupted(Future<void>.error(StateError('x'))),
+      throwsStateError,
+    );
+  });
+
+  test('la zone du cache ignore une interruption de chargement', () async {
+    final forwarded = <Object>[];
+    await runZonedGuarded(() async {
+      final zone = createCacheProxyZone(onAbort: (_, _) {});
+      zone.run(() {
+        scheduleMicrotask(
+          () => throw PlayerInterruptedException('Loading interrupted'),
+        );
+      });
+      await Future<void>.delayed(Duration.zero);
+    }, (error, _) => forwarded.add(error));
+    await Future<void>.delayed(Duration.zero);
+    expect(forwarded, isEmpty);
   });
 
   test('transmet les autres erreurs à la zone parente', () async {
