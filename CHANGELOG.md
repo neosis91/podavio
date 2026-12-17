@@ -14,6 +14,13 @@ dans son titre, ou l’étiquette `skip-changelog`.
 
 - A screen narrower than the layout minimum no longer crashes the home shelf or the player. A load cancelled by a newer one is no longer reported as a crash.
 
+- Analysis slows as soon as the phone warms up, and leaves a pause between episodes when the analysis screen is not open. A hot phone holds the queue until it cools, and the fast cores are used only while that screen is open and the phone is still cool.
+- While an analysis is running, Stop the analyses turns red and shows the same stop icon as stopping one episode. The label stays the same.
+- Episode downloads no longer share the interface thread, so a busy window does not slow the transfer. On Linux, ffmpeg yields the processor while a download is in progress.
+- After importing a library, an episode with no local audio file drops the fingerprint and detected passages from the earlier download, and is offered for download again. Hand-placed passages, chapters, the playback position, and favorites stay.
+- Podavio Web stays out of the app, the store listing, and the readme while it is on hold. Download links use podavio.org.
+
+
 ## 2026.12.1
 
 - A release build no longer crashes when an analysis finishes. The native result stays in the shrunk Android package, and a missing result is calculated in Dart.
