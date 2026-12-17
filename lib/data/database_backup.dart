@@ -226,12 +226,20 @@ Future<void> importDatabaseFile(
 
 /// Oublie les fichiers locaux absents. Un chemin encore présent est conservé.
 /// Un `content://` qu’on ne peut pas vérifier est conservé.
+///
+/// Une empreinte sans fichier est effacée. Elle décrivait un autre
+/// téléchargement, et les pubs n’y tombent pas aux mêmes instants.
 Future<void> forgetMissingLocalFiles(AppDatabase database) async {
   final missingDownloads = <int>[];
   for (final file in await database.episodeDownloadFiles()) {
     if (!await storedFileExists(file.path)) missingDownloads.add(file.id);
   }
   await database.clearEpisodeDownloads(missingDownloads);
+  // L’empreinte vient d’un autre fichier. Les pubs du prochain
+  // téléchargement ne tombent pas aux mêmes instants : on l’efface
+  // pour que l’épisode se propose à nouveau, sans ancienne analyse.
+  final stale = await database.episodeIdsWithAnalysisButNoDownload();
+  await database.clearDownloadAnalyses(stale);
 
   final missingEpisodeImages = <int>[];
   for (final file in await database.episodeImageFiles()) {
@@ -259,8 +267,7 @@ Future<void> forgetMissingLocalFiles(AppDatabase database) async {
 /// Ces fichiers portent l’identifiant d’épisode. Après un import, le même
 /// numéro peut désigner un autre épisode : le cache serait relu à sa place.
 /// Un morceau est gardé seulement si l’épisode existe encore et que l’adresse
-/// écrite à côté du fichier est la sienne. Les empreintes restent dans la
-/// base importée : elles suivent l’épisode, pas un fichier nommé par son id.
+/// écrite à côté du fichier est la sienne.
 Future<void> forgetReplacedEpisodeFiles(
   AppDatabase database, {
   required Directory streamCache,

@@ -237,7 +237,9 @@ class PlatformPcmDecoder extends PcmDecoder {
     // Le PCM va dans le fichier. La progression passe par la sortie
     // standard (`-progress pipe:1`), l’en-tête (durée) par l’erreur
     // standard. Rien de tout ça ne passe dans le flux PCM.
-    final process = await Process.start(binary, [
+    // Sur Linux, nice laisse le processeur au téléchargement. Sans ça,
+    // ffmpeg prend tous les cœurs et l’épisode suivant avance au ralenti.
+    final process = await _startFfmpeg(binary, [
       '-y',
       '-nostdin',
       '-hide_banner',
@@ -367,6 +369,23 @@ class PlatformPcmDecoder extends PcmDecoder {
       durationMs: samples * 1000 ~/ sampleRate,
     );
   }
+}
+
+/// Démarre ffmpeg. Sur Linux il passe après le téléchargement si le
+/// processeur est pris. Au repos, l’ordonnanceur le laisse quand même
+/// aller à fond.
+Future<Process> _startFfmpeg(String binary, List<String> args) async {
+  if (Platform.isLinux) {
+    try {
+      return await Process.start('/usr/bin/nice', [
+        '-n',
+        '15',
+        binary,
+        ...args,
+      ]);
+    } catch (_) {}
+  }
+  return Process.start(binary, args);
 }
 
 DecodedPcm? _fromMap(Object? raw) {
