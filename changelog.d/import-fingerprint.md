@@ -1,1 +1,0 @@
-After importing a library, an episode with no local audio file drops the fingerprint and detected passages from the earlier download, and is offered for download again. Hand-placed passages, chapters, the playback position, and favorites stay.
