@@ -287,6 +287,30 @@ void main() {
     );
     expect(found, isEmpty);
   });
+
+  test('the envelope keeps one byte per hop and drops a short tail', () {
+    expect(envelopeIndexToMs(0), 0);
+    expect(msToEnvelopeIndex(0), 0);
+    expect(envelopeIndexToMs(-3), 0);
+    expect(msToEnvelopeIndex(-3), 0);
+    expect(envelopeIndexToMs(441), 8800);
+    expect(msToEnvelopeIndex(8800), 441);
+
+    final quiet = EnergyEnvelopeBuilder()
+      ..add(Int16List(envelopeHopSamples));
+    expect(quiet.finish(), Uint8List.fromList([0]));
+
+    final loud = EnergyEnvelopeBuilder()
+      ..add(Int16List(envelopeHopSamples)..fillRange(0, envelopeHopSamples, 32767));
+    expect(loud.finish(), Uint8List.fromList([255]));
+
+    final tail = EnergyEnvelopeBuilder()
+      ..add(
+        Int16List(envelopeHopSamples - 1)
+          ..fillRange(0, envelopeHopSamples - 1, 32767),
+      );
+    expect(tail.finish(), isEmpty);
+  });
 }
 
 Uint8List _envelope({

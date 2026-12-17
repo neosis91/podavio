@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podavio/data/analysis_pace.dart';
 import 'package:podavio/data/app_database.dart';
 import 'package:podavio/data/audio_analysis.dart';
 import 'package:podavio/data/chromaprint.dart';
@@ -175,6 +176,18 @@ void main() {
       nativeDecodeBudgetFor(const Duration(milliseconds: 30)),
       const Duration(milliseconds: 30),
     );
+    expect(analysisBudgetFor(null), audioAnalysisBudget);
+    expect(analysisBudgetFor(0), audioAnalysisBudget);
+    expect(analysisBudgetFor(10 * 60), audioAnalysisBudget);
+    expect(analysisBudgetFor(24 * 60), audioAnalysisBudget);
+    expect(
+      nativeDecodeBudgetFor(const Duration(minutes: 7)),
+      nativeDecodeBudget,
+    );
+    expect(
+      nativeDecodeBudgetFor(const Duration(minutes: 10)),
+      const Duration(minutes: 8),
+    );
   });
 
   test('comparison passes never overlap and coalesce', () async {
@@ -290,6 +303,96 @@ void main() {
       measuredAudioSeconds: 1447,
     );
     expect(measured, const Duration(milliseconds: 1512 * 216614 ~/ 1447));
+
+    expect(
+      estimateAnalysisRemaining(
+        podcastId: 1,
+        runningPodcastId: null,
+        runningDurationSeconds: null,
+        runningSince: null,
+        now: now,
+        pending: const [(podcastId: 2, durationSeconds: 1000)],
+        measuredMs: 0,
+        measuredAudioSeconds: 0,
+      ),
+      isNull,
+    );
+    expect(
+      estimateAnalysisRemaining(
+        podcastId: 1,
+        runningPodcastId: 1,
+        runningDurationSeconds: 10,
+        runningSince: now.subtract(const Duration(seconds: 100)),
+        now: now,
+        pending: const [],
+        measuredMs: 0,
+        measuredAudioSeconds: 0,
+      ),
+      Duration.zero,
+    );
+
+    final progress = AudioAnalysisProgress(
+      runningPodcastId: 5,
+      pending: const [
+        (episodeId: 1, podcastId: 5, durationSeconds: 10),
+        (episodeId: 2, podcastId: 5, durationSeconds: 10),
+        (episodeId: 3, podcastId: 6, durationSeconds: 10),
+      ],
+    );
+    expect(progress.pendingFor(5), 3);
+    expect(progress.pendingFor(6), 1);
+    expect(progress.pendingFor(7), 0);
+  });
+
+  test('playback yields, the foreground only yields the scheduler', () {
+    AnalysisPace.playing = false;
+    AnalysisPace.foreground = false;
+    addTearDown(() {
+      AnalysisPace.playing = false;
+      AnalysisPace.foreground = false;
+    });
+    expect(AnalysisPace.mode, 'fast');
+    AnalysisPace.foreground = true;
+    expect(AnalysisPace.mode, 'front');
+    AnalysisPace.playing = true;
+    expect(AnalysisPace.mode, 'play');
+  });
+
+  test('a follow-up without a template list searches every template', () async {
+    final queue = ComparisonPassQueue();
+    final gate = Completer<void>();
+    final seen = <Set<int>?>[];
+
+    Future<void> run(int? except) {
+      final only = queue.onlyTemplates;
+      seen.add(only == null ? null : {...only});
+      if (seen.length == 1) return gate.future;
+      return Future<void>.value();
+    }
+
+    final first = queue.schedule(run, templateIds: {1});
+    await Future<void>.delayed(Duration.zero);
+    final second = queue.schedule(run, templateIds: {2});
+    final third = queue.schedule(run);
+    gate.complete();
+    await Future.wait([first, second, third]);
+    expect(seen, [
+      {1},
+      null,
+    ]);
+  });
+
+  test('a comparison that throws still frees the queue', () async {
+    final queue = ComparisonPassQueue();
+    await expectLater(
+      queue.schedule((_) => throw StateError('boom')),
+      throwsA(isA<StateError>()),
+    );
+    var ran = false;
+    await queue.schedule((_) async {
+      ran = true;
+    });
+    expect(ran, isTrue);
   });
 
   test('without a hand-made passage, analysis detects nothing', () async {

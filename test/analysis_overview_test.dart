@@ -167,6 +167,150 @@ void main() {
         ),
         AnalysisOverviewStatus.inProgress,
       );
+      expect(
+        analysisStatus(
+          fingerprintStatuses: const ['done', 'failed'],
+          running: false,
+          queued: true,
+        ),
+        AnalysisOverviewStatus.pending,
+      );
+      expect(
+        analysisStatus(
+          fingerprintStatuses: const ['done', 'failed'],
+          running: true,
+          queued: true,
+        ),
+        AnalysisOverviewStatus.inProgress,
+      );
+      expect(
+        analysisStatus(
+          fingerprintStatuses: const ['done', 'failed', ''],
+          running: false,
+          queued: false,
+        ),
+        AnalysisOverviewStatus.failed,
+      );
+      expect(
+        analysisStatus(
+          fingerprintStatuses: const ['done', 'done'],
+          running: false,
+          queued: false,
+        ),
+        AnalysisOverviewStatus.analysed,
+      );
     },
   );
+
+  test('rows keep sponsor counts and put an unknown host last', () {
+    final rows = buildAnalysisOverview(
+      catalog: const [
+        AnalysisCatalogPodcast(
+          id: 2,
+          title: 'beta',
+          imageUrl: '  ',
+          imagePath: '',
+        ),
+        AnalysisCatalogPodcast(id: 1, title: 'Alpha'),
+        AnalysisCatalogPodcast(id: 3, title: 'Alpha'),
+        AnalysisCatalogPodcast(id: 4, title: 'Sans fichier'),
+      ],
+      downloads: const [
+        AnalysisDownloadFact(
+          podcastId: 2,
+          audioUrl: '   ',
+          fingerprintStatus: 'done',
+        ),
+        AnalysisDownloadFact(
+          podcastId: 1,
+          audioUrl: 'https://a.podbean.com/a.mp3',
+          fingerprintStatus: 'done',
+        ),
+        AnalysisDownloadFact(
+          podcastId: 1,
+          audioUrl: 'https://a.podbean.com/c.mp3',
+          fingerprintStatus: 'done',
+        ),
+        AnalysisDownloadFact(
+          podcastId: 3,
+          audioUrl: 'https://b.podbean.com/b.mp3',
+          fingerprintStatus: 'failed',
+        ),
+        AnalysisDownloadFact(
+          podcastId: 9,
+          audioUrl: 'https://cdn.example.co.uk/a.mp3',
+          fingerprintStatus: 'done',
+        ),
+      ],
+      segments: const [
+        AnalysisSegmentFact(
+          podcastId: 1,
+          kind: SkipSegmentKind.sponsor,
+          count: 2,
+        ),
+        AnalysisSegmentFact(podcastId: 1, kind: SkipSegmentKind.ad, count: 1),
+        AnalysisSegmentFact(podcastId: 1, kind: SkipSegmentKind.ad, count: 0),
+        AnalysisSegmentFact(
+          podcastId: 1,
+          kind: SkipSegmentKind.jingle,
+          count: -1,
+        ),
+      ],
+      manualSegments: const {1: 4},
+    );
+
+    expect(rows.map((row) => row.id), [9, 1, 3, 2]);
+    expect(rows[1].title, 'Alpha');
+    expect(rows[1].downloadedEpisodes, 2);
+    expect(rows[1].countOf(SkipSegmentKind.ad), 1);
+    expect(rows[1].countOf(SkipSegmentKind.sponsor), 2);
+    expect(rows[1].countOf(SkipSegmentKind.jingle), 0);
+    expect(rows[1].manualSegments, 4);
+    expect(rows[1].status, AnalysisOverviewStatus.analysed);
+    expect(rows[2].status, AnalysisOverviewStatus.failed);
+    expect(rows[3].imageUrl, isNull);
+    expect(rows[3].imagePath, isNull);
+    expect(rows[3].hostingSource, isEmpty);
+    expect(rows.first.title, isEmpty);
+    expect(rows.first.hostingSource, 'example');
+
+    final groups = groupAnalysisRows(rows);
+    expect(groups.map((group) => group.hostingSource), [
+      'example',
+      'podbean',
+      '',
+    ]);
+    expect(groups[1].podcasts.map((row) => row.id), [1, 3]);
+    expect(hostingSourceLabel(''), 'Other');
+    expect(hostingSourceLabel('a'), 'A');
+    expect(hostingSourceLabel('podbean'), 'Podbean');
+
+    expect(hostingSourceKey('https://cdn.example.co.uk/a.mp3'), 'example');
+    expect(hostingSourceKey('https://example.co.uk/a'), 'example');
+    expect(hostingSourceKey(''), isEmpty);
+    expect(hostingSourceKey(null), isEmpty);
+    expect(
+      dominantHostingSource(const [
+        'https://a.podbean.com/a.mp3',
+        'https://audio.audiomeans.fr/a.mp3',
+      ]),
+      'audiomeans',
+    );
+    expect(stingSharesNetwork('', 'audiomeans'), isFalse);
+    expect(stingSharesNetwork('audiomeans', 'audiomeans'), isTrue);
+    expect(
+      comparisonPodcastIds(
+        focusPodcastId: 1,
+        focusDownloadCount: 2,
+        hosts: const [
+          (
+            podcastId: 1,
+            audioUrl: 'pas une url',
+            feedUrl: '',
+          ),
+        ],
+      ),
+      [1],
+    );
+  });
 }
