@@ -958,36 +958,71 @@ mixin _SkipSegmentQueries on _$AppDatabase {
   /// Le gabarit reste, même sans occurrence : un prochain téléchargement
   /// retrouve la séquence. Les chapitres et les passages manuels restent.
   Future<void> clearDownloadAnalysis(int episodeId) {
+    return clearDownloadAnalyses([episodeId]);
+  }
+
+  /// Même oubli pour plusieurs épisodes, en une seule transaction.
+  Future<void> clearDownloadAnalyses(List<int> episodeIds) {
+    if (episodeIds.isEmpty) return Future<void>.value();
     return transaction(() async {
-      final rows =
-          await (select(skipSegments)..where(
-                (row) =>
-                    row.episodeId.equals(episodeId) &
-                    row.source.equalsValue(SkipSegmentSource.fingerprint),
-              ))
-              .get();
-      final templateIds = <int>{
-        for (final row in rows)
-          if (row.templateId != null) row.templateId!,
-      };
-      await (delete(skipSegments)..where(
-            (row) =>
-                row.episodeId.equals(episodeId) &
-                row.source.equalsValue(SkipSegmentSource.fingerprint),
-          ))
-          .go();
-      await (delete(
-        episodeFingerprints,
-      )..where((row) => row.episodeId.equals(episodeId))).go();
-      await (delete(
-        episodeLogMels,
-      )..where((row) => row.episodeId.equals(episodeId))).go();
+      const size = 400;
+      final templateIds = <int>{};
+      for (var start = 0; start < episodeIds.length; start += size) {
+        final end = start + size < episodeIds.length
+            ? start + size
+            : episodeIds.length;
+        final chunk = episodeIds.sublist(start, end);
+        final rows =
+            await (select(skipSegments)..where(
+                  (row) =>
+                      row.episodeId.isIn(chunk) &
+                      row.source.equalsValue(SkipSegmentSource.fingerprint),
+                ))
+                .get();
+        for (final row in rows) {
+          final templateId = row.templateId;
+          if (templateId != null) templateIds.add(templateId);
+        }
+        await (delete(skipSegments)..where(
+              (row) =>
+                  row.episodeId.isIn(chunk) &
+                  row.source.equalsValue(SkipSegmentSource.fingerprint),
+            ))
+            .go();
+        await (delete(
+          episodeFingerprints,
+        )..where((row) => row.episodeId.isIn(chunk))).go();
+        await (delete(
+          episodeLogMels,
+        )..where((row) => row.episodeId.isIn(chunk))).go();
+      }
       for (final templateId in templateIds) {
         final left = await segmentsForTemplate(templateId);
         final episodes = left.map((row) => row.episodeId).toSet().length;
         await touchSegmentTemplate(templateId, occurrences: episodes);
       }
     });
+  }
+
+  /// Épisodes sans fichier local qui ont déjà une empreinte.
+  ///
+  /// Une empreinte d’un autre téléchargement ne décrit pas le prochain :
+  /// les pubs changent. On l’oublie pour reproposer le téléchargement.
+  Future<List<int>> episodeIdsWithAnalysisButNoDownload() async {
+    final rows = await customSelect(
+      'SELECT e.id AS id FROM episodes e '
+      'WHERE (e.download_path IS NULL OR length(trim(e.download_path)) = 0) '
+      'AND ('
+      'EXISTS (SELECT 1 FROM episode_fingerprints f '
+      'WHERE f.episode_id = e.id) '
+      'OR EXISTS (SELECT 1 FROM episode_log_mels m '
+      'WHERE m.episode_id = e.id) '
+      'OR EXISTS (SELECT 1 FROM skip_segments s '
+      "WHERE s.episode_id = e.id AND s.source = 'fingerprint')"
+      ')',
+      readsFrom: {episodes, episodeFingerprints, episodeLogMels, skipSegments},
+    ).get();
+    return [for (final row in rows) row.read<int>('id')];
   }
 }
 

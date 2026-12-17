@@ -12,6 +12,7 @@ import '../data/feed_service.dart';
 import '../data/providers.dart';
 import '../player/player_controller.dart';
 import '../settings/settings_controller.dart';
+import 'fit_range.dart';
 import 'category_subjects_sheet.dart';
 import 'library_hub_page.dart';
 import 'router.dart';
@@ -632,10 +633,7 @@ class _ContinueShelf extends ConsumerWidget {
               final columns = constraints.maxWidth >= 640 ? 2 : 1;
               final overflow = entries.length > rows * columns;
               final itemWidth = columns == 1
-                  ? (constraints.maxWidth - 30).clamp(
-                      220.0,
-                      constraints.maxWidth,
-                    )
+                  ? continueColumnWidth(constraints.maxWidth)
                   : (constraints.maxWidth - 12 - (overflow ? 28 : 0)) / 2;
               return GridView.builder(
                 scrollDirection: Axis.horizontal,

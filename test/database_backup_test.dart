@@ -1,11 +1,12 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podavio/data/app_database.dart';
 import 'package:podavio/data/database_backup.dart';
 import 'package:podavio/data/models.dart';
+import 'package:podavio/data/skip_segments.dart';
 
 void main() {
   test('import forgets local files that are no longer on disk', () async {
@@ -53,6 +54,38 @@ void main() {
     await cache.writeAsBytes([6]);
     await database.setDownloadPath(keep.episode.id, audio.path);
     await database.setDownloadPath(gone.episode.id, '${dir.path}/missing.mp3');
+    await database.upsertEpisodeFingerprint(
+      episodeId: keep.episode.id,
+      data: Uint8List.fromList([1, 2, 3, 4]),
+      hopMicros: 123,
+    );
+    await database.upsertEpisodeFingerprint(
+      episodeId: gone.episode.id,
+      data: Uint8List.fromList([5, 6, 7, 8]),
+      hopMicros: 123,
+    );
+    await database.setFingerprintEnvelope(
+      gone.episode.id,
+      Uint8List.fromList([9, 9]),
+    );
+    await database.upsertEpisodeLogMel(
+      episodeId: gone.episode.id,
+      data: Uint8List.fromList([1, 0]),
+    );
+    await database.insertSkipSegment(
+      episodeId: gone.episode.id,
+      startMs: 0,
+      endMs: 15000,
+      kind: SkipSegmentKind.ad,
+      source: SkipSegmentSource.fingerprint,
+    );
+    await database.insertSkipSegment(
+      episodeId: gone.episode.id,
+      startMs: 60000,
+      endMs: 70000,
+      kind: SkipSegmentKind.intro,
+      source: SkipSegmentSource.manual,
+    );
     await database.setCachePath(keep.episode.id, cache.path);
     await database.setCachePath(
       gone.episode.id,
@@ -126,6 +159,17 @@ void main() {
     expect(dropped.downloadedAt, isNull);
     expect(dropped.cachePath, isNull);
     expect(dropped.imagePath, isNull);
+    expect(await database.fingerprintForEpisode(keep.episode.id), isNotNull);
+    expect(await database.fingerprintForEpisode(gone.episode.id), isNull);
+    expect(await database.logMelForEpisode(gone.episode.id), isNull);
+    final goneSegments = await database.listSkipSegments(gone.episode.id);
+    expect(goneSegments.map((row) => row.source), [SkipSegmentSource.manual]);
+    final choices = await database.passageEpisodeChoices(saved.podcastId);
+    final goneChoice = choices.singleWhere(
+      (choice) => choice.episodeId == gone.episode.id,
+    );
+    expect(goneChoice.downloaded, isFalse);
+    expect(goneChoice.analysed, isFalse);
 
     final covers = await database.podcastImageFiles();
     expect(covers.map((file) => file.id), [saved.podcastId]);
@@ -142,6 +186,154 @@ void main() {
             .single
             .episode;
     expect(safAfter.downloadPath, 'content://com.android.externalstorage/keep');
+  });
+
+  test('an imported fingerprint without a file is dropped', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final dir = await Directory.systemTemp.createTemp('podavio-stale-print');
+    addTearDown(() async {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    });
+    final audio = File('${dir.path}/keep.mp3')..writeAsBytesSync([1, 2, 3]);
+    final saved = await database.saveFeed(
+      const FeedDraft(
+        feedUrl: 'https://example.com/feed.xml',
+        title: 'Essai',
+        author: 'Auteur',
+        description: 'Description',
+        episodes: [
+          EpisodeDraft(
+            guid: 'stored',
+            title: 'Encore sur le disque',
+            description: 'Notes',
+            audioUrl: 'https://example.com/stored.mp3',
+          ),
+          EpisodeDraft(
+            guid: 'imported',
+            title: 'Empreinte sans fichier',
+            description: 'Notes',
+            audioUrl: 'https://example.com/imported.mp3',
+          ),
+          EpisodeDraft(
+            guid: 'segment-only',
+            title: 'Passage sans empreinte',
+            description: 'Notes',
+            audioUrl: 'https://example.com/segment.mp3',
+          ),
+          EpisodeDraft(
+            guid: 'blank',
+            title: 'Chemin vide',
+            description: 'Notes',
+            audioUrl: 'https://example.com/blank.mp3',
+          ),
+        ],
+      ),
+    );
+    final rows = await database.watchEpisodes(podcastId: saved.podcastId).first;
+    final stored = rows.singleWhere((row) => row.episode.guid == 'stored');
+    final imported = rows.singleWhere((row) => row.episode.guid == 'imported');
+    final segmentOnly = rows.singleWhere(
+      (row) => row.episode.guid == 'segment-only',
+    );
+    final blank = rows.singleWhere((row) => row.episode.guid == 'blank');
+
+    final templateId = await database.insertSegmentTemplate(
+      podcastId: saved.podcastId,
+      kind: SkipSegmentKind.ad,
+      label: 'Annonce',
+      durationMs: 12000,
+      occurrences: 9,
+    );
+    await database.setDownloadPath(stored.episode.id, audio.path);
+    await _storeAnalysis(
+      database,
+      episodeId: stored.episode.id,
+      templateId: templateId,
+      fingerprint: [1, 2, 3, 4],
+    );
+    await _storeAnalysis(
+      database,
+      episodeId: imported.episode.id,
+      templateId: templateId,
+      fingerprint: [5, 6, 7, 8],
+    );
+    await database.insertSkipSegment(
+      episodeId: imported.episode.id,
+      startMs: 80000,
+      endMs: 90000,
+      kind: SkipSegmentKind.intro,
+      source: SkipSegmentSource.manual,
+    );
+    await database.replaceChapters(imported.episode.id, [
+      EpisodeChaptersCompanion.insert(
+        episodeId: imported.episode.id,
+        startMs: 0,
+        title: const Value('Début'),
+        sortIndex: const Value(0),
+      ),
+    ]);
+    await database.setPosition(imported.episode.id, 42000);
+    await database.setFavorite(imported.episode.id, favorite: true);
+    await database.insertSkipSegment(
+      episodeId: segmentOnly.episode.id,
+      startMs: 1000,
+      endMs: 4000,
+      kind: SkipSegmentKind.ad,
+      source: SkipSegmentSource.fingerprint,
+      templateId: templateId,
+    );
+    await database.setDownloadPath(blank.episode.id, '   ');
+    await database.upsertEpisodeLogMel(
+      episodeId: blank.episode.id,
+      data: Uint8List.fromList([3, 3]),
+    );
+
+    final before = await database.episodeIdsWithAnalysisButNoDownload();
+    expect(before, containsAll([imported.episode.id, segmentOnly.episode.id]));
+    expect(before, isNot(contains(stored.episode.id)));
+
+    await database.clearDownloadAnalyses(const []);
+    expect(await database.fingerprintForEpisode(stored.episode.id), isNotNull);
+
+    await forgetMissingLocalFiles(database);
+
+    expect(await database.fingerprintForEpisode(stored.episode.id), isNotNull);
+    expect(await database.logMelForEpisode(stored.episode.id), isNotNull);
+    expect(
+      (await database.listSkipSegments(stored.episode.id)).single.source,
+      SkipSegmentSource.fingerprint,
+    );
+    expect(await database.fingerprintForEpisode(imported.episode.id), isNull);
+    expect(await database.logMelForEpisode(imported.episode.id), isNull);
+    expect(
+      await database.fingerprintForEpisode(segmentOnly.episode.id),
+      isNull,
+    );
+    expect(await database.logMelForEpisode(blank.episode.id), isNull);
+    expect(
+      (await database.listSkipSegments(imported.episode.id))
+          .map((row) => row.source),
+      [SkipSegmentSource.manual],
+    );
+    expect(await database.listSkipSegments(segmentOnly.episode.id), isEmpty);
+    expect(
+      (await database.watchChapters(imported.episode.id).first).single.title,
+      'Début',
+    );
+    final fresh = await database.episodeById(imported.episode.id);
+    expect(fresh!.downloadPath, isNull);
+    expect(fresh.positionMs, 42000);
+    expect(fresh.favorite, isTrue);
+    final choice = (await database.passageEpisodeChoices(saved.podcastId))
+        .singleWhere((row) => row.episodeId == imported.episode.id);
+    expect(choice.downloaded, isFalse);
+    expect(choice.analysed, isFalse);
+    final template = await (database.select(
+      database.segmentTemplates,
+    )..where((row) => row.id.equals(templateId))).getSingle();
+    expect(template.occurrences, 1);
+    expect(await database.episodeIdsWithAnalysisButNoDownload(), isEmpty);
   });
 
   test(
@@ -394,5 +586,29 @@ void main() {
       final copyHeader = await copy.openRead(0, 15).first;
       expect(String.fromCharCodes(copyHeader), 'SQLite format 3');
     },
+  );
+}
+
+Future<void> _storeAnalysis(
+  AppDatabase database, {
+  required int episodeId,
+  required int templateId,
+  required List<int> fingerprint,
+}) async {
+  final bytes = Uint8List.fromList(fingerprint);
+  await database.upsertEpisodeFingerprint(
+    episodeId: episodeId,
+    data: bytes,
+    hopMicros: 123,
+  );
+  await database.setFingerprintEnvelope(episodeId, bytes);
+  await database.upsertEpisodeLogMel(episodeId: episodeId, data: bytes);
+  await database.insertSkipSegment(
+    episodeId: episodeId,
+    startMs: 0,
+    endMs: 12000,
+    kind: SkipSegmentKind.ad,
+    source: SkipSegmentSource.fingerprint,
+    templateId: templateId,
   );
 }

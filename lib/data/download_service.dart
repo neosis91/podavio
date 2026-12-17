@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:saf_stream/saf_stream.dart';
@@ -11,8 +10,7 @@ import 'package:saf_util/saf_util.dart';
 import '../core/format.dart';
 import '../sync/sync_hooks.dart';
 import 'app_database.dart';
-import 'download_follow.dart';
-import 'download_resume.dart';
+import 'download_transfer.dart';
 import 'feed_service.dart';
 import 'http_auth.dart';
 import 'playback_file.dart';
@@ -52,7 +50,7 @@ class DownloadService {
   final AppDatabase _database;
   final Directory? partials;
   final _partialGates = <int, Completer<void>>{};
-  final _clients = <int, http.Client>{};
+  final _transfers = <int, RunningDownload>{};
   final _cancelled = <int>{};
   SafStream? _safStream;
   SafUtil? _safUtil;
@@ -63,7 +61,7 @@ class DownloadService {
 
   void cancel(int episodeId) {
     _cancelled.add(episodeId);
-    _clients.remove(episodeId)?.close();
+    _transfers[episodeId]?.cancel();
   }
 
   Future<String> resolveDownloadDirectory(String? configured) async {
@@ -115,24 +113,26 @@ class DownloadService {
       episodeTitle: episode.title,
       extension: audioExtension(episode.mimeType, episode.audioUrl),
     );
-    final client = http.Client();
-    _clients[episode.id] = client;
     final partial = await _partialFile(episode.id);
     String? published;
+    RunningDownload? transfer;
     try {
       final headers = podcastRequestHeaders(
         userAgent: podavioUserAgent,
         username: podcast?.authUsername,
         password: podcast?.authPassword,
       );
-      await _downloadToPartial(
-        client: client,
-        episode: episode,
+      transfer = await startDownloadTransfer(
+        episodeId: episode.id,
+        audioUrl: episode.audioUrl,
         headers: headers,
-        partial: partial,
+        partialPath: partial.path,
         onProgress: onProgress,
         onGrowing: onGrowing,
       );
+      _transfers[episode.id] = transfer;
+      if (_cancelled.contains(episode.id)) transfer.cancel();
+      await transfer.finished;
       if (_cancelled.contains(episode.id)) throw const DownloadCancelled();
       final hadPartial = await partial.exists();
       published = await _publishPartial(
@@ -162,16 +162,18 @@ class DownloadService {
       await _dropPartial(episode.id, partial);
     } catch (error) {
       if (published != null) await _deletePublished(published);
-      if (_cancelled.contains(episode.id) || error is DownloadCancelled) {
+      if (_cancelled.contains(episode.id) ||
+          error is DownloadCancelled ||
+          error is DownloadTransferCancelled) {
         await _dropPartial(episode.id, partial);
         throw const DownloadCancelled();
       }
       if (await _partialLength(partial) == 0) await _forgetPartial(partial);
       rethrow;
     } finally {
-      _clients.remove(episode.id);
+      _transfers.remove(episode.id);
       _cancelled.remove(episode.id);
-      client.close();
+      transfer?.close();
     }
   }
 
@@ -477,17 +479,6 @@ class DownloadService {
     }
   }
 
-  /// Garde [name] utilisable après le déplacement vers [current].
-  Future<void> _keepGrowingName(File name, File current) async {
-    try {
-      await Link(name.path).create(current.path);
-      return;
-    } catch (_) {}
-    try {
-      await current.copy(name.path);
-    } catch (_) {}
-  }
-
   Future<void> _ensureWritable(String location) async {
     if (isContentUri(location)) {
       final probe = await _saf.writeFileBytes(
@@ -543,49 +534,6 @@ class DownloadService {
     return partial.length();
   }
 
-  /// Garde l’adresse et l’identité du fichier. Une autre adresse repart de zéro.
-  Future<({int length, String? validator})> _openPartial(
-    File partial,
-    String audioUrl,
-  ) async {
-    final marker = File('${partial.path}.url');
-    final previous = await _readPartialMark(marker);
-    if (previous.url.isNotEmpty &&
-        previous.url != audioUrl &&
-        await partial.exists()) {
-      await partial.delete();
-      if (await marker.exists()) await marker.delete();
-    }
-    if (previous.url != audioUrl) {
-      await _writePartialMark(partial, audioUrl, null);
-      return (length: await _partialLength(partial), validator: null);
-    }
-    return (
-      length: await _partialLength(partial),
-      validator: previous.validator,
-    );
-  }
-
-  Future<({String url, String? validator})> _readPartialMark(
-    File marker,
-  ) async {
-    if (!await marker.exists()) return (url: '', validator: null);
-    final lines = (await marker.readAsString()).split('\n');
-    final url = lines.isEmpty ? '' : lines.first;
-    final validator = lines.length > 1 && lines[1].isNotEmpty ? lines[1] : null;
-    return (url: url, validator: validator);
-  }
-
-  Future<void> _writePartialMark(
-    File partial,
-    String audioUrl,
-    String? validator,
-  ) async {
-    final marker = File('${partial.path}.url');
-    await marker.parent.create(recursive: true);
-    await marker.writeAsString('$audioUrl\n${validator ?? ''}\n');
-  }
-
   Future<void> _forgetPartial(File partial) async {
     if (await partial.exists()) {
       try {
@@ -607,249 +555,6 @@ class DownloadService {
     }
   }
 
-  Future<http.StreamedResponse> _sendAudio(
-    http.Client client,
-    Episode episode,
-    Map<String, String> headers,
-    int offset,
-    String? validator,
-  ) {
-    final request = http.Request('GET', Uri.parse(episode.audioUrl));
-    request.headers.addAll(headers);
-    if (offset > 0) {
-      request.headers['Range'] = 'bytes=$offset-';
-      if (validator != null && validator.isNotEmpty) {
-        request.headers['If-Range'] = validator;
-      }
-    }
-    if (headers.containsKey('Authorization')) {
-      request.followRedirects = false;
-      return sendKeepingAuthorization(client, request);
-    }
-    return client.send(request);
-  }
-
-  Future<void> _downloadToPartial({
-    required http.Client client,
-    required Episode episode,
-    required Map<String, String> headers,
-    required File partial,
-    required void Function(double progress)? onProgress,
-    void Function(String path, int totalBytes)? onGrowing,
-  }) async {
-    final opened = await _openPartial(partial, episode.audioUrl);
-    var offset = opened.length;
-    var validator = opened.validator;
-    final resumedFrom = offset;
-    var response = await _sendAudio(
-      client,
-      episode,
-      headers,
-      offset,
-      validator,
-    );
-    var plan = planDownloadBody(
-      statusCode: response.statusCode,
-      partialBytes: offset,
-      contentLength: response.contentLength,
-      contentRange: response.headers['content-range'],
-    );
-    if (plan.mode == DownloadBodyMode.restart) {
-      await response.stream.drain<void>();
-      response = await _sendAudio(client, episode, headers, 0, null);
-      plan = planDownloadBody(
-        statusCode: response.statusCode,
-        partialBytes: 0,
-        contentLength: response.contentLength,
-        contentRange: response.headers['content-range'],
-      );
-      offset = 0;
-      validator = null;
-    }
-    if (plan.mode == DownloadBodyMode.complete) {
-      await response.stream.drain<void>();
-      if (plan.total > 0) onProgress?.call(1);
-      return;
-    }
-    if (plan.mode == DownloadBodyMode.restart) {
-      await response.stream.drain<void>();
-      throw Exception('Téléchargement impossible (${response.statusCode}).');
-    }
-    final nextValidator = downloadValidator(response.headers);
-    final changed =
-        resumedFrom > 0 &&
-        validator != null &&
-        nextValidator != null &&
-        validator != nextValidator;
-    if (changed && plan.mode == DownloadBodyMode.append) {
-      await response.stream.drain<void>();
-      response = await _sendAudio(client, episode, headers, 0, null);
-      plan = planDownloadBody(
-        statusCode: response.statusCode,
-        partialBytes: 0,
-        contentLength: response.contentLength,
-        contentRange: response.headers['content-range'],
-      );
-      offset = 0;
-    }
-    await _rejectFailed(response);
-    await _writePartial(
-      episodeId: episode.id,
-      partial: partial,
-      audioUrl: episode.audioUrl,
-      validator: downloadValidator(response.headers) ?? validator,
-      preferIncoming: changed,
-      response: response,
-      plan: plan,
-      onProgress: onProgress,
-      onGrowing: onGrowing,
-    );
-  }
-
-  Future<void> _rejectFailed(http.StreamedResponse response) async {
-    final status = response.statusCode;
-    if (status == 401) {
-      await response.stream.drain<void>();
-      throw Exception(
-        'Téléchargement refusé. Vérifiez l’identifiant dans les paramètres du podcast.',
-      );
-    }
-    if (status >= 200 && status < 300) return;
-    await response.stream.drain<void>();
-    throw Exception('Téléchargement impossible ($status).');
-  }
-
-  Future<void> _writePartial({
-    required int episodeId,
-    required File partial,
-    required String audioUrl,
-    required String? validator,
-    required bool preferIncoming,
-    required http.StreamedResponse response,
-    required DownloadBodyPlan plan,
-    required void Function(double progress)? onProgress,
-    void Function(String path, int totalBytes)? onGrowing,
-  }) async {
-    final replacing = plan.mode == DownloadBodyMode.replace;
-    final target = replacing ? File('${partial.path}.incoming') : partial;
-    if (replacing && await target.exists()) await target.delete();
-    final file = await target.open(
-      mode: replacing ? FileMode.write : FileMode.append,
-    );
-    final pending = BytesBuilder(copy: false);
-    var received = plan.already;
-    var sinceWrite = 0;
-    var closed = false;
-    var toldGrowing = false;
-    var reportedAt = DateTime.fromMillisecondsSinceEpoch(0);
-
-    void report(int bytes, {bool force = false}) {
-      if (onProgress == null || plan.total <= 0) return;
-      final now = DateTime.now();
-      // Une fois par seconde suffit pour l’anneau. Chaque paquet
-      // reconstruirait l’interface et ralentirait le téléchargement.
-      if (!force &&
-          bytes < plan.total &&
-          now.difference(reportedAt) < const Duration(seconds: 1)) {
-        return;
-      }
-      reportedAt = now;
-      final fraction = bytes / plan.total;
-      onProgress(fraction > 1 ? 1 : fraction);
-    }
-
-    Future<void> writePending({required bool syncDisk}) async {
-      if (pending.isNotEmpty) {
-        await file.writeFrom(pending.takeBytes());
-      }
-      if (syncDisk) await file.flush();
-    }
-
-    try {
-      if (received > 0) report(received, force: true);
-      await for (final chunk in response.stream) {
-        if (_cancelled.contains(episodeId)) throw const DownloadCancelled();
-        pending.add(chunk);
-        received += chunk.length;
-        sinceWrite += chunk.length;
-        report(received);
-        if (sinceWrite < 1024 * 1024) continue;
-        sinceWrite = 0;
-        // Sans lecteur du fichier en cours, on n’attend pas le disque :
-        // flush() force une synchro et coupe le débit.
-        await writePending(syncDisk: onGrowing != null);
-        if (!toldGrowing &&
-            onGrowing != null &&
-            plan.total > received &&
-            received >= followDownloadMinBytes) {
-          toldGrowing = true;
-          onGrowing(target.path, plan.total);
-        }
-      }
-      await writePending(syncDisk: true);
-      await file.close();
-      closed = true;
-      report(received, force: true);
-      final length = await _partialLength(target);
-      if (plan.total > 0 && length != plan.total) {
-        throw Exception('Téléchargement interrompu.');
-      }
-      if (replacing) {
-        await _moveLocalFile(target, partial);
-        // Le décodeur suit le chemin `.incoming` avec File.length().
-        // Un renommage le ferait voir un fichier disparu ; on laisse
-        // donc ce nom en place jusqu’au nettoyage du partiel.
-        if (toldGrowing) await _keepGrowingName(target, partial);
-      }
-      await _writePartialMark(partial, audioUrl, validator);
-    } catch (_) {
-      if (!closed) {
-        try {
-          await writePending(syncDisk: false);
-        } catch (_) {}
-        try {
-          await file.close();
-        } catch (_) {}
-        closed = true;
-      }
-      if (replacing) {
-        final length = await _partialLength(target);
-        if (plan.total > 0 && length > plan.total) {
-          if (await target.exists()) await target.delete();
-        } else if (preferIncoming) {
-          await _preferIncoming(target, partial);
-          if (await partial.exists()) {
-            await _writePartialMark(partial, audioUrl, validator);
-          }
-        } else {
-          await _keepLongerPartial(target, partial);
-        }
-      } else if (plan.total > 0 && await _partialLength(partial) > plan.total) {
-        await _forgetPartial(partial);
-      }
-      rethrow;
-    } finally {
-      if (!closed) {
-        try {
-          await file.close();
-        } catch (_) {}
-      }
-    }
-  }
-
-  /// Le nouveau fichier remplace l’ancien, même s’il est encore plus court.
-  Future<void> _preferIncoming(File incoming, File partial) async {
-    final incomingLength = await _partialLength(incoming);
-    try {
-      if (incomingLength > 0) {
-        await _moveLocalFile(incoming, partial);
-      } else {
-        if (await incoming.exists()) await incoming.delete();
-        await _forgetPartial(partial);
-      }
-    } catch (_) {}
-  }
-
   /// Supprime le fichier partiel quand le décodage n’en a plus besoin.
   Future<void> _dropPartial(int episodeId, File partial) async {
     final gate = _partialGates[episodeId];
@@ -866,18 +571,6 @@ class DownloadService {
         return _forgetPartial(partial);
       }),
     );
-  }
-
-  Future<void> _keepLongerPartial(File incoming, File partial) async {
-    final incomingLength = await _partialLength(incoming);
-    final kept = await _partialLength(partial);
-    try {
-      if (incomingLength > kept) {
-        await _moveLocalFile(incoming, partial);
-      } else if (await incoming.exists()) {
-        await incoming.delete();
-      }
-    } catch (_) {}
   }
 
   Future<String> _publishPartial({

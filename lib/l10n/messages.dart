@@ -474,15 +474,12 @@ const _fr = <String, String>{
   'Notify about new episodes': 'Prévenir des nouveaux épisodes',
   'Nutrition': 'Nutrition',
   'OPML file': 'Fichier OPML',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Sur un ordinateur, ouvrez web.podavio.org et scannez le code affiché. Le téléphone conserve les données, chiffrées de bout en bout.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'Sur iOS, laissez Podavio ouvert. Sur Android, une notification maintient le lien.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'Sur le même Wi-Fi. Podavio ne passe par aucun serveur.',
   'On the server, link this device to the others so they stay together.': 'Sur le serveur, reliez cet appareil aux autres pour qu’ils restent ensemble.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Uniquement si le cache est plein, avant un téléchargement automatique. Les favoris sont conservés.',
   'Open the browser': 'Ouvrir le navigateur',
-  'Open web.podavio.org on a computer, then scan the code.':
-      'Ouvrez web.podavio.org sur un ordinateur, puis scannez le code.',
   'Open website': 'Ouvrir le site web',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'Ouvrez votre bibliothèque dans le navigateur. Le téléphone conserve les données, chiffrées de bout en bout.',
   'Orange': 'Orange',
@@ -598,6 +595,8 @@ const _fr = <String, String>{
   'Saving the waveform': 'Enregistrement de la forme d’onde',
   'Scan the QR code': 'Scanner le code QR',
   'Scan the code': 'Scanner le code',
+  'Scan the code shown on the computer.':
+      'Scannez le code affiché sur l’ordinateur.',
   'Scanning is available on the phone':
       'Le scan est disponible sur le téléphone',
   'Science': 'Sciences',
@@ -1287,14 +1286,12 @@ const _de = <String, String>{
   'Notify about new episodes': 'Über neue Episoden benachrichtigen',
   'Nutrition': 'Ernährung',
   'OPML file': 'OPML-Datei',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Öffnen Sie auf einem Computer web.podavio.org und scannen Sie den angezeigten Code. Das Telefon behält die Daten, Ende-zu-Ende verschlüsselt.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'Unter iOS Podavio geöffnet lassen. Unter Android hält eine Benachrichtigung die Verbindung.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'Im selben WLAN. Podavio nutzt keinen Server.',
   'On the server, link this device to the others so they stay together.': 'Verknüpfen Sie dieses Gerät auf dem Server mit den anderen, damit sie zusammenbleiben.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Nur wenn der Cache voll ist, vor einem automatischen Download. Favoriten bleiben erhalten.',
   'Open the browser': 'Browser öffnen',
-  'Open web.podavio.org on a computer, then scan the code.': 'Öffnen Sie auf einem Computer web.podavio.org und scannen Sie dann den Code.',
   'Open website': 'Website öffnen',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'Öffnen Sie Ihre Bibliothek im Browser. Das Telefon behält die Daten, Ende-zu-Ende verschlüsselt.',
   'Orange': 'Orange',
@@ -1409,6 +1406,8 @@ const _de = <String, String>{
   'Saving the waveform': 'Wellenform wird gespeichert',
   'Scan the QR code': 'QR-Code scannen',
   'Scan the code': 'Code scannen',
+  'Scan the code shown on the computer.':
+      'Scannen Sie den auf dem Computer angezeigten Code.',
   'Scanning is available on the phone':
       'Das Scannen ist auf dem Telefon verfügbar',
   'Science': 'Wissenschaft',
@@ -2096,15 +2095,12 @@ const _es = <String, String>{
   'Notify about new episodes': 'Avisar de episodios nuevos',
   'Nutrition': 'Nutrición',
   'OPML file': 'Archivo OPML',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'En un ordenador, abre web.podavio.org y escanea el código que aparece. El teléfono conserva los datos, cifrados de extremo a extremo.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'En iOS, deja Podavio abierto. En Android, una notificación mantiene el enlace.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'En la misma Wi-Fi. Podavio no usa ningún servidor.',
   'On the server, link this device to the others so they stay together.': 'En el servidor, vincule este dispositivo con los demás para que sigan juntos.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Solo si la caché está llena, antes de una descarga automática. Los favoritos se conservan.',
   'Open the browser': 'Abrir el navegador',
-  'Open web.podavio.org on a computer, then scan the code.':
-      'En un ordenador, abra web.podavio.org y luego escanee el código.',
   'Open website': 'Abrir el sitio web',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'Abre tu biblioteca en el navegador. El teléfono conserva los datos, cifrados de extremo a extremo.',
   'Orange': 'Naranja',
@@ -2219,6 +2215,8 @@ const _es = <String, String>{
   'Saving the waveform': 'Guardando la forma de onda',
   'Scan the QR code': 'Escanear el código QR',
   'Scan the code': 'Escanear el código',
+  'Scan the code shown on the computer.':
+      'Escanee el código que aparece en el ordenador.',
   'Scanning is available on the phone':
       'El escaneo está disponible en el teléfono',
   'Science': 'Ciencia',
@@ -2905,15 +2903,12 @@ const _it = <String, String>{
   'Notify about new episodes': 'Avvisa dei nuovi episodi',
   'Nutrition': 'Nutrizione',
   'OPML file': 'File OPML',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Su un computer, apri web.podavio.org e scansiona il codice mostrato. Il telefono conserva i dati, cifrati end-to-end.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'Su iOS, tieni Podavio aperto. Su Android, una notifica mantiene il collegamento.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'Sulla stessa rete Wi-Fi. Podavio non usa alcun server.',
   'On the server, link this device to the others so they stay together.': 'Sul server, collega questo dispositivo agli altri perché restino insieme.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Solo se la cache è piena, prima di un download automatico. I preferiti vengono conservati.',
   'Open the browser': 'Apri il browser',
-  'Open web.podavio.org on a computer, then scan the code.':
-      'Apri web.podavio.org su un computer, poi scansiona il codice.',
   'Open website': 'Apri il sito',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'Apri la libreria nel browser. Il telefono conserva i dati, cifrati end-to-end.',
   'Orange': 'Arancione',
@@ -3027,6 +3022,8 @@ const _it = <String, String>{
   'Saving the waveform': 'Salvataggio della forma d’onda',
   'Scan the QR code': 'Scansiona il codice QR',
   'Scan the code': 'Scansiona il codice',
+  'Scan the code shown on the computer.':
+      'Scansiona il codice mostrato sul computer.',
   'Scanning is available on the phone':
       'La scansione è disponibile sul telefono',
   'Science': 'Scienza',
@@ -3713,7 +3710,6 @@ const _pt = <String, String>{
   'Notify about new episodes': 'Avisar de episódios novos',
   'Nutrition': 'Nutrição',
   'OPML file': 'Ficheiro OPML',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Num computador, abra web.podavio.org e digitalize o código apresentado. O telefone guarda os dados, cifrados de ponta a ponta.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'No iOS, mantenha o Podavio aberto. No Android, uma notificação mantém a ligação.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'Na mesma rede Wi-Fi. O Podavio não usa nenhum servidor.',
@@ -3721,8 +3717,6 @@ const _pt = <String, String>{
       'No servidor, ligue este aparelho aos outros para ficarem juntos.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Apenas quando a cache está cheia, antes de uma transferência automática. Os favoritos são mantidos.',
   'Open the browser': 'Abrir o navegador',
-  'Open web.podavio.org on a computer, then scan the code.':
-      'Num computador, abra web.podavio.org e depois digitalize o código.',
   'Open website': 'Abrir o site',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'Abra a biblioteca no navegador. O telefone guarda os dados, cifrados de ponta a ponta.',
   'Orange': 'Laranja',
@@ -3836,6 +3830,8 @@ const _pt = <String, String>{
   'Saving the waveform': 'A guardar a forma de onda',
   'Scan the QR code': 'Digitalizar o código QR',
   'Scan the code': 'Digitalizar o código',
+  'Scan the code shown on the computer.':
+      'Digitalize o código apresentado no computador.',
   'Scanning is available on the phone':
       'A digitalização está disponível no telefone',
   'Science': 'Ciência',
@@ -4524,15 +4520,12 @@ const _nl = <String, String>{
   'Notify about new episodes': 'Melden bij nieuwe afleveringen',
   'Nutrition': 'Voeding',
   'OPML file': 'OPML-bestand',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Open op een computer web.podavio.org en scan de code die daar staat. De telefoon bewaart de gegevens, end-to-end versleuteld.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'Op iOS houd je Podavio open. Op Android houdt een melding de koppeling vast.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'Op hetzelfde wifi-netwerk. Podavio gebruikt geen server.',
   'On the server, link this device to the others so they stay together.': 'Koppel dit apparaat op de server aan de andere, zodat ze bij elkaar blijven.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Alleen als de cache vol is, vóór een automatische download. Favorieten blijven bewaard.',
   'Open the browser': 'Browser openen',
-  'Open web.podavio.org on a computer, then scan the code.':
-      'Open web.podavio.org op een computer en scan daarna de code.',
   'Open website': 'Website openen',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'Open je bibliotheek in de browser. De telefoon bewaart de gegevens, end-to-end versleuteld.',
   'Orange': 'Oranje',
@@ -4646,6 +4639,8 @@ const _nl = <String, String>{
   'Saving the waveform': 'Golfvorm opslaan',
   'Scan the QR code': 'QR-code scannen',
   'Scan the code': 'Code scannen',
+  'Scan the code shown on the computer.':
+      'Scan de code die op de computer staat.',
   'Scanning is available on the phone': 'Scannen kan op de telefoon',
   'Science': 'Wetenschap',
   'Science Fiction': 'Sciencefiction',
@@ -5315,8 +5310,6 @@ const _zh = <String, String>{
   'Notify about new episodes': '提醒新单集',
   'Nutrition': '营养',
   'OPML file': 'OPML 文件',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.':
-      '在电脑上打开 web.podavio.org，然后扫描页面上的二维码。数据留在手机上，并端到端加密。',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.':
       '在 iOS 上请保持 Podavio 打开。在 Android 上，通知会维持连接。',
   'On the same Wi-Fi. Podavio does not use a server.':
@@ -5326,8 +5319,6 @@ const _zh = <String, String>{
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       '仅在缓存已满时，于自动下载之前。收藏会保留。',
   'Open the browser': '打开浏览器',
-  'Open web.podavio.org on a computer, then scan the code.':
-      '在电脑上打开 web.podavio.org，然后扫描二维码。',
   'Open website': '打开网站',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.':
       '在浏览器中打开资料库。数据留在手机上，并端到端加密。',
@@ -5441,6 +5432,7 @@ const _zh = <String, String>{
   'Saving the waveform': '正在保存波形',
   'Scan the QR code': '扫描 QR 码',
   'Scan the code': '扫描二维码',
+  'Scan the code shown on the computer.': '扫描电脑上显示的二维码。',
   'Scanning is available on the phone': '扫描只能在手机上进行',
   'Science': '科学',
   'Science Fiction': '科幻',
@@ -6109,7 +6101,6 @@ const _hi = <String, String>{
   'Notify about new episodes': 'नए एपिसोड की सूचना',
   'Nutrition': 'पोषण',
   'OPML file': 'OPML फ़ाइल',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'कंप्यूटर पर web.podavio.org खोलें और वहाँ दिखा कोड स्कैन करें। डेटा फ़ोन पर रहता है और एंड-टू-एंड एन्क्रिप्टेड है।',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.':
       'iOS पर Podavio खुला रखें। Android पर एक सूचना लिंक बनाए रखती है।',
   'On the same Wi-Fi. Podavio does not use a server.':
@@ -6119,8 +6110,6 @@ const _hi = <String, String>{
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       'केवल जब कैश भरा हो, स्वचालित डाउनलोड से पहले। पसंदीदा बने रहते हैं।',
   'Open the browser': 'ब्राउज़र खोलें',
-  'Open web.podavio.org on a computer, then scan the code.':
-      'कंप्यूटर पर web.podavio.org खोलें, फिर कोड स्कैन करें।',
   'Open website': 'वेबसाइट खोलें',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'ब्राउज़र में अपनी लाइब्रेरी खोलें। डेटा फ़ोन पर रहता है और एंड-टू-एंड एन्क्रिप्टेड है।',
   'Orange': 'नारंगी',
@@ -6232,6 +6221,7 @@ const _hi = <String, String>{
   'Saving the waveform': 'तरंगरूप सहेजा जा रहा है',
   'Scan the QR code': 'QR कोड स्कैन करें',
   'Scan the code': 'कोड स्कैन करें',
+  'Scan the code shown on the computer.': 'कंप्यूटर पर दिखा कोड स्कैन करें।',
   'Scanning is available on the phone': 'स्कैन फ़ोन पर उपलब्ध है',
   'Science': 'विज्ञान',
   'Science Fiction': 'विज्ञान कथा',
@@ -6915,7 +6905,6 @@ const _id = <String, String>{
   'Notify about new episodes': 'Beri tahu episode baru',
   'Nutrition': 'Nutrisi',
   'OPML file': 'Berkas OPML',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Di komputer, buka web.podavio.org lalu pindai kode yang tampil. Data tetap di ponsel dan dienkripsi ujung ke ujung.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.':
       'Di iOS, biarkan Podavio terbuka. Di Android, notifikasi menjaga tautan.',
   'On the same Wi-Fi. Podavio does not use a server.':
@@ -6924,8 +6913,6 @@ const _id = <String, String>{
       'Di server, tautkan perangkat ini dengan yang lain agar tetap bersama.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Hanya saat cache penuh, sebelum unduhan otomatis. Favorit tetap disimpan.',
   'Open the browser': 'Buka peramban',
-  'Open web.podavio.org on a computer, then scan the code.':
-      'Di komputer, buka web.podavio.org, lalu pindai kodenya.',
   'Open website': 'Buka situs web',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'Buka pustaka di peramban. Data tetap di ponsel dan dienkripsi ujung ke ujung.',
   'Orange': 'Oranye',
@@ -7038,6 +7025,8 @@ const _id = <String, String>{
   'Saving the waveform': 'Menyimpan bentuk gelombang',
   'Scan the QR code': 'Pindai kode QR',
   'Scan the code': 'Pindai kode',
+  'Scan the code shown on the computer.':
+      'Pindai kode yang tampil di komputer.',
   'Scanning is available on the phone': 'Pemindaian tersedia di ponsel',
   'Science': 'Sains',
   'Science Fiction': 'Fiksi ilmiah',
@@ -7716,8 +7705,6 @@ const _ja = <String, String>{
   'Notify about new episodes': '新しいエピソードを通知',
   'Nutrition': '栄養',
   'OPML file': 'OPML ファイル',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.':
-      'パソコンで web.podavio.org を開き、表示されたコードをスキャンします。データは端末に残り、端から端まで暗号化されます。',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.':
       'iOS では Podavio を開いたままにしてください。Android では通知が接続を維持します。',
   'On the same Wi-Fi. Podavio does not use a server.':
@@ -7727,8 +7714,6 @@ const _ja = <String, String>{
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       'キャッシュがいっぱいのときだけ、自動ダウンロードの前に。お気に入りは残します。',
   'Open the browser': 'ブラウザーを開く',
-  'Open web.podavio.org on a computer, then scan the code.':
-      'パソコンで web.podavio.org を開き、コードをスキャンしてください。',
   'Open website': 'ウェブサイトを開く',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.':
       'ブラウザでライブラリを開きます。データは端末に残り、端から端まで暗号化されます。',
@@ -7842,6 +7827,7 @@ const _ja = <String, String>{
   'Saving the waveform': '波形を保存しています',
   'Scan the QR code': 'QR コードをスキャン',
   'Scan the code': 'コードをスキャン',
+  'Scan the code shown on the computer.': 'パソコンに表示されたコードをスキャンしてください。',
   'Scanning is available on the phone': 'スキャンはスマートフォンで行えます',
   'Science': '科学',
   'Science Fiction': 'サイエンスフィクション',
@@ -8510,8 +8496,6 @@ const _ko = <String, String>{
   'Notify about new episodes': '새 에피소드 알림',
   'Nutrition': '영양',
   'OPML file': 'OPML 파일',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.':
-      '컴퓨터에서 web.podavio.org을 열고 표시된 코드를 스캔하세요. 데이터는 휴대폰에 남고 종단간 암호화됩니다.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.':
       'iOS에서는 Podavio를 열어 두세요. Android에서는 알림이 연결을 유지합니다.',
   'On the same Wi-Fi. Podavio does not use a server.':
@@ -8521,8 +8505,6 @@ const _ko = <String, String>{
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       '캐시가 가득 찼을 때만, 자동 다운로드 전에. 즐겨찾기는 남깁니다.',
   'Open the browser': '브라우저 열기',
-  'Open web.podavio.org on a computer, then scan the code.':
-      '컴퓨터에서 web.podavio.org을 연 다음 코드를 스캔하세요.',
   'Open website': '웹사이트 열기',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.':
       '브라우저에서 라이브러리를 엽니다. 데이터는 휴대폰에 남고 종단간 암호화됩니다.',
@@ -8636,6 +8618,7 @@ const _ko = <String, String>{
   'Saving the waveform': '파형을 저장하는 중',
   'Scan the QR code': 'QR 코드 스캔',
   'Scan the code': '코드 스캔',
+  'Scan the code shown on the computer.': '컴퓨터에 표시된 코드를 스캔하세요.',
   'Scanning is available on the phone': '스캔은 휴대폰에서 할 수 있습니다',
   'Science': '과학',
   'Science Fiction': '공상과학',
@@ -9312,7 +9295,6 @@ const _ru = <String, String>{
   'Notify about new episodes': 'Сообщать о новых выпусках',
   'Nutrition': 'Питание',
   'OPML file': 'Файл OPML',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'На компьютере откройте web.podavio.org и сканируйте показанный код. Данные остаются на телефоне и шифруются сквозным шифрованием.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'На iOS держите Podavio открытым. На Android уведомление поддерживает связь.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'В одной сети Wi-Fi. Podavio не использует сервер.',
@@ -9320,8 +9302,6 @@ const _ru = <String, String>{
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       'Только когда кэш заполнен, перед автозагрузкой. Избранное сохраняется.',
   'Open the browser': 'Открыть браузер',
-  'Open web.podavio.org on a computer, then scan the code.':
-      'На компьютере откройте web.podavio.org и отсканируйте код.',
   'Open website': 'Открыть сайт',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'Откройте библиотеку в браузере. Данные остаются на телефоне и шифруются сквозным шифрованием.',
   'Orange': 'Оранжевый',
@@ -9434,6 +9414,8 @@ const _ru = <String, String>{
   'Saving the waveform': 'Сохранение формы волны',
   'Scan the QR code': 'Сканировать QR-код',
   'Scan the code': 'Сканировать код',
+  'Scan the code shown on the computer.':
+      'Отсканируйте код, показанный на компьютере.',
   'Scanning is available on the phone': 'Сканирование доступно на телефоне',
   'Science': 'Наука',
   'Science Fiction': 'Научная фантастика',
@@ -10119,7 +10101,6 @@ const _tr = <String, String>{
   'Notify about new episodes': 'Yeni bölümleri bildir',
   'Nutrition': 'Beslenme',
   'OPML file': 'OPML dosyası',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Bilgisayarda web.podavio.org adresini açın ve görünen kodu tarayın. Veriler telefonda kalır ve uçtan uca şifrelenir.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'iOS’ta Podavio’yu açık tutun. Android’de bir bildirim bağlantıyı sürdürür.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'Aynı Wi-Fi’de. Podavio bir sunucu kullanmaz.',
@@ -10128,8 +10109,6 @@ const _tr = <String, String>{
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       'Yalnızca önbellek doluyken, otomatik indirmeden önce. Favoriler kalır.',
   'Open the browser': 'Tarayıcıyı aç',
-  'Open web.podavio.org on a computer, then scan the code.':
-      'Bir bilgisayarda web.podavio.org adresini açın, sonra kodu tarayın.',
   'Open website': 'Web sitesini aç',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'Kitaplığınızı tarayıcıda açın. Veriler telefonda kalır ve uçtan uca şifrelenir.',
   'Orange': 'Turuncu',
@@ -10241,6 +10220,7 @@ const _tr = <String, String>{
   'Saving the waveform': 'Dalga biçimi kaydediliyor',
   'Scan the QR code': 'QR kodunu tara',
   'Scan the code': 'Kodu tara',
+  'Scan the code shown on the computer.': 'Bilgisayarda görünen kodu tarayın.',
   'Scanning is available on the phone': 'Tarama telefonda kullanılabilir',
   'Science': 'Bilim',
   'Science Fiction': 'Bilimkurgu',
@@ -10918,7 +10898,6 @@ const _ar = <String, String>{
   'Notify about new episodes': 'التنبيه بالحلقات الجديدة',
   'Nutrition': 'تغذية',
   'OPML file': 'ملف OPML',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'على جهاز الكمبيوتر، افتح web.podavio.org وامسح الرمز الظاهر. تبقى البيانات على الهاتف ومشفّرة من الطرف إلى الطرف.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.':
       'على iOS أبقِ Podavio مفتوحًا. على Android يُبقي إشعار الرابط قائمًا.',
   'On the same Wi-Fi. Podavio does not use a server.':
@@ -10928,8 +10907,6 @@ const _ar = <String, String>{
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       'فقط عندما تمتلئ الذاكرة، قبل تنزيل تلقائي. تُحفظ المفضلة.',
   'Open the browser': 'فتح المتصفح',
-  'Open web.podavio.org on a computer, then scan the code.':
-      'على جهاز الكمبيوتر، افتح web.podavio.org ثم امسح الرمز.',
   'Open website': 'فتح الموقع',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'افتح مكتبتك في المتصفح. تبقى البيانات على الهاتف ومشفّرة من الطرف إلى الطرف.',
   'Orange': 'برتقالي',
@@ -11042,6 +11019,8 @@ const _ar = <String, String>{
   'Saving the waveform': 'حفظ شكل الموجة',
   'Scan the QR code': 'مسح رمز QR',
   'Scan the code': 'امسح الرمز',
+  'Scan the code shown on the computer.':
+      'امسح الرمز الظاهر على جهاز الكمبيوتر.',
   'Scanning is available on the phone': 'المسح متاح على الهاتف',
   'Science': 'علوم',
   'Science Fiction': 'خيال علمي',
@@ -11723,7 +11702,6 @@ const _pl = <String, String>{
   'Notify about new episodes': 'Powiadamiaj o nowych odcinkach',
   'Nutrition': 'Odżywianie',
   'OPML file': 'Plik OPML',
-  'On a computer, open web.podavio.org and scan the code shown there. The phone keeps the data, encrypted end to end.': 'Na komputerze otwórz web.podavio.org i zeskanuj wyświetlony kod. Dane zostają w telefonie i są szyfrowane od końca do końca.',
   'On iOS, keep Podavio open. On Android, a notification keeps the link.': 'Na iOS zostaw Podavio otwarte. Na Androidzie powiadomienie utrzymuje połączenie.',
   'On the same Wi-Fi. Podavio does not use a server.':
       'W tej samej sieci Wi-Fi. Podavio nie używa serwera.',
@@ -11731,8 +11709,6 @@ const _pl = <String, String>{
       'Na serwerze połącz to urządzenie z pozostałymi, żeby zostały razem.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Tylko gdy pamięć jest pełna, przed automatycznym pobraniem. Ulubione zostają.',
   'Open the browser': 'Otwórz przeglądarkę',
-  'Open web.podavio.org on a computer, then scan the code.':
-      'Na komputerze otwórz web.podavio.org, a potem zeskanuj kod.',
   'Open website': 'Otwórz stronę',
   'Open your library in the browser. The phone keeps the data, encrypted end to end.': 'Otwórz bibliotekę w przeglądarce. Dane zostają w telefonie i są szyfrowane od końca do końca.',
   'Orange': 'Pomarańczowy',
@@ -11844,6 +11820,8 @@ const _pl = <String, String>{
   'Saving the waveform': 'Zapisywanie kształtu fali',
   'Scan the QR code': 'Skanuj kod QR',
   'Scan the code': 'Skanuj kod',
+  'Scan the code shown on the computer.':
+      'Zeskanuj kod wyświetlony na komputerze.',
   'Scanning is available on the phone': 'Skanowanie jest dostępne w telefonie',
   'Science': 'Nauka',
   'Science Fiction': 'Science fiction',

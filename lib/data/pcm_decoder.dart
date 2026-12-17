@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'analysis_pace.dart';
 import 'chromaprint.dart';
 
 /// PCM mono 16 bits little-endian, écrit dans un fichier temporaire.
@@ -56,23 +57,38 @@ abstract class PcmDecoder {
   });
 }
 
-/// Dit au décodeur s’il doit laisser passer la lecture ou un téléchargement.
-void publishDecodeLoad({required bool playing, bool downloading = false}) {
+/// Dit au décodeur s’il doit laisser passer la lecture, un téléchargement,
+/// ou reprendre les gros cœurs parce que l’écran d’analyse est ouvert.
+void publishDecodeLoad({
+  required bool playing,
+  bool downloading = false,
+  bool waiting = false,
+}) {
   if (!Platform.isAndroid) return;
   unawaited(
     _channel
         .invokeMethod<void>('setDecodeLoad', {
           'playing': playing,
           'downloading': downloading,
+          'waiting': waiting,
         })
         .then((_) {}, onError: (Object _) {}),
   );
 }
 
+/// Température actuelle. Hors Android, le téléphone n’est pas concerné.
+Future<AnalysisHeat> readAnalysisHeat() async {
+  if (!Platform.isAndroid) return AnalysisHeat.cool;
+  try {
+    final name = await _channel.invokeMethod<String>('thermalStatus');
+    return analysisHeatFromName(name);
+  } catch (_) {
+    return AnalysisHeat.cool;
+  }
+}
+
 const _channel = MethodChannel('org.podavio.app/audio_decode');
-const _progressEvents = EventChannel(
-  'org.podavio.app/audio_decode/progress',
-);
+const _progressEvents = EventChannel('org.podavio.app/audio_decode/progress');
 
 void Function(int samples, int expected, int sampleRate)? _decodeProgress;
 void Function(String path)? _decodePcmPath;
@@ -221,7 +237,9 @@ class PlatformPcmDecoder extends PcmDecoder {
     // Le PCM va dans le fichier. La progression passe par la sortie
     // standard (`-progress pipe:1`), l’en-tête (durée) par l’erreur
     // standard. Rien de tout ça ne passe dans le flux PCM.
-    final process = await Process.start(binary, [
+    // Sur Linux, nice laisse le processeur au téléchargement. Sans ça,
+    // ffmpeg prend tous les cœurs et l’épisode suivant avance au ralenti.
+    final process = await _startFfmpeg(binary, [
       '-y',
       '-nostdin',
       '-hide_banner',
@@ -351,6 +369,23 @@ class PlatformPcmDecoder extends PcmDecoder {
       durationMs: samples * 1000 ~/ sampleRate,
     );
   }
+}
+
+/// Démarre ffmpeg. Sur Linux il passe après le téléchargement si le
+/// processeur est pris. Au repos, l’ordonnanceur le laisse quand même
+/// aller à fond.
+Future<Process> _startFfmpeg(String binary, List<String> args) async {
+  if (Platform.isLinux) {
+    try {
+      return await Process.start('/usr/bin/nice', [
+        '-n',
+        '15',
+        binary,
+        ...args,
+      ]);
+    } catch (_) {}
+  }
+  return Process.start(binary, args);
 }
 
 DecodedPcm? _fromMap(Object? raw) {

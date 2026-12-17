@@ -10,6 +10,17 @@ L’action GitHub « Beta », lancée à la main, compile une cible de `develop`
 Une pull request vers `develop` sans fragment porte `[skip changelog]`
 dans son titre, ou l’étiquette `skip-changelog`.
 
+## 2026.12.2
+
+- A screen narrower than the layout minimum no longer crashes the home shelf or the player. A load cancelled by a newer one is no longer reported as a crash.
+
+- Analysis slows as soon as the phone warms up, and leaves a pause between episodes when the analysis screen is not open. A hot phone holds the queue until it cools, and the fast cores are used only while that screen is open and the phone is still cool.
+- While an analysis is running, Stop the analyses turns red and shows the same stop icon as stopping one episode. The label stays the same.
+- Episode downloads no longer share the interface thread, so a busy window does not slow the transfer. On Linux, ffmpeg yields the processor while a download is in progress.
+- After importing a library, an episode with no local audio file drops the fingerprint and detected passages from the earlier download, and is offered for download again. Hand-placed passages, chapters, the playback position, and favorites stay.
+- Podavio Web stays out of the app, the store listing, and the readme while it is on hold. Download links use podavio.org.
+
+
 ## 2026.12.1
 
 - A release build no longer crashes when an analysis finishes. The native result stays in the shrunk Android package, and a missing result is calculated in Dart.
@@ -24,7 +35,7 @@ dans son titre, ou l’étiquette `skip-changelog`.
 - While audio is playing, analysis stays in the background, including when the file is already complete.
 - The large player, a podcast’s menu and empty states, and the update dialog follow the interface language. The rest of the interface is translated into every language the app already offers.
 - Starting playback from a podcast page keeps older episodes behind the current one and newer episodes ahead, even when the page shows the newest first.
-- The download page, Podavio Web, and the other links that opened podavio.com now open podavio.org.
+- The download page and the other links now open podavio.org.
 
 
 ## 2026.11.21
@@ -153,7 +164,7 @@ dans son titre, ou l’étiquette `skip-changelog`.
 - Playing from a podcast page orders the queue from oldest to newest. Previous holds the older episodes and Up next the newer ones. Reversing the list on the podcast page no longer reverses that queue.
 - The big player has an audio effects button between notes and audio output. The sheet sets amplification, a volume stabilizer, mono, and silence removal. Silence removal has an efficiency: Low, Medium, High, Very high, or Extreme. The choices are kept. On Android, amplification raises the level and silence removal skips quiet stretches. The efficiency steps, the volume stabilizer, and mono are stored and do not change the sound yet.
 - Opening a library that already has a column or table the upgrade would add no longer fails. The upgrade skips what is already there.
-- Publishing a release updates the download files. The version notes on podavio.com are read from this file on GitHub.
+- Publishing a release updates the download files. The version notes on podavio.org are read from this file on GitHub.
 
 ## 2026.11.4
 
@@ -205,15 +216,15 @@ dans son titre, ou l’étiquette `skip-changelog`.
 - Scanning the Podavio Web code opens the camera in the compiled release.
 - Podavio Web on the phone separates linked devices from scanning. The linked device shows the browser, the operating system, and their logos. The scan page fills the screen under the instruction, with a light shade and a clear square in the center.
 - Disconnecting from the phone or the browser ends the link. Closing the browser or losing the connection marks the browser offline and keeps the link.
-- Podavio Web is split into pages that share one header. The QR code is the page at https://web.podavio.com. Home, subscriptions, and the library (Favorites, Episodes, Downloads, Playlists, Statistics) have their own addresses. The code is drawn as an SVG and appears again after the browser is unlinked.
+- Podavio Web is split into pages that share one header. Home, subscriptions, and the library (Favorites, Episodes, Downloads, Playlists, Statistics) have their own addresses. The code is drawn as an SVG and appears again after the browser is unlinked.
 - The browser mini player matches the phone mini player. A favorite, a playlist change, or a download started in the browser runs on the phone.
 
 ## 2026.10.24
 
 - First-time setup ends with Eco mode. Turning it on skips new cover downloads and keeps the dark theme and pure black on. It can stay off, and Settings can change it later.
 - Restoring a database from the welcome screen no longer warns that the library will be replaced. Backup and restore in Settings still asks. The import no longer waits on an open database read, so the progress indicator closes instead of spinning.
-- Podavio Web places the pairing title, the introduction, the steps, and the QR code in one card. The browser address is https://web.podavio.com.
-- The home header opens Podavio Web with a QR code icon. The phone scans the code shown at https://web.podavio.com on a computer. Listen together is removed from the home header and the player.
+- Podavio Web places the pairing title, the introduction, the steps, and the QR code in one card.
+- The home header opens Podavio Web with a QR code icon. The phone scans the code shown on a computer. Listen together is removed from the home header and the player.
 
 ## 2026.10.23
 
@@ -297,7 +308,7 @@ dans son titre, ou l’étiquette `skip-changelog`.
 - Dans Préférences, Explorer choisit les langues des podcasts. Sans choix enregistré, Explorer part de toutes les langues. « Toutes les langues » interroge les catalogues sans filtre. La liste couvre les langues courantes et les variantes par pays, dont l’arabe. Apple ouvre la boutique du pays quand elle existe.
 - Le mini lecteur ne recouvre plus le bas des pages. Le dernier élément d’une liste reste lisible.
 - Sans internet, un bandeau l’indique. L’accueil, la bibliothèque et les épisodes déjà là restent ouverts. Explorer attend la connexion, et l’actualisation des abonnements aussi.
-- Lors d’une publication, si l’envoi vers podavio.com ne lance pas le déploiement, celui-ci est démarré.
+- Lors d’une publication, si l’envoi vers podavio.org ne lance pas le déploiement, celui-ci est démarré.
 - Dans Explorer, Langues regroupe les variantes par pays sous chaque langue. Les langues choisies restent en pastilles. « Toutes les langues » se coupe en retrouvant le choix précédent. Apple prévient quand plus de 8 boutiques seraient nécessaires.
 - Dans À propos, on vérifie la mise à jour de l’application. Le moment de la dernière vérification s’affiche sous cette ligne.
 
@@ -318,7 +329,7 @@ dans son titre, ou l’étiquette `skip-changelog`.
 
 ## 2026.10.13
 
-- La mise en ligne sur podavio.com part de la version déjà publiée du site. Une copie locale modifiée n’empêche plus la publication.
+- La mise en ligne sur podavio.org part de la version déjà publiée du site. Une copie locale modifiée n’empêche plus la publication.
 
 ## 2026.10.12
 
@@ -331,9 +342,9 @@ dans son titre, ou l’étiquette `skip-changelog`.
 - Le lecteur reprend la couleur de la pochette.
 - Les statistiques sont dans Préférences.
 - Explorer montre 16 podcasts. « Découvrir plus » en charge d’autres à mesure qu’on descend dans la liste.
-- Une fenêtre prévient quand une nouvelle version est en ligne sur podavio.com, et propose de la télécharger.
+- Une fenêtre prévient quand une nouvelle version est en ligne sur podavio.org, et propose de la télécharger.
 - En bas de l’écran : Accueil, Abonnements et Bibliothèque. La loupe ouvre Explorer.
 
 ## 2026.10.11
 
-- Fichiers Android et Linux disponibles sur podavio.com.
+- Fichiers Android et Linux disponibles sur podavio.org.

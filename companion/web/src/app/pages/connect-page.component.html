@@ -12,10 +12,9 @@
   <div class="pair">
     <div class="copy">
       <h1>{{ session.text('Scan to connect', 'Scannez pour vous connecter') }}</h1>
-      <p class="lead">{{ session.text('Open Podavio on your phone, then Podavio Web, and scan this code. The link is encrypted end to end.', 'Ouvrez Podavio sur votre téléphone, puis Podavio Web, et scannez ce code. Le lien est chiffré de bout en bout.') }}</p>
+      <p class="lead">{{ session.text('Open Podavio on your phone and scan this code. The link is encrypted end to end.', 'Ouvrez Podavio sur votre téléphone et scannez ce code. Le lien est chiffré de bout en bout.') }}</p>
       <ol>
         <li>{{ session.text('Open Podavio on your phone', 'Ouvrez Podavio sur votre téléphone') }}</li>
-        <li>{{ session.text('Open Podavio Web from More', 'Ouvrez Podavio Web dans Plus') }}</li>
         <li>{{ session.text('Scan this code to link this browser', 'Scannez ce code pour associer ce navigateur') }}</li>
       </ol>
       @if (session.fingerprint()) {

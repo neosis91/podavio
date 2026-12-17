@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -89,6 +90,34 @@ void main() {
     expect(await kept.exists(), isFalse);
     expect(progress.first, 0.5);
     expect(progress.last, 1);
+  });
+
+  test('stopping a download does not wait for the rest of the file', () async {
+    final setup = await _partialSetup();
+    addTearDown(setup.close);
+    final started = Completer<void>();
+    setup.server.listen((socket) {
+      final buffer = StringBuffer();
+      socket.listen((data) {
+        buffer.write(utf8.decode(data));
+        if (!buffer.toString().contains('\r\n\r\n')) return;
+        socket.add(
+          utf8.encode(
+            'HTTP/1.1 200 OK\r\nContent-Length: 100000\r\n'
+            'Connection: close\r\n\r\n',
+          ),
+        );
+        socket.add([7]);
+        if (!started.isCompleted) started.complete();
+      });
+    });
+    final pending = setup.service.download(
+      setup.episode,
+      directory: setup.downloads.path,
+    );
+    await started.future.timeout(const Duration(seconds: 5));
+    setup.service.cancel(setup.episode.id);
+    await expectLater(pending, throwsA(isA<DownloadCancelled>()));
   });
 
   test('an unusable range keeps the partial when the retry fails', () async {
