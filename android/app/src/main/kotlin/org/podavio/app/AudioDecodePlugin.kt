@@ -6,8 +6,10 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -43,9 +45,16 @@ object AudioDecodePlugin {
     @Volatile
     var downloading: Boolean = false
 
+    /** L’écran d’analyse est ouvert au premier plan. */
+    @Volatile
+    var waiting: Boolean = false
+
+    private var appContext: Context? = null
+
     private var lastPinAt = 0L
 
     fun attach(engine: FlutterEngine, context: Context) {
+        appContext = context.applicationContext
         val main = Handler(Looper.getMainLooper())
         EventChannel(engine.dartExecutor.binaryMessenger, "$CHANNEL/progress")
             .setStreamHandler(
@@ -63,7 +72,12 @@ object AudioDecodePlugin {
             if (call.method == "setDecodeLoad") {
                 playing = call.argument<Boolean>("playing") == true
                 downloading = call.argument<Boolean>("downloading") == true
+                waiting = call.argument<Boolean>("waiting") == true
                 result.success(null)
+                return@setMethodCallHandler
+            }
+            if (call.method == "thermalStatus") {
+                result.success(heatName(readHeat()))
                 return@setMethodCallHandler
             }
             if (call.method == "cancelDecode") {
@@ -87,25 +101,27 @@ object AudioDecodePlugin {
                 result.success(null)
                 return@setMethodCallHandler
             }
-            val follow = untilBytes > 0L &&
-                File(path).let { it.exists() && it.length() < untilBytes }
             val generation = ++decodeGeneration
             if (cancelledThrough < generation - 1) cancelledThrough = generation - 1
             // Jamais le thread principal : MediaCodec synchrone y provoque un ANR.
             Thread {
                 // Un téléchargement en cours garde la priorité normale, sans
-                // les cœurs rapides. L’analyse les reprend quand il s’arrête.
-                when {
-                    downloading -> android.os.Process.setThreadPriority(
-                        android.os.Process.THREAD_PRIORITY_DEFAULT,
-                    )
-                    follow && playing -> android.os.Process.setThreadPriority(
-                        android.os.Process.THREAD_PRIORITY_BACKGROUND,
-                    )
-                    else -> android.os.Process.setThreadPriority(
-                        android.os.Process.THREAD_PRIORITY_URGENT_AUDIO,
-                    )
-                }
+                // les cœurs rapides. Hors de l’écran d’analyse, ou dès que
+                // le téléphone chauffe, le fil reste en arrière-plan.
+                android.os.Process.setThreadPriority(
+                    when (
+                        wantedDecodePace(
+                            downloading = downloading,
+                            playing = playing,
+                            waiting = waiting,
+                            heat = readHeat(),
+                        )
+                    ) {
+                        DecodePace.NORMAL -> android.os.Process.THREAD_PRIORITY_DEFAULT
+                        DecodePace.QUIET -> android.os.Process.THREAD_PRIORITY_BACKGROUND
+                        DecodePace.FAST -> android.os.Process.THREAD_PRIORITY_URGENT_AUDIO
+                    },
+                )
                 try {
                     val decoded = decode(
                         context,
@@ -525,10 +541,16 @@ object AudioDecodePlugin {
 
     /// Tant qu’un téléchargement est en cours, le décodage reste à la
     /// priorité normale sur tous les cœurs. Pendant la lecture, même d’un
-    /// fichier déjà complet, il reste discret. Sinon les cœurs rapides sont
-    /// repris, et reposés régulièrement si l’écran éteint les a déplacés.
+    /// fichier déjà complet, il reste discret. Les gros cœurs ne sont
+    /// repris que devant l’écran d’analyse, et reposés si l’écran éteint
+    /// les a déplacés. La chaleur ramène tout de suite au rythme discret.
     private fun paceDecode(applied: DecodePace?): DecodePace {
-        val want = wantedDecodePace(downloading = downloading, playing = playing)
+        val want = wantedDecodePace(
+            downloading = downloading,
+            playing = playing,
+            waiting = waiting,
+            heat = readHeat(),
+        )
         val now = SystemClock.elapsedRealtime()
         if (applied == want) {
             if (want == DecodePace.FAST && now - lastPinAt >= 2_000L) {
@@ -559,6 +581,15 @@ object AudioDecodePlugin {
             }
         }
         return want
+    }
+
+    private fun readHeat(): AnalysisHeat {
+        val context = appContext ?: return AnalysisHeat.COOL
+        if (Build.VERSION.SDK_INT < 29) return AnalysisHeat.COOL
+        val status = context.getSystemService(PowerManager::class.java)
+            ?.currentThermalStatus
+            ?: return AnalysisHeat.COOL
+        return heatOf(status)
     }
 
     private fun reportPcmPath(path: String) {

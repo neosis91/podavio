@@ -9,11 +9,11 @@ import '../settings/settings_controller.dart';
 import 'analysis_keepalive.dart';
 import 'analysis_pace.dart';
 import 'analysis_plan.dart';
+import 'pcm_decoder.dart';
 import 'app_database.dart';
 import 'chromaprint.dart';
 import 'episode_audio_analyzer.dart';
 import 'log_mel.dart';
-import 'pcm_decoder.dart';
 import 'providers.dart';
 import 'skip_segments.dart';
 
@@ -923,7 +923,11 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
 
   Future<void> _run() async {
     try {
+      var followed = false;
       while (_wait.isNotEmpty && ref.mounted) {
+        await _betweenEpisodes(followed: followed);
+        followed = true;
+        if (!ref.mounted || _wait.isEmpty) break;
         final job = _wait.removeAt(0);
         if (job.automatic && !_automaticAllowed) {
           _reserved.remove(job.episodeId);
@@ -977,6 +981,45 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
         unawaited(_ensurePump());
       }
     }
+  }
+
+  /// Laisse refroidir entre deux épisodes. Trop chaud, on attend que
+  /// la température redescende avant d’en commencer un autre.
+  Future<void> _betweenEpisodes({required bool followed}) async {
+    final epoch = _epoch;
+    while (ref.mounted && epoch == _epoch && _wait.isNotEmpty) {
+      AnalysisPace.heat = await analysisHeatReader();
+      if (!ref.mounted || epoch != _epoch || _wait.isEmpty) return;
+      final gap = analysisGap(
+        between: followed,
+        waiting: AnalysisPace.waiting,
+        foreground: AnalysisPace.foreground,
+        heat: AnalysisPace.heat,
+      );
+      if (gap <= Duration.zero) return;
+      final hot = AnalysisPace.heat == AnalysisHeat.hot;
+      if (!await _rest(gap, epoch)) return;
+      if (!hot) return;
+    }
+  }
+
+  /// `false` si la file a été coupée, ou si l’écran d’analyse s’ouvre
+  /// pendant un simple blanc. Une chaleur sévère va jusqu’au bout.
+  Future<bool> _rest(Duration gap, int epoch) async {
+    var left = gap;
+    while (left > Duration.zero) {
+      if (!ref.mounted || epoch != _epoch || _wait.isEmpty) return false;
+      if (AnalysisPace.heat != AnalysisHeat.hot &&
+          AnalysisPace.waiting &&
+          AnalysisPace.foreground) {
+        return false;
+      }
+      const slice = Duration(milliseconds: 200);
+      final step = left < slice ? left : slice;
+      await Future<void>.delayed(step);
+      left -= step;
+    }
+    return ref.mounted && epoch == _epoch && _wait.isNotEmpty;
   }
 
   Future<void> _analyze(_Job job) async {
@@ -1238,6 +1281,9 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     }
   }
 }
+
+/// Lecture de la température. Les tests remplacent le lecteur.
+Future<AnalysisHeat> Function() analysisHeatReader = readAnalysisHeat;
 
 /// Délai après une sortie ou une erreur sans message. Un résultat déjà
 /// envoyé par [Isolate.exit] est encore accepté pendant ce temps ; au-delà,
