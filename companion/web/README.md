@@ -18,7 +18,7 @@ Ouvrir http://127.0.0.1:8787. `npm install` n’est utile que la première fois.
 
 ## Déployer
 
-Le site public est https://web.podavio.org. La page est servie par le relais sur `ubuntu@51.91.250.233`, dans `/opt/podavio-web`. Depuis la racine du dépôt :
+Le site public est en suspens : l’application ne l’annonce plus. La page reste servie par le relais sur `ubuntu@51.91.250.233`, dans `/opt/podavio-web`. Depuis la racine du dépôt :
 
 ```bash
 tool/deploy_web.sh
