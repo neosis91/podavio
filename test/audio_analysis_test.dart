@@ -1783,7 +1783,7 @@ class _CountingDecoder extends PcmDecoder {
         return null;
       }
       if (delay > Duration.zero) await Future<void>.delayed(delay);
-      return _MapDecoder(files).decode(path, sampleRate: sampleRate);
+      return await _MapDecoder(files).decode(path, sampleRate: sampleRate);
     } finally {
       onFinished?.call();
     }
