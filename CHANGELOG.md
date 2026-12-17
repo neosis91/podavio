@@ -10,6 +10,10 @@ L’action GitHub « Beta », lancée à la main, compile une cible de `develop`
 Une pull request vers `develop` sans fragment porte `[skip changelog]`
 dans son titre, ou l’étiquette `skip-changelog`.
 
+## 2026.12.2
+
+- A screen narrower than the layout minimum no longer crashes the home shelf or the player. A load cancelled by a newer one is no longer reported as a crash.
+
 ## 2026.12.1
 
 - A release build no longer crashes when an analysis finishes. The native result stays in the shrunk Android package, and a missing result is calculated in Dart.
