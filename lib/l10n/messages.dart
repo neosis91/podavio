@@ -351,6 +351,8 @@ const _fr = <String, String>{
   'Improv': 'Improvisation',
   'In progress': 'En cours',
   'In the queue': 'Dans la file d’attente',
+  'In this show': 'Dans cette émission',
+  'In this show and on this host': 'Dans cette émission et chez cet hébergeur',
   'Includes every subscription. Each podcast can be excluded from its menu. Turning this off keeps those choices.': 'Inclut tous les abonnements. Chaque podcast peut être exclu depuis son menu. Le couper conserve ces choix.',
   'Indigo': 'Indigo',
   'Information': 'Informations',
@@ -613,6 +615,7 @@ const _fr = <String, String>{
   'Set up the app in a few quick steps':
       'Configurez l’application en quelques étapes rapides',
   'Settings': 'Préférences',
+  'Several times in this show, on this host, and on other hosts': 'Plusieurs fois dans cette émission, chez cet hébergeur et chez les autres hébergeurs',
   'Sexuality': 'Sexualité',
   'Share': 'Partager',
   'Share Podavio nearby': 'Partager Podavio à proximité',
@@ -700,6 +703,10 @@ const _fr = <String, String>{
   'TV Reviews': 'Critiques de séries',
   'Tap a device to view it or disconnect it.':
       'Appuyez sur un appareil pour le voir ou le dissocier.',
+  'Tap the waveform to place one bound.':
+      'Touchez l’onde pour poser une borne.',
+  'Tap the waveform to place the other bound.':
+      'Touchez l’onde pour poser l’autre borne.',
   'Teal': 'Turquoise',
   'Tech News': 'Actualités techno',
   'Technology': 'Technologie',
@@ -1508,6 +1515,10 @@ const _de = <String, String>{
   'TV Reviews': 'Serienkritiken',
   'Tap a device to view it or disconnect it.':
       'Tippen Sie auf ein Gerät, um es anzuzeigen oder zu trennen.',
+  'Tap the waveform to place one bound.':
+      'Tippe auf die Wellenform, um eine Grenze zu setzen.',
+  'Tap the waveform to place the other bound.':
+      'Tippe auf die Wellenform, um die andere Grenze zu setzen.',
   'Teal': 'Türkis',
   'Tech News': 'Techniknachrichten',
   'Technology': 'Technologie',
@@ -2318,6 +2329,10 @@ const _es = <String, String>{
   'TV Reviews': 'Críticas de series',
   'Tap a device to view it or disconnect it.':
       'Toque un dispositivo para verlo o desconectarlo.',
+  'Tap the waveform to place one bound.':
+      'Toca la forma de onda para colocar un extremo.',
+  'Tap the waveform to place the other bound.':
+      'Toca la forma de onda para colocar el otro extremo.',
   'Teal': 'Turquesa',
   'Tech News': 'Noticias de tecnología',
   'Technology': 'Tecnología',
@@ -3124,6 +3139,10 @@ const _it = <String, String>{
   'TV Reviews': 'Recensioni di serie',
   'Tap a device to view it or disconnect it.':
       'Tocca un dispositivo per vederlo o scollegarlo.',
+  'Tap the waveform to place one bound.':
+      'Tocca la forma d’onda per posare un estremo.',
+  'Tap the waveform to place the other bound.':
+      'Tocca la forma d’onda per posare l’altro estremo.',
   'Teal': 'Turchese',
   'Tech News': 'Notizie di tecnologia',
   'Technology': 'Tecnologia',
@@ -3934,6 +3953,10 @@ const _pt = <String, String>{
   'TV Reviews': 'Críticas de séries',
   'Tap a device to view it or disconnect it.':
       'Toque num dispositivo para o ver ou desassociar.',
+  'Tap the waveform to place one bound.':
+      'Toque na forma de onda para marcar um extremo.',
+  'Tap the waveform to place the other bound.':
+      'Toque na forma de onda para marcar o outro extremo.',
   'Teal': 'Turquesa',
   'Tech News': 'Notícias de tecnologia',
   'Technology': 'Tecnologia',
@@ -4740,6 +4763,10 @@ const _nl = <String, String>{
   'TV Reviews': 'Serierecensies',
   'Tap a device to view it or disconnect it.':
       'Tik op een apparaat om het te bekijken of los te koppelen.',
+  'Tap the waveform to place one bound.':
+      'Tik op de golfvorm om een grens te plaatsen.',
+  'Tap the waveform to place the other bound.':
+      'Tik op de golfvorm om de andere grens te plaatsen.',
   'Teal': 'Turkoois',
   'Tech News': 'Technieuws',
   'Technology': 'Technologie',
@@ -5524,6 +5551,8 @@ const _zh = <String, String>{
   'TV & Film': '影视',
   'TV Reviews': '剧评',
   'Tap a device to view it or disconnect it.': '点按设备即可查看或断开。',
+  'Tap the waveform to place one bound.': '点按波形以放置一个端点。',
+  'Tap the waveform to place the other bound.': '点按波形以放置另一个端点。',
   'Teal': '青色',
   'Tech News': '科技新闻',
   'Technology': '科技',
@@ -6322,6 +6351,10 @@ const _hi = <String, String>{
   'TV Reviews': 'टीवी समीक्षा',
   'Tap a device to view it or disconnect it.':
       'डिवाइस देखने या अलग करने के लिए उस पर टैप करें।',
+  'Tap the waveform to place one bound.':
+      'एक छोर रखने के लिए तरंग पर टैप करें।',
+  'Tap the waveform to place the other bound.':
+      'दूसरा छोर रखने के लिए तरंग पर टैप करें।',
   'Teal': 'टील',
   'Tech News': 'तकनीक समाचार',
   'Technology': 'तकनीक',
@@ -7128,6 +7161,10 @@ const _id = <String, String>{
   'TV Reviews': 'Ulasan serial',
   'Tap a device to view it or disconnect it.':
       'Ketuk perangkat untuk melihatnya atau memutuskan hubungannya.',
+  'Tap the waveform to place one bound.':
+      'Ketuk bentuk gelombang untuk menempatkan satu batas.',
+  'Tap the waveform to place the other bound.':
+      'Ketuk bentuk gelombang untuk menempatkan batas lainnya.',
   'Teal': 'Teal',
   'Tech News': 'Berita teknologi',
   'Technology': 'Teknologi',
@@ -7922,6 +7959,8 @@ const _ja = <String, String>{
   'TV & Film': 'テレビと映画',
   'TV Reviews': 'ドラマレビュー',
   'Tap a device to view it or disconnect it.': 'デバイスをタップして表示するか、切断します。',
+  'Tap the waveform to place one bound.': '波形をタップして端を置きます。',
+  'Tap the waveform to place the other bound.': '波形をタップしてもう一方の端を置きます。',
   'Teal': 'ティール',
   'Tech News': 'テックニュース',
   'Technology': 'テクノロジー',
@@ -8713,6 +8752,8 @@ const _ko = <String, String>{
   'TV & Film': 'TV와 영화',
   'TV Reviews': 'TV 리뷰',
   'Tap a device to view it or disconnect it.': '기기를 눌러 보거나 연결을 끊으세요.',
+  'Tap the waveform to place one bound.': '파형을 눌러 한쪽 끝을 놓으세요.',
+  'Tap the waveform to place the other bound.': '파형을 눌러 다른 끝을 놓으세요.',
   'Teal': '청록',
   'Tech News': '기술 뉴스',
   'Technology': '기술',
@@ -9517,6 +9558,10 @@ const _ru = <String, String>{
   'TV Reviews': 'Рецензии на сериалы',
   'Tap a device to view it or disconnect it.':
       'Нажмите на устройство, чтобы открыть его или отключить.',
+  'Tap the waveform to place one bound.':
+      'Нажмите на форму волны, чтобы поставить границу.',
+  'Tap the waveform to place the other bound.':
+      'Нажмите на форму волны, чтобы поставить другую границу.',
   'Teal': 'Бирюзовый',
   'Tech News': 'Новости технологий',
   'Technology': 'Технологии',
@@ -10321,6 +10366,10 @@ const _tr = <String, String>{
   'TV Reviews': 'Dizi eleştirileri',
   'Tap a device to view it or disconnect it.':
       'Görmek veya bağlantısını kesmek için bir cihaza dokunun.',
+  'Tap the waveform to place one bound.':
+      'Bir ucu koymak için dalga biçimine dokunun.',
+  'Tap the waveform to place the other bound.':
+      'Diğer ucu koymak için dalga biçimine dokunun.',
   'Teal': 'Turkuaz',
   'Tech News': 'Teknoloji haberleri',
   'Technology': 'Teknoloji',
@@ -11119,6 +11168,9 @@ const _ar = <String, String>{
   'TV & Film': 'تلفزيون وسينما',
   'TV Reviews': 'مراجعات مسلسلات',
   'Tap a device to view it or disconnect it.': 'اضغط على جهاز لعرضه أو فصله.',
+  'Tap the waveform to place one bound.': 'انقر على شكل الموجة لوضع طرف.',
+  'Tap the waveform to place the other bound.':
+      'انقر على شكل الموجة لوضع الطرف الآخر.',
   'Teal': 'أزرق مخضر',
   'Tech News': 'أخبار التقنية',
   'Technology': 'تقنية',
@@ -11921,6 +11973,10 @@ const _pl = <String, String>{
   'TV Reviews': 'Recenzje seriali',
   'Tap a device to view it or disconnect it.':
       'Dotknij urządzenia, aby je zobaczyć lub odłączyć.',
+  'Tap the waveform to place one bound.':
+      'Stuknij przebieg, aby postawić granicę.',
+  'Tap the waveform to place the other bound.':
+      'Stuknij przebieg, aby postawić drugą granicę.',
   'Teal': 'Morski',
   'Tech News': 'Wiadomości technologiczne',
   'Technology': 'Technologia',

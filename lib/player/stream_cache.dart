@@ -20,7 +20,10 @@ class StreamCache {
   Zone? _proxyZone;
   int? _proxyEpisodeId;
 
-  Zone get _zone => _proxyZone ??= createCacheProxyZone(onAbort: _reportAbort);
+  Zone get _zone => _proxyZone ??= createCacheProxyZone(
+    onAbort: _reportAbort,
+    onFetchFailure: _reportFetchFailure,
+  );
 
   /// Un fichier local est réessayé via une copie au nom simple si le décodeur
   /// refuse le chemin d’origine. Jamais de repli réseau.
@@ -139,6 +142,10 @@ class StreamCache {
     debugPrint('Flux du cache interrompu ($_proxyEpisodeId): $error\n$stack');
   }
 
+  void _reportFetchFailure(Object error, StackTrace stack) {
+    debugPrint('Flux distant injoignable ($_proxyEpisodeId): $error\n$stack');
+  }
+
   Future<void> _remember(
     int episodeId,
     File file,
@@ -186,17 +193,31 @@ bool isCacheProxyAbort(Object error) {
   return error.message.contains('Content size below specified contentLength');
 }
 
-/// Zone durable qui capte les coupures du proxy de cache et transmet les
-/// autres erreurs à la zone parente, donc au rapport de plantage habituel.
+/// Échec du proxy en allant chercher le flux : nom introuvable, réseau
+/// injoignable, poignée de main coupée. Le lecteur a déjà l’erreur de
+/// source. Ce n’est pas un plantage.
+@visibleForTesting
+bool isProxyFetchFailure(Object error) {
+  return error is SocketException || error is TlsException || error is OSError;
+}
+
+/// Zone durable qui capte les coupures du proxy de cache et les échecs
+/// réseau du flux. Les autres erreurs vont à la zone parente, donc au
+/// rapport de plantage habituel.
 @visibleForTesting
 Zone createCacheProxyZone({
   required void Function(HttpException error, StackTrace stack) onAbort,
+  void Function(Object error, StackTrace stack)? onFetchFailure,
 }) {
   final parent = Zone.current;
   late final Zone zone;
   runZonedGuarded(() => zone = Zone.current, (error, stack) {
     if (error is HttpException && isCacheProxyAbort(error)) {
       onAbort(error, stack);
+      return;
+    }
+    if (isProxyFetchFailure(error)) {
+      onFetchFailure?.call(error, stack);
       return;
     }
     if (isPlaybackInterrupted(error)) return;

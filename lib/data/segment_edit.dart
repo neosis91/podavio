@@ -153,6 +153,20 @@ Future<SegmentEditTarget?> _loadTarget(
   );
 }
 
+/// Deux instants posés sur l’onde, dans n’importe quel ordre.
+/// Le plus proche de zéro devient le début.
+({int startMs, int endMs}) boundsFromPlacedPoints(
+  int firstMs,
+  int secondMs, {
+  required int durationMs,
+}) {
+  return clampBounds(
+    math.min(firstMs, secondMs),
+    math.max(firstMs, secondMs),
+    durationMs: durationMs,
+  );
+}
+
 /// Bornes de départ d’un passage créé à [positionMs] : de là, sur
 /// [createdSegmentDefaultMs], dans l’épisode.
 ({int startMs, int endMs}) initialCreatedBounds(
@@ -211,6 +225,46 @@ bool _halfCovered(SkipSegment row, int startMs, int endMs, int length) {
 /// occupe déjà la place.
 typedef CreatedSegment = ({int? segmentId, SkipSegment? overlap});
 
+/// Intervalle entre deux virgules de réseau qui encadrent [startMs]–[endMs].
+///
+/// Au-delà de deux minutes, ce n’est plus un bloc de pub. La pub du jour
+/// ne devient pas une empreinte : on saute tout l’intervalle.
+({int startMs, int endMs})? adSlotBetweenStings({
+  required int startMs,
+  required int endMs,
+  required List<SkipSegment> segments,
+}) {
+  const maxGapMs = 120000;
+  const slackMs = 1500;
+  bool sting(SkipSegment row) {
+    if (row.endMs <= row.startMs) return false;
+    if (row.kind == SkipSegmentKind.sting) return true;
+    return row.kind == SkipSegmentKind.jingle &&
+        (row.source == SkipSegmentSource.network ||
+            row.source == SkipSegmentSource.networkEdited);
+  }
+
+  SkipSegment? before;
+  SkipSegment? after;
+  for (final row in segments) {
+    if (!sting(row)) continue;
+    if (row.endMs <= startMs + slackMs &&
+        (before == null || row.endMs > before.endMs)) {
+      before = row;
+    }
+    if (row.startMs >= endMs - slackMs &&
+        (after == null || row.startMs < after.startMs)) {
+      after = row;
+    }
+  }
+  if (before == null || after == null) return null;
+  final gap = after.startMs - before.endMs;
+  if (gap <= 0 || gap > maxGapMs) return null;
+  if (startMs < before.endMs - slackMs) return null;
+  if (endMs > after.startMs + slackMs) return null;
+  return (startMs: before.endMs, endMs: after.startMs);
+}
+
 /// Crée un passage à la main dans [episodeId] :
 /// 1. empreinte Chromaprint de référence coupée dans celle de l’épisode,
 ///    en nouveau gabarit (nommé [label]) que l’analyse cherche dans les
@@ -242,21 +296,28 @@ Future<CreatedSegment> createManualSegment(
     final rows = await database.listSkipSegments(episodeId);
     final overlap = manualOverlap(rows, startMs, endMs);
     if (overlap != null) return (segmentId: null, overlap: overlap);
-    for (final row in replacedByManual(rows, startMs, endMs)) {
+    final slot = kind == SkipSegmentKind.ad
+        ? adSlotBetweenStings(startMs: startMs, endMs: endMs, segments: rows)
+        : null;
+    final placedStart = slot?.startMs ?? startMs;
+    final placedEnd = slot?.endMs ?? endMs;
+    for (final row in replacedByManual(rows, placedStart, placedEnd)) {
       await database.deleteSkipSegment(row.id);
     }
-    final templateId = await database.insertSegmentTemplate(
-      podcastId: entry.episode.podcastId,
-      kind: kind,
-      label: name.isEmpty ? null : name,
-      fingerprint: slice,
-      durationMs: endMs - startMs,
-      occurrences: 1,
-    );
+    final int? templateId = slot == null
+        ? await database.insertSegmentTemplate(
+            podcastId: entry.episode.podcastId,
+            kind: kind,
+            label: name.isEmpty ? null : name,
+            fingerprint: slice,
+            durationMs: endMs - startMs,
+            occurrences: 1,
+          )
+        : null;
     final segmentId = await database.insertSkipSegment(
       episodeId: episodeId,
-      startMs: startMs,
-      endMs: endMs,
+      startMs: placedStart,
+      endMs: placedEnd,
       kind: kind,
       source: SkipSegmentSource.manual,
       templateId: templateId,
@@ -265,8 +326,8 @@ Future<CreatedSegment> createManualSegment(
       segmentId: segmentId,
       episodeId: episodeId,
       kind: kind,
-      correctedStartMs: startMs,
-      correctedEndMs: endMs,
+      correctedStartMs: placedStart,
+      correctedEndMs: placedEnd,
     );
     return (segmentId: segmentId, overlap: null);
   });
@@ -295,60 +356,96 @@ Future<void> deleteManualSegment(AppDatabase database, int segmentId) async {
 ///    créé au besoin) dans l’empreinte stockée de l’épisode ;
 /// 2. passe le passage en `manual`, qu’une analyse ne réécrit plus ;
 /// 3. garde bornes détectées et corrigées comme vérité terrain locale.
-Future<void> saveSegmentBounds(
+Future<int?> saveSegmentBounds(
   AppDatabase database, {
   required int segmentId,
   required int startMs,
   required int endMs,
+  SkipSegmentKind? kind,
 }) async {
   final segment = await database.skipSegmentById(segmentId);
-  if (segment == null) return;
+  if (segment == null) return null;
   final entry = await database.getEpisode(segment.episodeId);
-  if (entry == null) return;
+  if (entry == null) return null;
+  final effective = kind ?? segment.kind;
+  final rows = await database.listSkipSegments(segment.episodeId);
+  final slot = effective == SkipSegmentKind.ad
+      ? adSlotBetweenStings(startMs: startMs, endMs: endMs, segments: rows)
+      : null;
+  final placedStart = slot?.startMs ?? startMs;
+  final placedEnd = slot?.endMs ?? endMs;
   final print = await database.fingerprintForEpisode(segment.episodeId);
-  final slice = print == null
+  final slice = slot != null || print == null
       ? null
       : sliceChromaprint(
           print.data,
           print.hopMicros,
-          startMs: startMs,
-          endMs: endMs,
+          startMs: placedStart,
+          endMs: placedEnd,
         );
-  await database.transaction(() async {
+  return database.transaction(() async {
     var templateId = segment.templateId;
+    if (slot != null) {
+      await database.setManualSegmentBounds(
+        segmentId,
+        startMs: placedStart,
+        endMs: placedEnd,
+        clearTemplate: true,
+        kind: effective,
+      );
+      if (templateId != null) {
+        final left = await database.segmentsForTemplate(templateId);
+        if (left.every((row) => !sourceIsProtected(row.source))) {
+          await database.deleteSegmentTemplate(templateId);
+        }
+      }
+      await database.insertSegmentAnnotation(
+        segmentId: segmentId,
+        episodeId: segment.episodeId,
+        kind: effective,
+        detectedSource: segment.source,
+        detectedStartMs: segment.startMs,
+        detectedEndMs: segment.endMs,
+        correctedStartMs: placedStart,
+        correctedEndMs: placedEnd,
+      );
+      return null;
+    }
     if (slice != null) {
       if (templateId != null) {
         await database.setSegmentTemplateFingerprint(
           templateId,
           slice,
-          durationMs: endMs - startMs,
+          durationMs: placedEnd - placedStart,
         );
       } else {
         templateId = await database.insertSegmentTemplate(
           podcastId: entry.episode.podcastId,
-          kind: segment.kind,
+          kind: effective,
           fingerprint: slice,
-          durationMs: endMs - startMs,
+          durationMs: placedEnd - placedStart,
           occurrences: 1,
         );
       }
     }
     await database.setManualSegmentBounds(
       segmentId,
-      startMs: startMs,
-      endMs: endMs,
+      startMs: placedStart,
+      endMs: placedEnd,
       templateId: templateId,
+      kind: kind,
     );
     await database.insertSegmentAnnotation(
       segmentId: segmentId,
       episodeId: segment.episodeId,
-      kind: segment.kind,
+      kind: effective,
       detectedSource: segment.source,
       detectedStartMs: segment.startMs,
       detectedEndMs: segment.endMs,
-      correctedStartMs: startMs,
-      correctedEndMs: endMs,
+      correctedStartMs: placedStart,
+      correctedEndMs: placedEnd,
     );
+    return templateId;
   });
 }
 

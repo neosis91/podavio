@@ -671,6 +671,8 @@
   "Subscriptions, playlists, chapters, playback, and per-podcast settings. Audio files and app settings stay on the phone.": "الاشتراكات وقوائم التشغيل والفصول والتشغيل وإعدادات كل بودكاست. تبقى ملفات الصوت وإعدادات التطبيق على الهاتف.",
   "Subscriptions, queue, favorites, and playback progress. Not the downloaded audio files.": "الاشتراكات وقائمة الانتظار والمفضلة وتقدّم الاستماع. ليست ملفات الصوت المنزّلة.",
   "Tap a device to view it or disconnect it.": "اضغط على جهاز لعرضه أو فصله.",
+  "Tap the waveform to place one bound.": "انقر على شكل الموجة لوضع طرف.",
+  "Tap the waveform to place the other bound.": "انقر على شكل الموجة لوضع الطرف الآخر.",
   "The analysis prepares each downloaded episode (fingerprint and waveform), then searches it for the passages created by hand. Nothing is detected on its own.": "يجهّز التحليل كل حلقة منزّلة (البصمة وشكل الموجة)، ثم يبحث فيها عن المقاطع المنشأة يدويًا. لا يُكتشف شيء من تلقاء نفسه.",
   "The next episodes will appear here.": "ستظهر الحلقات التالية هنا.",
   "The queue is empty": "قائمة الانتظار فارغة",

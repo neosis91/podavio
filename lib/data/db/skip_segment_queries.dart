@@ -149,7 +149,7 @@ mixin _SkipSegmentQueries on _$AppDatabase {
       ..orderBy([(row) => OrderingTerm.asc(row.startMs)]);
   }
 
-  /// Pub, sponsor et « autre » posés à la main, quel que soit le podcast.
+  /// Pubs identiques posées à la main, quel que soit le podcast.
   Future<List<SegmentTemplate>> sharedAdTemplates() {
     return _sharedManualTemplates([
       for (final kind in SkipSegmentKind.values)
@@ -157,7 +157,7 @@ mixin _SkipSegmentQueries on _$AppDatabase {
     ]);
   }
 
-  /// Virgules et jingles posés à la main sur [podcastIds] (même hébergeur).
+  /// Virgules posées à la main sur [podcastIds] (même hébergeur).
   Future<List<SegmentTemplate>> sharedNetworkTemplates(List<int> podcastIds) {
     return _sharedManualTemplates([
       for (final kind in SkipSegmentKind.values)
@@ -165,7 +165,7 @@ mixin _SkipSegmentQueries on _$AppDatabase {
     ], podcastIds: podcastIds);
   }
 
-  /// Retire les virgules et jingles d’un autre hébergeur sur [podcastId].
+  /// Retire les virgules d’un autre hébergeur sur [podcastId].
   /// Les passages posés à la main restent.
   Future<void> deleteNetworkHitsOutside(
     int podcastId,
@@ -564,6 +564,8 @@ mixin _SkipSegmentQueries on _$AppDatabase {
     required int startMs,
     required int endMs,
     int? templateId,
+    bool clearTemplate = false,
+    SkipSegmentKind? kind,
   }) async {
     final row = await skipSegmentById(id);
     if (row == null) return;
@@ -572,9 +574,12 @@ mixin _SkipSegmentQueries on _$AppDatabase {
         startMs: Value(startMs),
         endMs: Value(endMs),
         source: Value(sourceAfterEdit(row.source)),
-        templateId: templateId == null
+        templateId: clearTemplate
+            ? const Value(null)
+            : templateId == null
             ? const Value.absent()
             : Value(templateId),
+        kind: kind == null ? const Value.absent() : Value(kind),
       ),
     );
   }
@@ -681,9 +686,7 @@ mixin _SkipSegmentQueries on _$AppDatabase {
     ];
   }
 
-  /// Segments actifs de chaque épisode du podcast, par type affiché.
-  ///
-  /// Le sponsor est compté avec la pub, comme sur la gestion des analyses.
+  /// Segments actifs de chaque épisode du podcast, par type.
   Stream<Map<int, Map<SkipSegmentKind, int>>> watchEpisodeSegmentCounts(
     int podcastId,
   ) {
@@ -706,10 +709,9 @@ mixin _SkipSegmentQueries on _$AppDatabase {
         if (kind == null) continue;
         final count = row.read<int>('n');
         if (count <= 0) continue;
-        final shown = shownSkipKind(kind);
         final episodeId = row.read<int>('episode_id');
         final map = counts.putIfAbsent(episodeId, () => {});
-        map[shown] = (map[shown] ?? 0) + count;
+        map[kind] = (map[kind] ?? 0) + count;
       }
       return counts;
     });

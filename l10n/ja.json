@@ -671,6 +671,8 @@
   "Subscriptions, playlists, chapters, playback, and per-podcast settings. Audio files and app settings stay on the phone.": "登録、プレイリスト、チャプター、再生、ポッドキャストごとの設定。音声ファイルとアプリの設定は電話に残ります。",
   "Subscriptions, queue, favorites, and playback progress. Not the downloaded audio files.": "登録、キュー、お気に入り、再生の進み具合。ダウンロード済みの音声ファイルは含みません。",
   "Tap a device to view it or disconnect it.": "デバイスをタップして表示するか、切断します。",
+  "Tap the waveform to place one bound.": "波形をタップして端を置きます。",
+  "Tap the waveform to place the other bound.": "波形をタップしてもう一方の端を置きます。",
   "The analysis prepares each downloaded episode (fingerprint and waveform), then searches it for the passages created by hand. Nothing is detected on its own.": "分析はダウンロード済みの各本編を準備し（フィンガープリントと波形）、手で作成した区間を探します。自動では何も検出しません。",
   "The next episodes will appear here.": "次の本編がここに表示されます。",
   "The queue is empty": "キューは空です",

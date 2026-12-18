@@ -4,8 +4,8 @@ import 'skip_segments.dart';
 /// État d'analyse des épisodes déjà téléchargés d'un podcast.
 enum AnalysisOverviewStatus { analysed, pending, failed, inProgress }
 
-/// Tous les types, dans l’ordre affiché sur la ligne. Le sponsor est
-/// compté à part, puis regroupé avec la pub.
+/// Tous les types, dans l’ordre affiché sur la ligne. Le sponsor
+/// est compté à part de la pub.
 const analysisCountKinds = <SkipSegmentKind>[
   SkipSegmentKind.intro,
   SkipSegmentKind.outro,

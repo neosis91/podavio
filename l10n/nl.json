@@ -671,6 +671,8 @@
   "Subscriptions, playlists, chapters, playback, and per-podcast settings. Audio files and app settings stay on the phone.": "Abonnementen, afspeellijsten, hoofdstukken, weergave en instellingen per podcast. Audiobestanden en app-instellingen blijven op de telefoon.",
   "Subscriptions, queue, favorites, and playback progress. Not the downloaded audio files.": "Abonnementen, wachtrij, favorieten en luistervoortgang. Niet de gedownloade audiobestanden.",
   "Tap a device to view it or disconnect it.": "Tik op een apparaat om het te bekijken of los te koppelen.",
+  "Tap the waveform to place one bound.": "Tik op de golfvorm om een grens te plaatsen.",
+  "Tap the waveform to place the other bound.": "Tik op de golfvorm om de andere grens te plaatsen.",
   "The analysis prepares each downloaded episode (fingerprint and waveform), then searches it for the passages created by hand. Nothing is detected on its own.": "De analyse bereidt elke gedownloade aflevering voor (vingerafdruk en golfvorm) en zoekt daarin de met de hand gemaakte fragmenten. Niets wordt vanzelf herkend.",
   "The next episodes will appear here.": "De volgende afleveringen verschijnen hier.",
   "The queue is empty": "De wachtrij is leeg",

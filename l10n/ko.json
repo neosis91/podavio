@@ -671,6 +671,8 @@
   "Subscriptions, playlists, chapters, playback, and per-podcast settings. Audio files and app settings stay on the phone.": "구독, 재생목록, 챕터, 재생, 팟캐스트별 설정. 오디오 파일과 앱 설정은 휴대폰에 남습니다.",
   "Subscriptions, queue, favorites, and playback progress. Not the downloaded audio files.": "구독, 대기열, 즐겨찾기, 재생 진행. 다운로드한 오디오 파일은 포함되지 않습니다.",
   "Tap a device to view it or disconnect it.": "기기를 눌러 보거나 연결을 끊으세요.",
+  "Tap the waveform to place one bound.": "파형을 눌러 한쪽 끝을 놓으세요.",
+  "Tap the waveform to place the other bound.": "파형을 눌러 다른 끝을 놓으세요.",
   "The analysis prepares each downloaded episode (fingerprint and waveform), then searches it for the passages created by hand. Nothing is detected on its own.": "분석은 다운로드한 각 본편을 준비하고(지문과 파형) 직접 만든 구간을 찾습니다. 아무것도 저절로 감지되지 않습니다.",
   "The next episodes will appear here.": "다음 본편이 여기에 나타납니다.",
   "The queue is empty": "대기열이 비어 있습니다",

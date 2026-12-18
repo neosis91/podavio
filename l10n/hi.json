@@ -671,6 +671,8 @@
   "Subscriptions, playlists, chapters, playback, and per-podcast settings. Audio files and app settings stay on the phone.": "सदस्यताएँ, प्लेलिस्ट, अध्याय, प्लेबैक और हर पॉडकास्ट की सेटिंग। ऑडियो फ़ाइलें और ऐप की सेटिंग फ़ोन पर रहती हैं।",
   "Subscriptions, queue, favorites, and playback progress. Not the downloaded audio files.": "सदस्यताएँ, कतार, पसंदीदा और सुनने की प्रगति। डाउनलोड की गई ऑडियो फ़ाइलें नहीं।",
   "Tap a device to view it or disconnect it.": "डिवाइस देखने या अलग करने के लिए उस पर टैप करें।",
+  "Tap the waveform to place one bound.": "एक छोर रखने के लिए तरंग पर टैप करें।",
+  "Tap the waveform to place the other bound.": "दूसरा छोर रखने के लिए तरंग पर टैप करें।",
   "The analysis prepares each downloaded episode (fingerprint and waveform), then searches it for the passages created by hand. Nothing is detected on its own.": "विश्लेषण हर डाउनलोड किए एपिसोड को तैयार करता है (फ़िंगरप्रिंट और तरंगरूप), फिर उसमें हाथ से बनाए अंश खोजता है। कुछ अपने आप नहीं पहचाना जाता।",
   "The next episodes will appear here.": "अगले एपिसोड यहाँ दिखाई देंगे।",
   "The queue is empty": "कतार खाली है",

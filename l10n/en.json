@@ -471,6 +471,8 @@
   "TV & Film": "TV & Film",
   "TV Reviews": "TV Reviews",
   "Tap a device to view it or disconnect it.": "Tap a device to view it or disconnect it.",
+  "Tap the waveform to place one bound.": "Tap the waveform to place one bound.",
+  "Tap the waveform to place the other bound.": "Tap the waveform to place the other bound.",
   "Teal": "Teal",
   "Tech News": "Tech News",
   "Technology": "Technology",
@@ -716,5 +718,8 @@
   "Very high": "Very high",
   "Volume stabilizer": "Volume stabilizer",
   "“{title}” and its episodes will be removed from Podavio. Downloaded files will be deleted too.": "“{title}” and its episodes will be removed from Podavio. Downloaded files will be deleted too.",
-  "“{title}” and its episodes will be removed. Downloaded files will be deleted too.": "“{title}” and its episodes will be removed. Downloaded files will be deleted too."
+  "“{title}” and its episodes will be removed. Downloaded files will be deleted too.": "“{title}” and its episodes will be removed. Downloaded files will be deleted too.",
+  "In this show": "In this show",
+  "In this show and on this host": "In this show and on this host",
+  "Several times in this show, on this host, and on other hosts": "Several times in this show, on this host, and on other hosts"
 }
