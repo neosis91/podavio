@@ -672,13 +672,16 @@ void main() {
       final saved = await pump(tester);
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
+      // Vue cadrée 18–32 s. Le glisser part dans la marge, hors des poignées.
+      expect(find.text('0:18.000'), findsOneWidget);
+      expect(find.text('0:32.000'), findsOneWidget);
       await tester.dragFrom(
-        Offset(box.left + box.width / 10, box.center.dy),
+        Offset(box.left + box.width * 0.02, box.center.dy),
         Offset(box.width / 10, 0),
       );
       await tester.pump();
-      expect(find.text('0:00.000'), findsOneWidget);
-      expect(find.text('1:00.000'), findsOneWidget);
+      expect(find.text('0:16.600'), findsOneWidget);
+      expect(find.text('0:30.600'), findsOneWidget);
       await tester.tap(find.text('Enregistrer'));
       await tester.pump();
       expect(saved, [(20000, 30000)]);
@@ -695,9 +698,9 @@ void main() {
       );
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
-      // Vue 0–60 s : le milieu de la portion (25 s) est à 5/12 de la largeur.
+      // Vue 18–32 s : le milieu de la portion (25 s) est au centre.
       final gesture = await tester.startGesture(
-        Offset(box.left + box.width * 25 / 60, box.center.dy),
+        Offset(box.left + box.width / 2, box.center.dy),
       );
       await tester.pump(const Duration(milliseconds: 600));
       await gesture.moveBy(Offset(box.width / 2, 0));
@@ -711,28 +714,125 @@ void main() {
       expect(saved, [(22000, 32000)]);
     });
 
+    testWidgets('un glisser de la souris décale la portion choisie', (
+      tester,
+    ) async {
+      final saved = await pump(
+        tester,
+        others: const [
+          WaveformSpan(startMs: 32000, endMs: 40000, color: Color(0xFF00D400)),
+        ],
+      );
+      final wave = find.byKey(const Key('waveform'));
+      final box = tester.getRect(wave);
+      final gesture = await tester.startGesture(
+        Offset(box.left + box.width / 2, box.center.dy),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveBy(Offset(box.width / 2, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      expect(saved, isEmpty);
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pump();
+      expect(saved, [(22000, 32000)]);
+    });
+
+    testWidgets('un clic sur une portion la choisit', (tester) async {
+      int? activated;
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: envelope,
+              durationMs: 60000,
+              startMs: 20000,
+              endMs: 30000,
+              selecting: false,
+              others: const [
+                WaveformSpan(
+                  id: 7,
+                  startMs: 32000,
+                  endMs: 40000,
+                  color: Color(0xFF00D400),
+                ),
+              ],
+              onActivate: (id) => activated = id,
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final box = tester.getRect(find.byKey(const Key('waveform')));
+      await tester.tapAt(Offset(box.left + box.width * 36 / 60, box.center.dy));
+      await tester.pump();
+      expect(activated, 7);
+    });
+
     testWidgets('glisser une poignée la déplace', (tester) async {
       final saved = await pump(tester);
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
-      // Vue 0–60 s : le début (20 s) est au tiers de la largeur.
-      final from = Offset(box.left + box.width / 3, box.center.dy);
+      // Vue 18–32 s : le début (20 s) est au septième de la largeur.
+      final from = Offset(box.left + box.width / 7, box.center.dy);
       await tester.dragFrom(from, Offset(box.width / 30, 0));
       await tester.pump();
       await tester.tap(find.text('Enregistrer'));
       await tester.pump();
-      expect(saved.single.$1, greaterThan(21500));
-      expect(saved.single.$1, lessThan(22500));
+      expect(saved.single.$1, greaterThan(20400));
+      expect(saved.single.$1, lessThan(20600));
       expect(saved.single.$2, 30000);
     });
 
-    testWidgets('écoute autour de la coupe et depuis le curseur', (
-      tester,
-    ) async {
+    testWidgets(
+      'deux appuis posent les bornes, la plus proche de zéro devant',
+      (tester) async {
+        final placed = <int>[];
+        final envelope = Uint8List(60000 ~/ 20);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SegmentWaveform(
+                envelope: envelope,
+                durationMs: 60000,
+                startMs: 0,
+                endMs: 0,
+                selecting: false,
+                placing: true,
+                onPlace: placed.add,
+                onBounds: (_, _) {},
+                onListen: (_, _) async {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final box = tester.getRect(find.byKey(const Key('waveform')));
+        await tester.tapAt(Offset(box.left + box.width * 0.8, box.center.dy));
+        await tester.pump();
+        await tester.tapAt(Offset(box.left + box.width * 0.2, box.center.dy));
+        await tester.pump();
+        expect(placed, hasLength(2));
+        expect(placed[0], greaterThan(placed[1]));
+        final bounds = boundsFromPlacedPoints(
+          placed[0],
+          placed[1],
+          durationMs: 60000,
+        );
+        expect(bounds.startMs, placed.reduce(math.min));
+        expect(bounds.endMs, placed.reduce(math.max));
+      },
+    );
+
+    testWidgets('écoute autour de la coupe et la portion', (tester) async {
       final listened = <(int, int)>[];
       await pump(tester, listened: listened);
       await tester.tap(find.byTooltip('Écouter autour de la coupe').first);
-      await tester.tap(find.text('Lire depuis le curseur'));
+      await tester.tap(find.text('Écouter'));
       expect(listened, [(18000, 22000), (20000, 30000)]);
     });
 
@@ -740,7 +840,7 @@ void main() {
       await pump(tester);
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
-      // Vue 0–60 s. À 75 % de la largeur, le temps est 45 s.
+      // Vue 18–32 s. À 75 % de la largeur, le temps est 28,5 s.
       await tester.sendEventToBinding(
         PointerScrollEvent(
           position: Offset(box.left + box.width * 0.75, box.center.dy),
@@ -748,9 +848,9 @@ void main() {
         ),
       );
       await tester.pump();
-      // 45 s reste sous le pointeur : fenêtre 18,919–53,694 s.
-      expect(find.text('0:18.919'), findsOneWidget);
-      expect(find.text('0:53.694'), findsOneWidget);
+      // 28,5 s reste sous le pointeur : fenêtre 22,414–30,528 s.
+      expect(find.text('0:22.414'), findsOneWidget);
+      expect(find.text('0:30.528'), findsOneWidget);
     });
 
     testWidgets('le trackpad zoome sous le pointeur', (tester) async {
@@ -766,8 +866,8 @@ void main() {
       await gesture.panZoomUpdate(at, pan: const Offset(0, -120));
       await gesture.up();
       await tester.pump();
-      expect(find.text('0:18.919'), findsOneWidget);
-      expect(find.text('0:53.694'), findsOneWidget);
+      expect(find.text('0:22.414'), findsOneWidget);
+      expect(find.text('0:30.528'), findsOneWidget);
     });
 
     testWidgets('le pincement du trackpad zoome sous le pointeur', (
@@ -784,43 +884,48 @@ void main() {
       await gesture.panZoomUpdate(at, scale: 2);
       await gesture.up();
       await tester.pump();
-      // 45 s reste sous le pointeur, la fenêtre est deux fois plus courte.
-      expect(find.text('0:22.500'), findsOneWidget);
-      expect(find.text('0:52.500'), findsOneWidget);
+      // 28,5 s reste sous le pointeur, la fenêtre est deux fois plus courte.
+      expect(find.text('0:23.250'), findsOneWidget);
+      expect(find.text('0:30.250'), findsOneWidget);
     });
 
-    testWidgets('zoom, cursor and playhead keep working', (tester) async {
+    testWidgets('zoom and playhead keep working', (tester) async {
       final listened = <(int, int)>[];
       final playhead = ValueNotifier<int?>(12000);
       addTearDown(playhead.dispose);
       final saved = await pump(tester, listened: listened, playhead: playhead);
-      // Durée du passage. La vue couvre l’épisode, de 0 à 1 min.
+      // Durée du passage. La vue cadre 18–32 s.
       expect(find.text('0:10.000'), findsOneWidget);
-      expect(find.text('0:00.000'), findsOneWidget);
+      expect(find.text('0:18.000'), findsOneWidget);
+      expect(find.text('0:32.000'), findsOneWidget);
 
       playhead.value = 25000;
       await tester.pump();
       playhead.value = 26000;
       await tester.pump();
-      await tester.tap(find.text('Lire depuis le curseur'));
+      await tester.tap(find.text('Écouter'));
       expect(listened, [(20000, 30000)]);
 
       await tester.tap(find.byTooltip('Zoomer'));
       await tester.pump();
-      // La vue 10–40 s partage 0:10.000 avec la durée du passage.
-      expect(find.text('0:10.000'), findsNWidgets(2));
+      // Zoom sur le milieu : 21,5–28,5 s. La durée du passage reste 0:10.000.
+      expect(find.text('0:10.000'), findsOneWidget);
+      expect(find.text('0:21.500'), findsOneWidget);
+      expect(find.text('0:28.500'), findsOneWidget);
 
+      await tester.tap(find.byTooltip('Dézoomer'));
+      await tester.pump();
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
-      // Après zoom, la vue 10–40 s place le début (20 s) au tiers.
       await tester.dragFrom(
-        Offset(box.left + box.width / 3, box.center.dy),
+        Offset(box.left + box.width / 7, box.center.dy),
         Offset(box.width / 30, 0),
       );
       await tester.pump();
       await tester.tap(find.text('Enregistrer'));
       await tester.pump();
-      expect(saved.single.$1, greaterThan(20000));
+      expect(saved.single.$1, greaterThan(20400));
+      expect(saved.single.$1, lessThan(20600));
       expect(saved.single.$2, 30000);
     });
   });

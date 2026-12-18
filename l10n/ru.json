@@ -671,6 +671,8 @@
   "Subscriptions, playlists, chapters, playback, and per-podcast settings. Audio files and app settings stay on the phone.": "Подписки, плейлисты, главы, воспроизведение и настройки каждого подкаста. Аудиофайлы и настройки приложения остаются на телефоне.",
   "Subscriptions, queue, favorites, and playback progress. Not the downloaded audio files.": "Подписки, очередь, избранное и прогресс прослушивания. Не загруженные аудиофайлы.",
   "Tap a device to view it or disconnect it.": "Нажмите на устройство, чтобы открыть его или отключить.",
+  "Tap the waveform to place one bound.": "Нажмите на форму волны, чтобы поставить границу.",
+  "Tap the waveform to place the other bound.": "Нажмите на форму волны, чтобы поставить другую границу.",
   "The analysis prepares each downloaded episode (fingerprint and waveform), then searches it for the passages created by hand. Nothing is detected on its own.": "Анализ готовит каждый загруженный выпуск (отпечаток и форма волны), затем ищет в нём фрагменты, созданные вручную. Само ничего не обнаруживается.",
   "The next episodes will appear here.": "Следующие выпуски появятся здесь.",
   "The queue is empty": "Очередь пуста",

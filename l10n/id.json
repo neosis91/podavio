@@ -671,6 +671,8 @@
   "Subscriptions, playlists, chapters, playback, and per-podcast settings. Audio files and app settings stay on the phone.": "Langganan, daftar putar, bab, pemutaran, dan pengaturan tiap podcast. Berkas audio dan pengaturan aplikasi tetap di ponsel.",
   "Subscriptions, queue, favorites, and playback progress. Not the downloaded audio files.": "Langganan, antrean, favorit, dan kemajuan pemutaran. Bukan berkas audio yang diunduh.",
   "Tap a device to view it or disconnect it.": "Ketuk perangkat untuk melihatnya atau memutuskan hubungannya.",
+  "Tap the waveform to place one bound.": "Ketuk bentuk gelombang untuk menempatkan satu batas.",
+  "Tap the waveform to place the other bound.": "Ketuk bentuk gelombang untuk menempatkan batas lainnya.",
   "The analysis prepares each downloaded episode (fingerprint and waveform), then searches it for the passages created by hand. Nothing is detected on its own.": "Analisis menyiapkan setiap episode yang diunduh (sidik jari dan bentuk gelombang), lalu mencari bagian yang dibuat manual di dalamnya. Tidak ada yang terdeteksi sendiri.",
   "The next episodes will appear here.": "Episode berikutnya akan muncul di sini.",
   "The queue is empty": "Antrean kosong",

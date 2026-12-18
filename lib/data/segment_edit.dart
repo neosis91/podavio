@@ -153,6 +153,20 @@ Future<SegmentEditTarget?> _loadTarget(
   );
 }
 
+/// Deux instants posés sur l’onde, dans n’importe quel ordre.
+/// Le plus proche de zéro devient le début.
+({int startMs, int endMs}) boundsFromPlacedPoints(
+  int firstMs,
+  int secondMs, {
+  required int durationMs,
+}) {
+  return clampBounds(
+    math.min(firstMs, secondMs),
+    math.max(firstMs, secondMs),
+    durationMs: durationMs,
+  );
+}
+
 /// Bornes de départ d’un passage créé à [positionMs] : de là, sur
 /// [createdSegmentDefaultMs], dans l’épisode.
 ({int startMs, int endMs}) initialCreatedBounds(

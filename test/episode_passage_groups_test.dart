@@ -5,7 +5,7 @@ import 'package:podavio/data/skip_segments.dart';
 import 'package:podavio/ui/podcast/segment_editor_page.dart';
 
 void main() {
-  testWidgets('the select lists this episode without a new passage', (
+  testWidgets('the strip lists this episode without a new passage', (
     tester,
   ) async {
     SkipSegment segment(int id, int startMs) {
@@ -47,19 +47,10 @@ void main() {
 
     expect(find.text('Spot radio'), findsOneWidget);
     expect(find.text('Un'), findsNothing);
-
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
-    await tester.pumpAndSettle();
-
     expect(find.text('Nouvelle portion'), findsNothing);
     expect(find.text('Publicité'), findsOneWidget);
-    final field = tester.widget<DropdownButton<int>>(
-      find.descendant(
-        of: find.byType(DropdownButtonFormField<int>),
-        matching: find.byType(DropdownButton<int>),
-      ),
-    );
-    expect(field.items!.map((item) => item.value).toList(), <int>[1, 2]);
+    expect(find.byKey(const Key('episode-passage-1')), findsOneWidget);
+    expect(find.byKey(const Key('episode-passage-2')), findsOneWidget);
 
     await tester.tap(find.text('Publicité'));
     await tester.pumpAndSettle();
@@ -77,6 +68,7 @@ void main() {
         home: Scaffold(
           body: SegmentEditorToolbar(
             onCreate: () => created++,
+            onCancel: () {},
             onSave: () => saved++,
             onDelete: () => deleted++,
           ),
@@ -85,6 +77,7 @@ void main() {
     );
 
     expect(find.text('Nouvelle portion'), findsOneWidget);
+    expect(find.text('Annuler'), findsOneWidget);
     expect(find.text('Enregistrer'), findsOneWidget);
     expect(find.text('Supprimer'), findsOneWidget);
 
@@ -97,14 +90,13 @@ void main() {
     expect(deleted, 1);
   });
 
-  testWidgets('save and delete stay off until a passage can take them', (
-    tester,
-  ) async {
+  testWidgets('only the actions that apply are shown', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
           body: SegmentEditorToolbar(
             onCreate: _noop,
+            onCancel: null,
             onSave: null,
             onDelete: null,
           ),
@@ -112,39 +104,27 @@ void main() {
       ),
     );
 
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.descendant(
-              of: find.byKey(const Key('segment-toolbar-save')),
-              matching: find.byType(FilledButton),
-            ),
-          )
-          .onPressed,
-      isNull,
+    expect(find.byKey(const Key('segment-toolbar-create')), findsOneWidget);
+    expect(find.byKey(const Key('segment-toolbar-cancel')), findsNothing);
+    expect(find.byKey(const Key('segment-toolbar-save')), findsNothing);
+    expect(find.byKey(const Key('segment-toolbar-delete')), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SegmentEditorToolbar(
+            onCreate: null,
+            onCancel: _noop,
+            onSave: _noop,
+            onDelete: null,
+          ),
+        ),
+      ),
     );
-    expect(
-      tester
-          .widget<TextButton>(
-            find.descendant(
-              of: find.byKey(const Key('segment-toolbar-delete')),
-              matching: find.byType(TextButton),
-            ),
-          )
-          .onPressed,
-      isNull,
-    );
-    expect(
-      tester
-          .widget<TextButton>(
-            find.descendant(
-              of: find.byKey(const Key('segment-toolbar-create')),
-              matching: find.byType(TextButton),
-            ),
-          )
-          .onPressed,
-      isNotNull,
-    );
+    expect(find.byKey(const Key('segment-toolbar-create')), findsNothing);
+    expect(find.text('Annuler'), findsOneWidget);
+    expect(find.text('Enregistrer'), findsOneWidget);
+    expect(find.byKey(const Key('segment-toolbar-delete')), findsNothing);
   });
 }
 

@@ -671,6 +671,8 @@
   "Subscriptions, playlists, chapters, playback, and per-podcast settings. Audio files and app settings stay on the phone.": "订阅、播放列表、章节、播放进度和每个播客的设置。音频文件和应用设置留在手机上。",
   "Subscriptions, queue, favorites, and playback progress. Not the downloaded audio files.": "订阅、播放队列、收藏和播放进度。不包括已下载的音频文件。",
   "Tap a device to view it or disconnect it.": "点按设备即可查看或断开。",
+  "Tap the waveform to place one bound.": "点按波形以放置一个端点。",
+  "Tap the waveform to place the other bound.": "点按波形以放置另一个端点。",
   "The analysis prepares each downloaded episode (fingerprint and waveform), then searches it for the passages created by hand. Nothing is detected on its own.": "分析会准备每个已下载的正片（指纹和波形），然后在其中查找手动创建的片段。不会自动检测任何内容。",
   "The next episodes will appear here.": "接下来的正片会显示在这里。",
   "The queue is empty": "播放队列是空的",

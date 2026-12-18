@@ -671,6 +671,8 @@
   "Subscriptions, playlists, chapters, playback, and per-podcast settings. Audio files and app settings stay on the phone.": "Abonelikler, çalma listeleri, kısımlar, oynatma ve her podcast’in ayarları. Ses dosyaları ve uygulama ayarları telefonda kalır.",
   "Subscriptions, queue, favorites, and playback progress. Not the downloaded audio files.": "Abonelikler, kuyruk, favoriler ve dinleme ilerlemesi. İndirilen ses dosyaları değil.",
   "Tap a device to view it or disconnect it.": "Görmek veya bağlantısını kesmek için bir cihaza dokunun.",
+  "Tap the waveform to place one bound.": "Bir ucu koymak için dalga biçimine dokunun.",
+  "Tap the waveform to place the other bound.": "Diğer ucu koymak için dalga biçimine dokunun.",
   "The analysis prepares each downloaded episode (fingerprint and waveform), then searches it for the passages created by hand. Nothing is detected on its own.": "Analiz her indirilen bölümü hazırlar (parmak izi ve dalga biçimi), sonra elle oluşturulan kesitleri onda arar. Hiçbir şey kendiliğinden bulunmaz.",
   "The next episodes will appear here.": "Sonraki bölümler burada görünecek.",
   "The queue is empty": "Kuyruk boş",

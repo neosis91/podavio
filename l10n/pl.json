@@ -671,6 +671,8 @@
   "Subscriptions, playlists, chapters, playback, and per-podcast settings. Audio files and app settings stay on the phone.": "Subskrypcje, playlisty, rozdziały, odtwarzanie i ustawienia każdego podcastu. Pliki audio i ustawienia aplikacji zostają w telefonie.",
   "Subscriptions, queue, favorites, and playback progress. Not the downloaded audio files.": "Subskrypcje, kolejka, ulubione i postęp odtwarzania. Nie pobrane pliki audio.",
   "Tap a device to view it or disconnect it.": "Dotknij urządzenia, aby je zobaczyć lub odłączyć.",
+  "Tap the waveform to place one bound.": "Stuknij przebieg, aby postawić granicę.",
+  "Tap the waveform to place the other bound.": "Stuknij przebieg, aby postawić drugą granicę.",
   "The analysis prepares each downloaded episode (fingerprint and waveform), then searches it for the passages created by hand. Nothing is detected on its own.": "Analiza przygotowuje każdy pobrany odcinek (odcisk i kształt fali), a potem szuka w nim fragmentów utworzonych ręcznie. Nic nie jest wykrywane samo.",
   "The next episodes will appear here.": "Następne odcinki pojawią się tutaj.",
   "The queue is empty": "Kolejka jest pusta",
