@@ -225,7 +225,8 @@ void main() {
     final counted = await database.watchEpisodeSegmentCounts(podcastId).first;
     expect(counted[episodeId], {
       SkipSegmentKind.intro: 1,
-      SkipSegmentKind.ad: 2,
+      SkipSegmentKind.ad: 1,
+      SkipSegmentKind.sponsor: 1,
     });
 
     tester.view.physicalSize = const Size(800, 1600);
@@ -249,8 +250,7 @@ void main() {
     }
 
     expect(find.text('Analysé'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
+    expect(find.text('1'), findsNWidgets(3));
     expect(find.text('Générique'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());

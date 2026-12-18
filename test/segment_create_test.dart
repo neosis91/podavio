@@ -328,6 +328,45 @@ void main() {
       );
       expect(rows.single.manualSegments, 1);
     });
+
+    test('une pub entre deux virgules saute l’intervalle sans empreinte', () async {
+      await database.insertSkipSegment(
+        episodeId: first,
+        startMs: 10000,
+        endMs: 12000,
+        kind: SkipSegmentKind.jingle,
+        source: SkipSegmentSource.network,
+      );
+      await database.insertSkipSegment(
+        episodeId: first,
+        startMs: 40000,
+        endMs: 42000,
+        kind: SkipSegmentKind.sting,
+        source: SkipSegmentSource.manual,
+      );
+      final created = await createManualSegment(
+        database,
+        episodeId: first,
+        startMs: 15000,
+        endMs: 30000,
+        kind: SkipSegmentKind.ad,
+      );
+      final segment = await database.skipSegmentById(created.segmentId!);
+      expect(segment!.templateId, isNull);
+      expect(segment.startMs, 12000);
+      expect(segment.endMs, 40000);
+      expect(await database.listSegmentTemplates(podcastId), isEmpty);
+
+      final kept = await createManualSegment(
+        database,
+        episodeId: second,
+        startMs: 15000,
+        endMs: 30000,
+        kind: SkipSegmentKind.ad,
+      );
+      final repeated = await database.skipSegmentById(kept.segmentId!);
+      expect(repeated!.templateId, isNotNull);
+    });
   });
 
   test('segment_annotations : l’ancienne table stricte est recopiée', () async {

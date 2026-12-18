@@ -251,22 +251,18 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
       final id = _activeId ?? widget.segmentId!;
       final segment = _openSegment(id) ?? target.segment;
       if (segment == null) return false;
-      await saveSegmentBounds(
+      final templateId = await saveSegmentBounds(
         database,
         segmentId: id,
         startMs: startMs,
         endMs: endMs,
+        kind: _kind,
       );
-      if (shownSkipKind(_kind) != shownSkipKind(segment.kind)) {
-        final templateId = segment.templateId;
-        if (templateId != null) {
-          await database.setTemplateKind(templateId, _kind);
-        } else {
-          await database.setSkipSegmentKind(id, _kind);
-        }
+      if (_kind != segment.kind && templateId != null) {
+        await database.setTemplateKind(templateId, _kind);
       }
       if (sharesAcrossPodcasts(_kind)) {
-        final id = segment.templateId;
+        final id = templateId;
         if (id != null) {
           unawaited(
             ref
@@ -400,7 +396,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                     durationMs: target.durationMs,
                     startMs: _start,
                     endMs: _end,
-                    accent: Color(skipKindArgb(shownSkipKind(_kind))),
+                    accent: Color(skipKindArgb(_kind)),
                     others: [
                       for (final row in segments)
                         if (row.id != _activeId && row.endMs > row.startMs)
@@ -449,32 +445,39 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                         const SizedBox(height: 12),
                         DropdownButtonFormField<SkipSegmentKind>(
                           key: ValueKey(_activeId ?? 'new'),
-                          initialValue: shownSkipKind(_kind),
+                          initialValue: _kind,
                           isExpanded: true,
                           decoration: InputDecoration(
                             labelText: context.tr('Kind'),
                           ),
                           items: [
                             for (final kind in SkipSegmentKind.values)
-                              if (kind != SkipSegmentKind.sponsor)
-                                DropdownMenuItem(
-                                  value: kind,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      SkipKindMark(kind, size: 12),
-                                      const SizedBox(width: 8),
-                                      Text(context.tr(skipKindLabel(kind))),
-                                    ],
-                                  ),
+                              DropdownMenuItem(
+                                value: kind,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SkipKindMark(kind, size: 12),
+                                    const SizedBox(width: 8),
+                                    Text(context.tr(skipKindLabel(kind))),
+                                  ],
                                 ),
+                              ),
                           ],
                           onChanged: (kind) {
-                            if (kind == null || shownSkipKind(_kind) == kind) {
-                              return;
-                            }
+                            if (kind == null || _kind == kind) return;
                             setState(() => _kind = kind);
                           },
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.tr(skipKindReach(_kind)),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
                         ),
                         if (_creating) ...[
                           const SizedBox(height: 12),

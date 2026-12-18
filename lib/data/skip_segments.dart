@@ -77,21 +77,18 @@ int skipKindArgb(SkipSegmentKind kind) {
   }
 }
 
-/// Type affiché. La pub et le sponsor sont le même choix à l’écran.
-SkipSegmentKind shownSkipKind(SkipSegmentKind kind) {
-  if (kind == SkipSegmentKind.sponsor) return SkipSegmentKind.ad;
-  return kind;
-}
+/// Type affiché. Le sponsor reste distinct de la pub : leur portée diffère.
+SkipSegmentKind shownSkipKind(SkipSegmentKind kind) => kind;
 
-/// Pub, sponsor et « autre » : tous les podcasts, quel que soit l’hébergeur.
+/// Pub identique : plusieurs fois, dans l’émission, chez cet hébergeur
+/// et chez les autres.
 bool spreadsToEveryPodcast(SkipSegmentKind kind) {
-  final shown = shownSkipKind(kind);
-  return shown == SkipSegmentKind.ad || shown == SkipSegmentKind.other;
+  return kind == SkipSegmentKind.ad;
 }
 
-/// Virgule et jingle : plusieurs fois, mais seulement le même hébergeur.
+/// Virgule : dans l’émission et sur les autres émissions du même hébergeur.
 bool spreadsWithinNetwork(SkipSegmentKind kind) {
-  return kind == SkipSegmentKind.sting || kind == SkipSegmentKind.jingle;
+  return kind == SkipSegmentKind.sting;
 }
 
 /// Intro et outro : une seule occurrence par épisode, dans le podcast.
@@ -101,10 +98,25 @@ bool oncePerEpisode(SkipSegmentKind kind) {
 
 /// Le gabarit se cherche aussi hors de son podcast.
 ///
-/// L’autopromo, l’intro et l’outro restent dans l’émission. La virgule
-/// et le jingle ne sortent pas de l’hébergeur ; la pub et « autre » si.
+/// L’intro, l’outro, le jingle, l’autopromo, le sponsor et « autre »
+/// restent dans l’émission. La virgule en sort vers le même hébergeur.
+/// La pub identique va partout.
 bool sharesAcrossPodcasts(SkipSegmentKind kind) {
   return spreadsToEveryPodcast(kind) || spreadsWithinNetwork(kind);
+}
+
+/// Phrase anglaise des endroits où [kind] est retrouvé.
+///
+/// Une virgule en cite deux, une pub trois. Les autres types restent
+/// dans l’émission.
+String skipKindReach(SkipSegmentKind kind) {
+  if (spreadsToEveryPodcast(kind)) {
+    return 'Several times in this show, on this host, and on other hosts';
+  }
+  if (spreadsWithinNetwork(kind)) {
+    return 'In this show and on this host';
+  }
+  return 'In this show';
 }
 
 /// Type d’un titre stocké pour un passage détecté (clé anglaise).

@@ -351,6 +351,8 @@ const _fr = <String, String>{
   'Improv': 'Improvisation',
   'In progress': 'En cours',
   'In the queue': 'Dans la file d’attente',
+  'In this show': 'Dans cette émission',
+  'In this show and on this host': 'Dans cette émission et chez cet hébergeur',
   'Includes every subscription. Each podcast can be excluded from its menu. Turning this off keeps those choices.': 'Inclut tous les abonnements. Chaque podcast peut être exclu depuis son menu. Le couper conserve ces choix.',
   'Indigo': 'Indigo',
   'Information': 'Informations',
@@ -613,6 +615,7 @@ const _fr = <String, String>{
   'Set up the app in a few quick steps':
       'Configurez l’application en quelques étapes rapides',
   'Settings': 'Préférences',
+  'Several times in this show, on this host, and on other hosts': 'Plusieurs fois dans cette émission, chez cet hébergeur et chez les autres hébergeurs',
   'Sexuality': 'Sexualité',
   'Share': 'Partager',
   'Share Podavio nearby': 'Partager Podavio à proximité',

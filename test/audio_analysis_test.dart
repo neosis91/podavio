@@ -545,7 +545,7 @@ void main() {
     expect(await database.listSegmentTemplates(secondId), isEmpty);
   });
 
-  test('an ad and autre are found on a podcast of another network', () async {
+  test('an ad is found on a podcast of another network', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final ad = _motif(80, 31);
@@ -580,17 +580,14 @@ void main() {
     await syncPodcastAnalysis(database, away.podcastId);
 
     final found = await database.listActiveSkipSegments(away.episodeId);
-    expect(found.map((row) => row.kind).toSet(), {
-      SkipSegmentKind.ad,
-      SkipSegmentKind.other,
-    });
+    expect(found.map((row) => row.kind).toSet(), {SkipSegmentKind.ad});
     expect(found.map((row) => row.source).toSet(), {
       SkipSegmentSource.fingerprint,
     });
   });
 
   test(
-    'a sting and a jingle repeat inside the network and stop at its edge',
+    'a sting repeats inside the network and a jingle stays in the show',
     () async {
       final database = AppDatabase(NativeDatabase.memory());
       addTearDown(database.close);
@@ -680,7 +677,6 @@ void main() {
       );
       expect(siblingHits.map((row) => row.kind).toSet(), {
         SkipSegmentKind.sting,
-        SkipSegmentKind.jingle,
       });
       expect(
         siblingHits.where((row) => row.kind == SkipSegmentKind.sting).length,

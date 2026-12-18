@@ -265,7 +265,7 @@ class _EpisodeChoiceTile extends ConsumerWidget {
     );
     final segmentMarks = [
       for (final kind in analysisCountKinds)
-        if (kind != SkipSegmentKind.sponsor && (segmentCounts?[kind] ?? 0) > 0)
+        if ((segmentCounts?[kind] ?? 0) > 0)
           SkipKindCount(kind: kind, count: segmentCounts![kind]!),
     ];
     final subtitle = !failed && analysed && segmentMarks.isNotEmpty

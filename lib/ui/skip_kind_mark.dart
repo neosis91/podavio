@@ -54,7 +54,7 @@ class SkipKindCount extends StatelessWidget {
   }
 }
 
-/// Interrupteur d’un type. La pub entraîne le sponsor, et l’inverse.
+/// Interrupteur d’un type. La pub et le sponsor se règlent à part.
 class SkipKindSwitch extends ConsumerWidget {
   const SkipKindSwitch(this.kind, {super.key});
 
@@ -63,25 +63,15 @@ class SkipKindSwitch extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(globalSkipSettingsProvider).kinds;
-    final shown = shownSkipKind(kind);
-    final enabled = shown == SkipSegmentKind.ad
-        ? selected.contains(SkipSegmentKind.ad) ||
-              selected.contains(SkipSegmentKind.sponsor)
-        : selected.contains(kind);
     return SwitchListTile(
-      secondary: SkipKindMark(shown),
-      title: Text(context.tr(skipKindLabel(shown))),
-      value: enabled,
+      secondary: SkipKindMark(kind),
+      title: Text(context.tr(skipKindLabel(kind))),
+      value: selected.contains(kind),
       onChanged: (value) {
-        final notifier = ref.read(globalSkipSettingsProvider.notifier);
-        if (shown == SkipSegmentKind.ad) {
-          notifier.setKinds(const [
-            SkipSegmentKind.ad,
-            SkipSegmentKind.sponsor,
-          ], enabled: value);
-        } else {
-          notifier.setKind(kind, enabled: value);
-        }
+        ref.read(globalSkipSettingsProvider.notifier).setKind(
+          kind,
+          enabled: value,
+        );
       },
     );
   }

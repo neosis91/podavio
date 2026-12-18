@@ -27,8 +27,7 @@ class SkipKindsPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(context.tr('Applies to every podcast.'), style: detail),
           ),
-          for (final kind in SkipSegmentKind.values)
-            if (kind != SkipSegmentKind.sponsor) SkipKindSwitch(kind),
+          for (final kind in SkipSegmentKind.values) SkipKindSwitch(kind),
         ],
       ),
     );
