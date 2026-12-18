@@ -10,6 +10,19 @@ L’action GitHub « Beta », lancée à la main, compile une cible de `develop`
 Une pull request vers `develop` sans fragment porte `[skip changelog]`
 dans son titre, ou l’étiquette `skip-changelog`.
 
+## 2026.12.3
+
+- Cancel appears while creating a passage or after a change, and restores the waveform. The other actions show up only when they apply.
+- A click on a passage in the waveform selects it.
+- Selecting a passage, or finishing a new one, zooms the waveform onto it and leaves a little of the episode on each side.
+- Episode segmentation offers two listens: a few seconds around a cut, and the whole passage from one button under the waveform.
+- A selected passage moves with a mouse drag. A long press still moves one on a touch screen.
+- The episode segmentation page keeps every passage in a strip under the waveform. Kind and bounds sit in a shorter form below.
+- A new passage is marked by two taps on the waveform, in either order. The tap closer to the start of the episode becomes the start.
+- The listen button under the waveform plays a passage only after that passage exists.
+- A sponsor, a jingle, and an other passage stay in their show. A sting is found in the show and on the same host. An identical ad can occur several times, in the show, on that host, and on other hosts. An ad sitting between two network stings is skipped as that interval, without a fingerprint of that day’s recording.
+- A stream the phone cannot reach no longer shows up as a crash. Playback already reports that the episode failed to play.
+
 ## 2026.12.2
 
 - A screen narrower than the layout minimum no longer crashes the home shelf or the player. A load cancelled by a newer one is no longer reported as a crash.
