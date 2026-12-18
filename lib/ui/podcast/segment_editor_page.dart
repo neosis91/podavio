@@ -520,6 +520,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                     },
                     playhead: _playhead,
                     selecting: shaping,
+                    preview: _activeId != null,
                     placing: _awaitingBounds,
                     placedMs: _firstMs,
                     onPlace: _placeBound,

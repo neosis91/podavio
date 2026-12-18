@@ -828,6 +828,28 @@ void main() {
       },
     );
 
+    testWidgets('Écouter reste caché tant que la portion n’est pas créée', (
+      tester,
+    ) async {
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: envelope,
+              durationMs: 60000,
+              startMs: 20000,
+              endMs: 30000,
+              preview: false,
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Écouter'), findsNothing);
+    });
+
     testWidgets('écoute autour de la coupe et la portion', (tester) async {
       final listened = <(int, int)>[];
       await pump(tester, listened: listened);

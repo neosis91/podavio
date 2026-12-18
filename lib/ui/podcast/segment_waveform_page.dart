@@ -59,6 +59,7 @@ class SegmentWaveform extends StatefulWidget {
     this.accent,
     this.others = const [],
     this.selecting = true,
+    this.preview,
     this.placing = false,
     this.placedMs,
     this.onPlace,
@@ -84,6 +85,10 @@ class SegmentWaveform extends StatefulWidget {
 
   /// Faux : l’onde se regarde, sans bornes d’un nouveau passage.
   final bool selecting;
+
+  /// Le bouton Écouter. Sans valeur, il suit [selecting]. Faux pendant
+  /// la création : seule une portion déjà enregistrée se lit.
+  final bool? preview;
 
   /// Vrai : un appui pose une borne, sans déplacer celles déjà là.
   final bool placing;
@@ -741,7 +746,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
             ),
           ],
         ),
-        if (widget.selecting)
+        if (widget.preview ?? widget.selecting)
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: FilledButton.tonalIcon(
