@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../data/app_database.dart';
 import '../../data/audio_analysis.dart';
@@ -438,7 +437,6 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                         ),
                         creating: _creating,
                         selectedId: _activeId,
-                        onCreate: _beginPlacement,
                         onSelect: _select,
                       ),
                       if (editing) ...[
@@ -474,9 +472,9 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                           context.tr(skipKindReach(_kind)),
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                         ),
                         if (_creating) ...[
@@ -554,7 +552,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
   }
 }
 
-/// Portions de l’épisode en cours, du début à la fin, plus le passage neuf.
+/// Portions de l’épisode en cours, du début à la fin.
 List<PodcastPassageRow> _episodePassages(
   List<PodcastPassageRow> passages, {
   required int episodeId,
@@ -690,59 +688,32 @@ class _ToolbarAction extends StatelessWidget {
   }
 }
 
-const _newPassage = 'new';
-
-const _plusIcon =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-    '<path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>';
-
-/// Sélecteur des portions de l’épisode. « Nouvelle portion » est en tête.
+/// Sélecteur des portions de l’épisode, du début à la fin.
 class EpisodePassageSelect extends StatelessWidget {
   const EpisodePassageSelect({
     super.key,
     required this.passages,
     required this.creating,
     required this.selectedId,
-    required this.onCreate,
     required this.onSelect,
   });
 
   final List<PodcastPassageRow> passages;
   final bool creating;
   final int? selectedId;
-  final VoidCallback onCreate;
   final ValueChanged<SkipSegment> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final known = passages.any((row) => row.segment.id == selectedId);
-    final selected = creating
-        ? _newPassage
-        : known
-        ? selectedId
-        : null;
-    return DropdownButtonFormField<Object>(
+    final known =
+        !creating && passages.any((row) => row.segment.id == selectedId);
+    final selected = known ? selectedId : null;
+    return DropdownButtonFormField<int>(
       key: ValueKey(selected ?? 'none'),
       initialValue: selected,
       isExpanded: true,
       decoration: InputDecoration(labelText: context.tr('Passages')),
       items: [
-        DropdownMenuItem(
-          value: _newPassage,
-          child: _PassageOption(
-            icon: SvgPicture.string(
-              _plusIcon,
-              key: const Key('episode-passage-plus'),
-              width: 18,
-              height: 18,
-              colorFilter: ColorFilter.mode(
-                Theme.of(context).colorScheme.onSurface,
-                BlendMode.srcIn,
-              ),
-            ),
-            label: context.tr('New passage'),
-          ),
-        ),
         for (final row in passages)
           DropdownMenuItem(
             value: row.segment.id,
@@ -754,12 +725,8 @@ class EpisodePassageSelect extends StatelessWidget {
             ),
           ),
       ],
-      onChanged: (value) {
-        if (value == null || value == _newPassage) {
-          if (!creating) onCreate();
-          return;
-        }
-        final id = value as int;
+      onChanged: (id) {
+        if (id == null) return;
         if (!creating && id == selectedId) return;
         for (final row in passages) {
           if (row.segment.id == id) {

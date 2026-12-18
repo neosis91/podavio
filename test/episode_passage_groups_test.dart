@@ -5,7 +5,7 @@ import 'package:podavio/data/skip_segments.dart';
 import 'package:podavio/ui/podcast/segment_editor_page.dart';
 
 void main() {
-  testWidgets('the select lists this episode and starts with a new passage', (
+  testWidgets('the select lists this episode without a new passage', (
     tester,
   ) async {
     SkipSegment segment(int id, int startMs) {
@@ -20,7 +20,7 @@ void main() {
       );
     }
 
-    var created = false;
+    SkipSegment? picked;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -39,8 +39,7 @@ void main() {
             ],
             creating: false,
             selectedId: 1,
-            onCreate: () => created = true,
-            onSelect: (_) {},
+            onSelect: (segment) => picked = segment,
           ),
         ),
       ),
@@ -49,27 +48,22 @@ void main() {
     expect(find.text('Spot radio'), findsOneWidget);
     expect(find.text('Un'), findsNothing);
 
-    await tester.tap(find.byType(DropdownButtonFormField<Object>));
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
     await tester.pumpAndSettle();
 
-    expect(find.text('Nouvelle portion'), findsOneWidget);
-    expect(find.byKey(const Key('episode-passage-plus')), findsOneWidget);
+    expect(find.text('Nouvelle portion'), findsNothing);
     expect(find.text('Publicité'), findsOneWidget);
-    final field = tester.widget<DropdownButton<Object>>(
+    final field = tester.widget<DropdownButton<int>>(
       find.descendant(
-        of: find.byType(DropdownButtonFormField<Object>),
-        matching: find.byType(DropdownButton<Object>),
+        of: find.byType(DropdownButtonFormField<int>),
+        matching: find.byType(DropdownButton<int>),
       ),
     );
-    expect(field.items!.map((item) => item.value).toList(), <Object>[
-      'new',
-      1,
-      2,
-    ]);
+    expect(field.items!.map((item) => item.value).toList(), <int>[1, 2]);
 
-    await tester.tap(find.text('Nouvelle portion'));
+    await tester.tap(find.text('Publicité'));
     await tester.pumpAndSettle();
-    expect(created, isTrue);
+    expect(picked?.id, 2);
   });
 
   testWidgets('the toolbar saves, deletes and starts a passage', (

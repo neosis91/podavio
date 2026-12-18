@@ -83,7 +83,8 @@ class SegmentWaveform extends StatefulWidget {
   /// Faux : l’onde se regarde, sans bornes d’un nouveau passage.
   final bool selecting;
 
-  /// Change quand un autre passage est choisi : la vue se recadre dessus.
+  /// Change quand un autre passage est choisi : la vue revient sur
+  /// l’épisode entier, pour que chaque portion reste visible.
   final Object? frameKey;
 
   /// Appui long sur un passage qui n’est pas celui en cours d’édition.
@@ -199,20 +200,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   }
 
   void _frame() {
-    if (!widget.selecting) {
-      _setView(0, widget.durationMs);
-      return;
-    }
-    var from = widget.startMs;
-    var to = widget.endMs;
-    for (final span in widget.others) {
-      if (span.endMs < widget.startMs - 60000) continue;
-      if (span.startMs > widget.endMs + 60000) continue;
-      if (span.startMs < from) from = span.startMs;
-      if (span.endMs > to) to = span.endMs;
-    }
-    final pad = math.max(10000, (to - from) ~/ 2);
-    _setView(from - pad, to + pad);
+    _setView(0, widget.durationMs);
   }
 
   void _setView(int from, int to) {

@@ -673,11 +673,12 @@ void main() {
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
       await tester.dragFrom(
-        Offset(box.left + box.width / 2, box.center.dy),
+        Offset(box.left + box.width / 10, box.center.dy),
         Offset(box.width / 10, 0),
       );
       await tester.pump();
-      expect(find.text('0:10.000'), findsOneWidget);
+      expect(find.text('0:00.000'), findsOneWidget);
+      expect(find.text('1:00.000'), findsOneWidget);
       await tester.tap(find.text('Enregistrer'));
       await tester.pump();
       expect(saved, [(20000, 30000)]);
@@ -694,10 +695,9 @@ void main() {
       );
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
-      // Vue 10–50 s : le milieu de la portion (25 s) est à 37,5 % de la largeur,
-      // loin des poignées.
+      // Vue 0–60 s : le milieu de la portion (25 s) est à 5/12 de la largeur.
       final gesture = await tester.startGesture(
-        Offset(box.left + box.width * 0.375, box.center.dy),
+        Offset(box.left + box.width * 25 / 60, box.center.dy),
       );
       await tester.pump(const Duration(milliseconds: 600));
       await gesture.moveBy(Offset(box.width / 2, 0));
@@ -715,14 +715,14 @@ void main() {
       final saved = await pump(tester);
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
-      // Vue initiale 10–40 s : le début (20 s) est au tiers de la largeur.
+      // Vue 0–60 s : le début (20 s) est au tiers de la largeur.
       final from = Offset(box.left + box.width / 3, box.center.dy);
       await tester.dragFrom(from, Offset(box.width / 30, 0));
       await tester.pump();
       await tester.tap(find.text('Enregistrer'));
       await tester.pump();
-      expect(saved.single.$1, greaterThan(20500));
-      expect(saved.single.$1, lessThan(21500));
+      expect(saved.single.$1, greaterThan(21500));
+      expect(saved.single.$1, lessThan(22500));
       expect(saved.single.$2, 30000);
     });
 
@@ -740,7 +740,7 @@ void main() {
       await pump(tester);
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
-      // Vue 10–40 s. À 75 % de la largeur, le temps est 32,5 s.
+      // Vue 0–60 s. À 75 % de la largeur, le temps est 45 s.
       await tester.sendEventToBinding(
         PointerScrollEvent(
           position: Offset(box.left + box.width * 0.75, box.center.dy),
@@ -748,9 +748,9 @@ void main() {
         ),
       );
       await tester.pump();
-      // 32,5 s reste sous le pointeur : la fenêtre passe de 10–40 s à ceci.
-      expect(find.text('0:19.460'), findsOneWidget);
-      expect(find.text('0:36.847'), findsOneWidget);
+      // 45 s reste sous le pointeur : fenêtre 18,919–53,694 s.
+      expect(find.text('0:18.919'), findsOneWidget);
+      expect(find.text('0:53.694'), findsOneWidget);
     });
 
     testWidgets('le trackpad zoome sous le pointeur', (tester) async {
@@ -766,8 +766,8 @@ void main() {
       await gesture.panZoomUpdate(at, pan: const Offset(0, -120));
       await gesture.up();
       await tester.pump();
-      expect(find.text('0:19.460'), findsOneWidget);
-      expect(find.text('0:36.847'), findsOneWidget);
+      expect(find.text('0:18.919'), findsOneWidget);
+      expect(find.text('0:53.694'), findsOneWidget);
     });
 
     testWidgets('le pincement du trackpad zoome sous le pointeur', (
@@ -784,9 +784,9 @@ void main() {
       await gesture.panZoomUpdate(at, scale: 2);
       await gesture.up();
       await tester.pump();
-      // 32,5 s reste sous le pointeur, la fenêtre est deux fois plus courte.
-      expect(find.text('0:21.250'), findsOneWidget);
-      expect(find.text('0:36.250'), findsOneWidget);
+      // 45 s reste sous le pointeur, la fenêtre est deux fois plus courte.
+      expect(find.text('0:22.500'), findsOneWidget);
+      expect(find.text('0:52.500'), findsOneWidget);
     });
 
     testWidgets('zoom, cursor and playhead keep working', (tester) async {
@@ -794,8 +794,9 @@ void main() {
       final playhead = ValueNotifier<int?>(12000);
       addTearDown(playhead.dispose);
       final saved = await pump(tester, listened: listened, playhead: playhead);
-      // Durée du passage et début de vue : les deux affichent 0:10.000.
-      expect(find.text('0:10.000'), findsNWidgets(2));
+      // Durée du passage. La vue couvre l’épisode, de 0 à 1 min.
+      expect(find.text('0:10.000'), findsOneWidget);
+      expect(find.text('0:00.000'), findsOneWidget);
 
       playhead.value = 25000;
       await tester.pump();
@@ -806,14 +807,14 @@ void main() {
 
       await tester.tap(find.byTooltip('Zoomer'));
       await tester.pump();
-      // La vue s’est resserrée : seul le libellé de durée reste à 0:10.000.
-      expect(find.text('0:10.000'), findsOneWidget);
+      // La vue 10–40 s partage 0:10.000 avec la durée du passage.
+      expect(find.text('0:10.000'), findsNWidgets(2));
 
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
-      // Après zoom, la vue 17,5–32,5 s place le début (20 s) au sixième.
+      // Après zoom, la vue 10–40 s place le début (20 s) au tiers.
       await tester.dragFrom(
-        Offset(box.left + box.width / 6, box.center.dy),
+        Offset(box.left + box.width / 3, box.center.dy),
         Offset(box.width / 30, 0),
       );
       await tester.pump();
