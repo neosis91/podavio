@@ -1,1 +1,0 @@
-A sponsor, a jingle, and an other passage stay in their show. A sting is found in the show and on the same host. An identical ad can occur several times, in the show, on that host, and on other hosts. An ad sitting between two network stings is skipped as that interval, without a fingerprint of that day’s recording.
