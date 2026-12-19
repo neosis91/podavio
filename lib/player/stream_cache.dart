@@ -49,11 +49,12 @@ class StreamCache {
     }
     try {
       if (!await finishUnlessInterrupted(
-        player.setAudioSource(AudioSource.uri(uri, headers: headers)),
+        _setSource(player, AudioSource.uri(uri, headers: headers)),
       )) {
         return;
       }
     } catch (error, stack) {
+      if (isPlaybackInterrupted(error)) return;
       final path = uri.scheme == 'file' ? uri.toFilePath() : null;
       if (path == null || isPlaybackCacheFile(path)) {
         debugPrint('Lecture impossible: $error\n$stack');
@@ -63,7 +64,7 @@ class StreamCache {
       final copy = await _downloads.copyLocalFileForPlayback(path);
       if (!isUsable() || copy == null) rethrow;
       if (!await finishUnlessInterrupted(
-        player.setAudioSource(AudioSource.file(copy)),
+        _setSource(player, AudioSource.file(copy)),
       )) {
         return;
       }
@@ -83,10 +84,7 @@ class StreamCache {
     await _progress?.cancel();
     _progress = null;
     if (episodeId == null) {
-      await _setSourceInProxyZone(
-        player,
-        AudioSource.uri(uri, headers: headers),
-      );
+      await _setSource(player, AudioSource.uri(uri, headers: headers));
       return;
     }
     try {
@@ -110,9 +108,7 @@ class StreamCache {
         unawaited(_remember(episodeId, file, isSameEpisode));
       });
       _proxyEpisodeId = episodeId;
-      if (!await finishUnlessInterrupted(
-        _setSourceInProxyZone(player, source),
-      )) {
+      if (!await finishUnlessInterrupted(_setSource(player, source))) {
         return;
       }
     } catch (error, stack) {
@@ -120,7 +116,7 @@ class StreamCache {
       debugPrint('Cache de lecture indisponible: $error\n$stack');
       if (!isUsable()) return;
       await finishUnlessInterrupted(
-        _setSourceInProxyZone(player, AudioSource.uri(uri, headers: headers)),
+        _setSource(player, AudioSource.uri(uri, headers: headers)),
       );
     }
   }
@@ -128,7 +124,7 @@ class StreamCache {
   /// Le futur de `setAudioSource` naît dans la zone gardée : son résultat
   /// est relayé par un [Completer] de la zone appelante, sinon une erreur
   /// n'atteindrait jamais le `catch` de repli.
-  Future<void> _setSourceInProxyZone(AudioPlayer player, AudioSource source) {
+  Future<void> _setSource(AudioPlayer player, AudioSource source) {
     final completer = Completer<void>();
     _zone.run(() {
       player
@@ -168,7 +164,6 @@ class StreamCache {
 }
 
 /// Un nouveau chargement a annulé celui-ci. Ce n’est pas un plantage.
-@visibleForTesting
 bool isPlaybackInterrupted(Object error) => error is PlayerInterruptedException;
 
 /// Attend [action]. Retourne faux si un autre chargement l’a annulée.
@@ -177,8 +172,9 @@ Future<bool> finishUnlessInterrupted(Future<Object?> action) async {
   try {
     await action;
     return true;
-  } on PlayerInterruptedException {
-    return false;
+  } catch (error) {
+    if (isPlaybackInterrupted(error)) return false;
+    rethrow;
   }
 }
 

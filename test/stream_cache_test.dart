@@ -71,6 +71,7 @@ void main() {
       finishUnlessInterrupted(Future<void>.error(StateError('x'))),
       throwsStateError,
     );
+    expect(await finishUnlessInterrupted(Future<void>.value()), isTrue);
   });
 
   test('la zone du cache ignore une interruption de chargement', () async {
