@@ -179,6 +179,98 @@ void main() {
       expect(await database.listSegmentTemplates(podcastId), hasLength(1));
     });
 
+    test(
+      'une pub entre virgules actives prend l’intervalle, sans gabarit',
+      () async {
+        await database.insertSkipSegment(
+          episodeId: first,
+          startMs: 10000,
+          endMs: 12000,
+          kind: SkipSegmentKind.sting,
+          source: SkipSegmentSource.manual,
+        );
+        await database.insertSkipSegment(
+          episodeId: first,
+          startMs: 40000,
+          endMs: 42000,
+          kind: SkipSegmentKind.sting,
+          source: SkipSegmentSource.manual,
+        );
+        final created = await createManualSegment(
+          database,
+          episodeId: first,
+          startMs: 18000,
+          endMs: 25000,
+          kind: SkipSegmentKind.ad,
+          label: 'Spot du jour',
+        );
+        final row = (await database.skipSegmentById(created.segmentId!))!;
+        expect((row.startMs, row.endMs), (12000, 40000));
+        expect(row.templateId, isNull);
+      },
+    );
+
+    test('une virgule masquée n’étend plus la pub', () async {
+      await database.insertSkipSegment(
+        episodeId: first,
+        startMs: 10000,
+        endMs: 12000,
+        kind: SkipSegmentKind.sting,
+        source: SkipSegmentSource.fingerprint,
+      );
+      await database.insertSkipSegment(
+        episodeId: first,
+        startMs: 40000,
+        endMs: 42000,
+        kind: SkipSegmentKind.sting,
+        source: SkipSegmentSource.manual,
+      );
+      final created = await createManualSegment(
+        database,
+        episodeId: first,
+        startMs: 18000,
+        endMs: 25000,
+        kind: SkipSegmentKind.ad,
+      );
+      final row = (await database.skipSegmentById(created.segmentId!))!;
+      expect((row.startMs, row.endMs), (18000, 25000));
+      expect(row.templateId, isNotNull);
+    });
+
+    test('l’extension entre virgules refuse de recouvrir un manuel', () async {
+      await database.insertSkipSegment(
+        episodeId: first,
+        startMs: 10000,
+        endMs: 12000,
+        kind: SkipSegmentKind.sting,
+        source: SkipSegmentSource.manual,
+      );
+      await database.insertSkipSegment(
+        episodeId: first,
+        startMs: 40000,
+        endMs: 42000,
+        kind: SkipSegmentKind.sting,
+        source: SkipSegmentSource.manual,
+      );
+      final other = await createManualSegment(
+        database,
+        episodeId: first,
+        startMs: 20000,
+        endMs: 24000,
+        kind: SkipSegmentKind.sponsor,
+      );
+      expect(other.segmentId, isNotNull);
+      final created = await createManualSegment(
+        database,
+        episodeId: first,
+        startMs: 13000,
+        endMs: 16000,
+        kind: SkipSegmentKind.ad,
+      );
+      expect(created.segmentId, isNull);
+      expect(created.overlap?.id, other.segmentId);
+    });
+
     test('retrouvé dans un autre épisode, jamais réécrit chez lui', () async {
       final created = await createManualSegment(
         database,
@@ -296,6 +388,33 @@ void main() {
         );
         await deleteManualSegment(database, segmentId);
         expect(await database.skipSegmentById(segmentId), isNull);
+        expect(await database.listSegmentTemplates(podcastId), hasLength(1));
+      },
+    );
+
+    test(
+      'supprimer une occurrence retrouvée laisse les autres épisodes',
+      () async {
+        final created = await createManualSegment(
+          database,
+          episodeId: first,
+          startMs: 20000,
+          endMs: 50000,
+          kind: SkipSegmentKind.sponsor,
+        );
+        final template = (await database.listSegmentTemplates(podcastId))
+            .single;
+        final foundId = await database.insertSkipSegment(
+          episodeId: second,
+          startMs: 70000,
+          endMs: 100000,
+          kind: SkipSegmentKind.sponsor,
+          source: SkipSegmentSource.fingerprint,
+          templateId: template.id,
+        );
+        await deleteManualSegment(database, foundId);
+        expect(await database.skipSegmentById(foundId), isNull);
+        expect(await database.skipSegmentById(created.segmentId!), isNotNull);
         expect(await database.listSegmentTemplates(podcastId), hasLength(1));
       },
     );

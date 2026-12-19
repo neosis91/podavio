@@ -225,6 +225,10 @@ bool _halfCovered(SkipSegment row, int startMs, int endMs, int length) {
 /// occupe déjà la place.
 typedef CreatedSegment = ({int? segmentId, SkipSegment? overlap});
 
+/// Issue de [saveSegmentBounds] : le gabarit, ou le passage manuel
+/// qui occupe déjà la place après extension éventuelle.
+typedef SavedSegmentBounds = ({int? templateId, SkipSegment? overlap});
+
 /// Intervalle entre deux virgules de réseau qui encadrent [startMs]–[endMs].
 ///
 /// Au-delà de deux minutes, ce n’est plus un bloc de pub. La pub du jour
@@ -265,6 +269,20 @@ typedef CreatedSegment = ({int? segmentId, SkipSegment? overlap});
   return (startMs: before.endMs, endMs: after.startMs);
 }
 
+/// Virgules encore utiles pour étendre une pub : posées ou corrigées à la
+/// main, ou virgules de réseau encore sautées. Une détection isolée ne compte pas.
+bool stingCountsForAdSlot(SkipSegment row) {
+  if (row.endMs <= row.startMs) return false;
+  final sting =
+      row.kind == SkipSegmentKind.sting ||
+      (row.kind == SkipSegmentKind.jingle &&
+          (row.source == SkipSegmentSource.network ||
+              row.source == SkipSegmentSource.networkEdited));
+  if (!sting) return false;
+  return sourceIsProtected(row.source) ||
+      row.source == SkipSegmentSource.network;
+}
+
 /// Crée un passage à la main dans [episodeId] :
 /// 1. empreinte Chromaprint de référence coupée dans celle de l’épisode,
 ///    en nouveau gabarit (nommé [label]) que l’analyse cherche dans les
@@ -294,13 +312,20 @@ Future<CreatedSegment> createManualSegment(
   final name = label?.trim() ?? '';
   return database.transaction(() async {
     final rows = await database.listSkipSegments(episodeId);
-    final overlap = manualOverlap(rows, startMs, endMs);
-    if (overlap != null) return (segmentId: null, overlap: overlap);
     final slot = kind == SkipSegmentKind.ad
-        ? adSlotBetweenStings(startMs: startMs, endMs: endMs, segments: rows)
+        ? adSlotBetweenStings(
+            startMs: startMs,
+            endMs: endMs,
+            segments: [
+              for (final row in rows)
+                if (stingCountsForAdSlot(row)) row,
+            ],
+          )
         : null;
     final placedStart = slot?.startMs ?? startMs;
     final placedEnd = slot?.endMs ?? endMs;
+    final overlap = manualOverlap(rows, placedStart, placedEnd);
+    if (overlap != null) return (segmentId: null, overlap: overlap);
     for (final row in replacedByManual(rows, placedStart, placedEnd)) {
       await database.deleteSkipSegment(row.id);
     }
@@ -356,7 +381,7 @@ Future<void> deleteManualSegment(AppDatabase database, int segmentId) async {
 ///    créé au besoin) dans l’empreinte stockée de l’épisode ;
 /// 2. passe le passage en `manual`, qu’une analyse ne réécrit plus ;
 /// 3. garde bornes détectées et corrigées comme vérité terrain locale.
-Future<int?> saveSegmentBounds(
+Future<SavedSegmentBounds> saveSegmentBounds(
   AppDatabase database, {
   required int segmentId,
   required int startMs,
@@ -364,16 +389,32 @@ Future<int?> saveSegmentBounds(
   SkipSegmentKind? kind,
 }) async {
   final segment = await database.skipSegmentById(segmentId);
-  if (segment == null) return null;
+  if (segment == null) return (templateId: null, overlap: null);
   final entry = await database.getEpisode(segment.episodeId);
-  if (entry == null) return null;
+  if (entry == null) return (templateId: null, overlap: null);
   final effective = kind ?? segment.kind;
   final rows = await database.listSkipSegments(segment.episodeId);
   final slot = effective == SkipSegmentKind.ad
-      ? adSlotBetweenStings(startMs: startMs, endMs: endMs, segments: rows)
+      ? adSlotBetweenStings(
+          startMs: startMs,
+          endMs: endMs,
+          segments: [
+            for (final row in rows)
+              if (stingCountsForAdSlot(row)) row,
+          ],
+        )
       : null;
   final placedStart = slot?.startMs ?? startMs;
   final placedEnd = slot?.endMs ?? endMs;
+  final overlap = manualOverlap(
+    rows,
+    placedStart,
+    placedEnd,
+    exceptId: segmentId,
+  );
+  if (overlap != null) {
+    return (templateId: segment.templateId, overlap: overlap);
+  }
   final print = await database.fingerprintForEpisode(segment.episodeId);
   final slice = slot != null || print == null
       ? null
@@ -383,7 +424,7 @@ Future<int?> saveSegmentBounds(
           startMs: placedStart,
           endMs: placedEnd,
         );
-  return database.transaction(() async {
+  final templateId = await database.transaction(() async {
     var templateId = segment.templateId;
     if (slot != null) {
       await database.setManualSegmentBounds(
@@ -447,6 +488,7 @@ Future<int?> saveSegmentBounds(
     );
     return templateId;
   });
+  return (templateId: templateId, overlap: null);
 }
 
 /// Une colonne de forme d’onde : crête et moyenne RMS, 0–1 en échelle dB

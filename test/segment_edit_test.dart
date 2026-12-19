@@ -271,6 +271,32 @@ void main() {
       expect((truth.correctedStartMs, truth.correctedEndMs), (11500, 29000));
     });
 
+    test('l’édition refuse de recouvrir un passage manuel', () async {
+      final first = await database.insertSkipSegment(
+        episodeId: episodeId,
+        startMs: 10000,
+        endMs: 20000,
+        kind: SkipSegmentKind.ad,
+        source: SkipSegmentSource.manual,
+      );
+      await database.insertSkipSegment(
+        episodeId: episodeId,
+        startMs: 30000,
+        endMs: 40000,
+        kind: SkipSegmentKind.sponsor,
+        source: SkipSegmentSource.manual,
+      );
+      final saved = await saveSegmentBounds(
+        database,
+        segmentId: first,
+        startMs: 15000,
+        endMs: 35000,
+      );
+      expect(saved.overlap, isNotNull);
+      final row = (await database.skipSegmentById(first))!;
+      expect((row.startMs, row.endMs), (10000, 20000));
+    });
+
     test('crée un gabarit pour un passage qui n’en avait pas', () async {
       final segmentId = await database.insertSkipSegment(
         episodeId: episodeId,
@@ -828,6 +854,46 @@ void main() {
       },
     );
 
+    testWidgets('pendant la pose, un tap sur une bande pose la borne', (
+      tester,
+    ) async {
+      final placed = <int>[];
+      var activated = 0;
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: envelope,
+              durationMs: 60000,
+              startMs: 0,
+              endMs: 0,
+              selecting: false,
+              placing: true,
+              others: const [
+                WaveformSpan(
+                  id: 7,
+                  startMs: 20000,
+                  endMs: 30000,
+                  color: Color(0xFF00D400),
+                ),
+              ],
+              onActivate: (_) => activated++,
+              onPlace: placed.add,
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final box = tester.getRect(find.byKey(const Key('waveform')));
+      await tester.tapAt(Offset(box.left + box.width * 25 / 60, box.center.dy));
+      await tester.pump();
+      expect(placed, hasLength(1));
+      expect(activated, 0);
+    });
+
     testWidgets('Écouter reste caché tant que la portion n’est pas créée', (
       tester,
     ) async {
@@ -875,7 +941,7 @@ void main() {
       expect(find.text('0:30.528'), findsOneWidget);
     });
 
-    testWidgets('le trackpad zoome sous le pointeur', (tester) async {
+    testWidgets('le trackpad déplace la vue', (tester) async {
       await pump(tester);
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
@@ -884,12 +950,11 @@ void main() {
         at,
         kind: PointerDeviceKind.trackpad,
       );
-      // Même delta que la molette : deux doigts vers le haut.
       await gesture.panZoomUpdate(at, pan: const Offset(0, -120));
       await gesture.up();
       await tester.pump();
-      expect(find.text('0:22.414'), findsOneWidget);
-      expect(find.text('0:30.528'), findsOneWidget);
+      expect(find.text('0:18.000'), findsNothing);
+      expect(find.text('0:32.000'), findsNothing);
     });
 
     testWidgets('le pincement du trackpad zoome sous le pointeur', (
