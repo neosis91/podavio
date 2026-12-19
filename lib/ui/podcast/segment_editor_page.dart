@@ -599,6 +599,21 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                                       .onSurfaceVariant,
                                 ),
                           ),
+                          if (_firstMs != null)
+                            Row(
+                              children: [
+                                Text(
+                                  passageClock(_firstMs!),
+                                  style: Theme.of(context).textTheme.labelLarge,
+                                ),
+                                IconButton(
+                                  key: const Key('placed-bound-listen'),
+                                  tooltip: context.tr('Listen around the cut'),
+                                  icon: const Icon(Icons.play_arrow),
+                                  onPressed: () => _listenAround(_firstMs!),
+                                ),
+                              ],
+                            ),
                         ],
                         if (_creating) ...[
                           const SizedBox(height: 8),
