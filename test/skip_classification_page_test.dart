@@ -27,6 +27,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
     final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
     final podcastId = (await database.saveFeed(
       const FeedDraft(
         feedUrl: 'https://example.com/feed.xml',
