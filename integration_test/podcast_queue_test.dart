@@ -24,15 +24,17 @@ void main() {
   testWidgets(
     'playing an episode from a podcast puts older ones behind and newer ones ahead',
     (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'onboardingComplete': true,
+        'interfaceLanguage': 'fr',
+      });
+      final preferences = await SharedPreferences.getInstance();
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 50));
       });
-
-      SharedPreferences.setMockInitialValues({'onboardingComplete': true});
-      final preferences = await SharedPreferences.getInstance();
-      final database = AppDatabase(NativeDatabase.memory());
-      addTearDown(database.close);
       final podcastId = (await database.saveFeed(
         FeedDraft(
           feedUrl: 'https://example.com/feed.xml',
