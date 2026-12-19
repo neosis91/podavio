@@ -766,6 +766,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                       frameKey: _placing
                           ? 'new'
                           : '$_activeId:$_frameGeneration',
+                      preserveView: _creating,
                       onBounds: (start, end) {
                         if (_saving || _confirming) return;
                         setState(() {

@@ -43,8 +43,10 @@ class WaveformSpan {
 ///
 /// L’onde vient de l’enveloppe RMS 20 ms calculée à l’analyse, stockée avec
 /// l’empreinte : rien à redécoder. Un trait se glisse, le reste de la
-/// vue se déplace, et deux doigts zooment. La molette, le défilement du
-/// trackpad déplace la vue, le pincement zoome à l’endroit du pointeur. Un clic sur
+/// vue se déplace, et deux doigts zooment. La molette et le défilement du
+/// trackpad déplacent la vue. Ctrl plus molette, ou Ctrl plus trackpad,
+/// zoome à l’endroit du pointeur : vers le bas rapproche, vers le haut
+/// éloigne. Le pincement zoome aussi. Un clic sur
 /// une autre portion la choisit. Un appui long décale une portion entière,
 /// jusqu’à toucher la voisine. La portion déjà choisie se décale aussi
 /// par un glisser de la souris.
@@ -67,6 +69,7 @@ class SegmentWaveform extends StatefulWidget {
     this.placedMs,
     this.onPlace,
     this.frameKey,
+    this.preserveView = false,
     this.onActivate,
   });
 
@@ -104,6 +107,9 @@ class SegmentWaveform extends StatefulWidget {
 
   /// Change quand un autre passage est choisi : la vue se resserre sur lui.
   final Object? frameKey;
+
+  /// Vrai pendant la création : la vue et le zoom en cours restent.
+  final bool preserveView;
 
   /// Appui long sur un passage qui n’est pas celui en cours d’édition.
   final ValueChanged<int>? onActivate;
@@ -201,6 +207,13 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   void didUpdateWidget(SegmentWaveform oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_shifting) return;
+    if (oldWidget.preserveView && !widget.preserveView) {
+      _dragging = null;
+      _settled = false;
+      _frame();
+      return;
+    }
+    if (widget.preserveView) return;
     if (widget.frameKey != oldWidget.frameKey) {
       _dragging = null;
       _settled = false;
@@ -269,15 +282,28 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     });
   }
 
+  bool get _zoomModifier => HardwareKeyboard.instance.isControlPressed;
+
   void _onWheel(PointerScrollEvent event, double width) {
-    final delta = _scrollZoomDelta(event.scrollDelta);
+    final delta = event.scrollDelta.dx != 0
+        ? event.scrollDelta.dx
+        : event.scrollDelta.dy;
     if (delta == 0) return;
-    _zoomAt(math.exp(delta / 220), event.localPosition.dx, width);
+    if (_zoomModifier) {
+      // Molette vers le bas : delta positif, on rapproche.
+      _zoomAt(math.exp(-delta / 220), event.localPosition.dx, width);
+      return;
+    }
+    _panBy(delta, width);
   }
 
-  /// Axe dominant : une molette horizontale zoome aussi.
-  double _scrollZoomDelta(Offset delta) {
-    return delta.dy.abs() >= delta.dx.abs() ? delta.dy : delta.dx;
+  void _panBy(double delta, double width) {
+    if (delta == 0 || width <= 0 || !mounted) return;
+    setState(() {
+      final span = math.max(1, _viewEnd - _viewStart);
+      final shift = (delta / width * span).round();
+      _setView(_viewStart + shift, _viewEnd + shift);
+    });
   }
 
   /// [scale] > 1 rapproche, comme un pincement qui s’ouvre.
@@ -299,7 +325,13 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     final delta = event.panDelta.dx != 0
         ? event.panDelta.dx
         : event.panDelta.dy;
-    if (delta == 0 || width <= 0 || !mounted) return;
+    if (delta == 0) return;
+    if (_zoomModifier) {
+      // Le pan du trackpad est l’inverse de la molette : vers le bas rapproche.
+      _zoomAt(math.exp(delta / 220), event.localPosition.dx, width);
+      return;
+    }
+    if (width <= 0 || !mounted) return;
     setState(() {
       final span = math.max(1, _viewEnd - _viewStart);
       final shift = -(delta / width * span).round();
