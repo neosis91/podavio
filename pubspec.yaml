@@ -86,7 +86,7 @@ dependencies:
   # Plantages et ouverture de l'application, comme SimpMusic.
   # Le DSN arrive par --dart-define=SENTRY_DSN, jamais dans le dépôt.
   sentry_flutter: ^10.3.0
-
+  material_ui: ^1.14.0
 dev_dependencies:
   integration_test:
     sdk: flutter

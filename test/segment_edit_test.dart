@@ -1,9 +1,9 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podavio/data/app_database.dart';
 import 'package:podavio/data/envelope.dart';
@@ -269,6 +269,32 @@ void main() {
       expect(truth.detectedSource, 'fingerprint');
       expect((truth.detectedStartMs, truth.detectedEndMs), (10000, 30000));
       expect((truth.correctedStartMs, truth.correctedEndMs), (11500, 29000));
+    });
+
+    test('l’édition refuse de recouvrir un passage manuel', () async {
+      final first = await database.insertSkipSegment(
+        episodeId: episodeId,
+        startMs: 10000,
+        endMs: 20000,
+        kind: SkipSegmentKind.ad,
+        source: SkipSegmentSource.manual,
+      );
+      await database.insertSkipSegment(
+        episodeId: episodeId,
+        startMs: 30000,
+        endMs: 40000,
+        kind: SkipSegmentKind.sponsor,
+        source: SkipSegmentSource.manual,
+      );
+      final saved = await saveSegmentBounds(
+        database,
+        segmentId: first,
+        startMs: 15000,
+        endMs: 35000,
+      );
+      expect(saved.overlap, isNotNull);
+      final row = (await database.skipSegmentById(first))!;
+      expect((row.startMs, row.endMs), (10000, 20000));
     });
 
     test('crée un gabarit pour un passage qui n’en avait pas', () async {
@@ -828,6 +854,119 @@ void main() {
       },
     );
 
+    testWidgets('pendant la pose, un tap sur une bande pose la borne', (
+      tester,
+    ) async {
+      final placed = <int>[];
+      var activated = 0;
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: envelope,
+              durationMs: 60000,
+              startMs: 0,
+              endMs: 0,
+              selecting: false,
+              placing: true,
+              others: const [
+                WaveformSpan(
+                  id: 7,
+                  startMs: 20000,
+                  endMs: 30000,
+                  color: Color(0xFF00D400),
+                ),
+              ],
+              onActivate: (_) => activated++,
+              onPlace: placed.add,
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final box = tester.getRect(find.byKey(const Key('waveform')));
+      await tester.tapAt(Offset(box.left + box.width * 25 / 60, box.center.dy));
+      await tester.pump();
+      expect(placed, hasLength(1));
+      expect(activated, 0);
+    });
+
+    testWidgets('créer une portion garde la vue et le zoom en cours', (
+      tester,
+    ) async {
+      final envelope = Uint8List(60000 ~/ 20);
+      Widget wave({
+        required bool preserveView,
+        required bool selecting,
+        required bool placing,
+        required int startMs,
+        required int endMs,
+        Object? frameKey,
+      }) {
+        return MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: envelope,
+              durationMs: 60000,
+              startMs: startMs,
+              endMs: endMs,
+              selecting: selecting,
+              placing: placing,
+              preserveView: preserveView,
+              frameKey: frameKey,
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(
+        wave(
+          preserveView: false,
+          selecting: true,
+          placing: false,
+          startMs: 20000,
+          endMs: 30000,
+          frameKey: 1,
+        ),
+      );
+      await tester.pump();
+      expect(find.text('0:18.000'), findsOneWidget);
+      expect(find.text('0:32.000'), findsOneWidget);
+
+      await tester.pumpWidget(
+        wave(
+          preserveView: true,
+          selecting: false,
+          placing: true,
+          startMs: 0,
+          endMs: 0,
+          frameKey: 'new',
+        ),
+      );
+      await tester.pump();
+      expect(find.text('0:18.000'), findsOneWidget);
+      expect(find.text('0:32.000'), findsOneWidget);
+
+      await tester.pumpWidget(
+        wave(
+          preserveView: true,
+          selecting: true,
+          placing: false,
+          startMs: 22000,
+          endMs: 28000,
+          frameKey: 'new',
+        ),
+      );
+      await tester.pump();
+      expect(find.text('0:18.000'), findsOneWidget);
+      expect(find.text('0:32.000'), findsOneWidget);
+    });
+
     testWidgets('Écouter reste caché tant que la portion n’est pas créée', (
       tester,
     ) async {
@@ -858,11 +997,41 @@ void main() {
       expect(listened, [(18000, 22000), (20000, 30000)]);
     });
 
-    testWidgets('la molette zoome sous le pointeur', (tester) async {
+    testWidgets('la molette déplace la vue', (tester) async {
       await pump(tester);
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: Offset(box.left + box.width * 0.75, box.center.dy),
+          scrollDelta: const Offset(0, 120),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('0:18.000'), findsNothing);
+      expect(find.text('0:32.000'), findsNothing);
+    });
+
+    testWidgets('ctrl et molette zooment sous le pointeur', (tester) async {
+      await pump(tester);
+      final wave = find.byKey(const Key('waveform'));
+      final box = tester.getRect(wave);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      addTearDown(() async {
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      });
       // Vue 18–32 s. À 75 % de la largeur, le temps est 28,5 s.
+      // Molette vers le bas : on rapproche, 28,5 s reste sous le pointeur.
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: Offset(box.left + box.width * 0.75, box.center.dy),
+          scrollDelta: const Offset(0, 120),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('0:22.414'), findsOneWidget);
+      expect(find.text('0:30.528'), findsOneWidget);
+
       await tester.sendEventToBinding(
         PointerScrollEvent(
           position: Offset(box.left + box.width * 0.75, box.center.dy),
@@ -870,12 +1039,12 @@ void main() {
         ),
       );
       await tester.pump();
-      // 28,5 s reste sous le pointeur : fenêtre 22,414–30,528 s.
-      expect(find.text('0:22.414'), findsOneWidget);
-      expect(find.text('0:30.528'), findsOneWidget);
+      expect(find.text('0:18.000'), findsOneWidget);
+      expect(find.text('0:32.000'), findsOneWidget);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     });
 
-    testWidgets('le trackpad zoome sous le pointeur', (tester) async {
+    testWidgets('le trackpad déplace la vue', (tester) async {
       await pump(tester);
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
@@ -884,12 +1053,33 @@ void main() {
         at,
         kind: PointerDeviceKind.trackpad,
       );
-      // Même delta que la molette : deux doigts vers le haut.
       await gesture.panZoomUpdate(at, pan: const Offset(0, -120));
       await gesture.up();
       await tester.pump();
+      expect(find.text('0:18.000'), findsNothing);
+      expect(find.text('0:32.000'), findsNothing);
+    });
+
+    testWidgets('ctrl et trackpad zooment sous le pointeur', (tester) async {
+      await pump(tester);
+      final wave = find.byKey(const Key('waveform'));
+      final box = tester.getRect(wave);
+      final at = Offset(box.left + box.width * 0.75, box.center.dy);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      addTearDown(() async {
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      });
+      final gesture = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.trackpad,
+      );
+      // Même sens que la molette vers le bas : on rapproche, 28,5 s reste.
+      await gesture.panZoomUpdate(at, pan: const Offset(0, -120));
+      await tester.pump();
       expect(find.text('0:22.414'), findsOneWidget);
       expect(find.text('0:30.528'), findsOneWidget);
+      await gesture.up();
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     });
 
     testWidgets('le pincement du trackpad zoome sous le pointeur', (

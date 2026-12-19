@@ -458,6 +458,12 @@ mixin _SkipSegmentQueries on _$AppDatabase {
     });
   }
 
+  Future<SegmentTemplate?> segmentTemplateById(int id) {
+    return (select(
+      segmentTemplates,
+    )..where((row) => row.id.equals(id))).getSingleOrNull();
+  }
+
   Future<void> setTemplateLabel(int id, String? label) {
     final trimmed = label?.trim() ?? '';
     return (update(segmentTemplates)..where((row) => row.id.equals(id))).write(

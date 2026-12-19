@@ -1372,6 +1372,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
         await _player.play();
       }
     } catch (error, stack) {
+      if (isPlaybackInterrupted(error)) return;
       debugPrint('Lecture impossible: $error\n$stack');
       _emit(
         _ui.copyWith(

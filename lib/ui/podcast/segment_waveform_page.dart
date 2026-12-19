@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/format.dart';
@@ -18,6 +18,9 @@ const minWaveViewMs = 1;
 
 /// Distance autour d’une poignée où le doigt la saisit.
 const _handleSlop = 28.0;
+
+/// Au-delà, le geste n’est plus un tap.
+const _tapSlop = 18.0;
 
 /// Autre passage du même épisode, dessiné sans poignée.
 class WaveformSpan {
@@ -40,8 +43,10 @@ class WaveformSpan {
 ///
 /// L’onde vient de l’enveloppe RMS 20 ms calculée à l’analyse, stockée avec
 /// l’empreinte : rien à redécoder. Un trait se glisse, le reste de la
-/// vue se déplace, et deux doigts zooment. La molette, le défilement du
-/// trackpad et le pincement zooment à l’endroit du pointeur. Un clic sur
+/// vue se déplace, et deux doigts zooment. La molette et le défilement du
+/// trackpad déplacent la vue. Ctrl plus molette, ou Ctrl plus trackpad,
+/// zoome à l’endroit du pointeur : vers le bas rapproche, vers le haut
+/// éloigne. Le pincement zoome aussi. Un clic sur
 /// une autre portion la choisit. Un appui long décale une portion entière,
 /// jusqu’à toucher la voisine. La portion déjà choisie se décale aussi
 /// par un glisser de la souris.
@@ -64,6 +69,7 @@ class SegmentWaveform extends StatefulWidget {
     this.placedMs,
     this.onPlace,
     this.frameKey,
+    this.preserveView = false,
     this.onActivate,
   });
 
@@ -101,6 +107,9 @@ class SegmentWaveform extends StatefulWidget {
 
   /// Change quand un autre passage est choisi : la vue se resserre sur lui.
   final Object? frameKey;
+
+  /// Vrai pendant la création : la vue et le zoom en cours restent.
+  final bool preserveView;
 
   /// Appui long sur un passage qui n’est pas celui en cours d’édition.
   final ValueChanged<int>? onActivate;
@@ -198,6 +207,13 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   void didUpdateWidget(SegmentWaveform oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_shifting) return;
+    if (oldWidget.preserveView && !widget.preserveView) {
+      _dragging = null;
+      _settled = false;
+      _frame();
+      return;
+    }
+    if (widget.preserveView) return;
     if (widget.frameKey != oldWidget.frameKey) {
       _dragging = null;
       _settled = false;
@@ -241,6 +257,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   }
 
   void _zoom(double factor) {
+    if (!mounted) return;
     _settled = true;
     setState(() {
       final span = ((_viewEnd - _viewStart) * factor).round();
@@ -253,6 +270,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
 
   /// [factor] < 1 rapproche. Le temps sous [x] reste à la même place.
   void _zoomAt(double factor, double x, double width) {
+    if (!mounted) return;
     _settled = true;
     setState(() {
       final span0 = math.max(1, _viewEnd - _viewStart);
@@ -264,15 +282,28 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     });
   }
 
+  bool get _zoomModifier => HardwareKeyboard.instance.isControlPressed;
+
   void _onWheel(PointerScrollEvent event, double width) {
-    final delta = _scrollZoomDelta(event.scrollDelta);
+    final delta = event.scrollDelta.dx != 0
+        ? event.scrollDelta.dx
+        : event.scrollDelta.dy;
     if (delta == 0) return;
-    _zoomAt(math.exp(delta / 220), event.localPosition.dx, width);
+    if (_zoomModifier) {
+      // Molette vers le bas : delta positif, on rapproche.
+      _zoomAt(math.exp(-delta / 220), event.localPosition.dx, width);
+      return;
+    }
+    _panBy(delta, width);
   }
 
-  /// Axe dominant : une molette horizontale zoome aussi.
-  double _scrollZoomDelta(Offset delta) {
-    return delta.dy.abs() >= delta.dx.abs() ? delta.dy : delta.dx;
+  void _panBy(double delta, double width) {
+    if (delta == 0 || width <= 0 || !mounted) return;
+    setState(() {
+      final span = math.max(1, _viewEnd - _viewStart);
+      final shift = (delta / width * span).round();
+      _setView(_viewStart + shift, _viewEnd + shift);
+    });
   }
 
   /// [scale] > 1 rapproche, comme un pincement qui s’ouvre.
@@ -288,10 +319,24 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   }
 
   void _onPanZoomUpdate(PointerPanZoomUpdateEvent event, double width) {
-    _onPinch(event.scale, event.localPosition.dx, width);
-    final delta = _scrollZoomDelta(event.panDelta);
+    if ((event.scale - 1).abs() > 0.01) {
+      _onPinch(event.scale, event.localPosition.dx, width);
+    }
+    final delta = event.panDelta.dx != 0
+        ? event.panDelta.dx
+        : event.panDelta.dy;
     if (delta == 0) return;
-    _zoomAt(math.exp(delta / 220), event.localPosition.dx, width);
+    if (_zoomModifier) {
+      // Le pan du trackpad est l’inverse de la molette : vers le bas rapproche.
+      _zoomAt(math.exp(delta / 220), event.localPosition.dx, width);
+      return;
+    }
+    if (width <= 0 || !mounted) return;
+    setState(() {
+      final span = math.max(1, _viewEnd - _viewStart);
+      final shift = -(delta / width * span).round();
+      _setView(_viewStart + shift, _viewEnd + shift);
+    });
   }
 
   void _onPanZoomEnd(PointerPanZoomEndEvent event) {
@@ -312,9 +357,27 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     final bounds = handle == _Handle.start
         ? clampBounds(ms, widget.endMs, durationMs: widget.durationMs)
         : clampBounds(widget.startMs, ms, durationMs: widget.durationMs);
-    final moved = handle == _Handle.start ? bounds.startMs : bounds.endMs;
+    final blocked = _obstacles(
+      _SpanHit(startMs: widget.startMs, endMs: widget.endMs, active: true),
+    );
+    var start = bounds.startMs;
+    var end = bounds.endMs;
+    for (final block in blocked) {
+      if (end <= block.startMs || start >= block.endMs) continue;
+      if (handle == _Handle.start) {
+        start = math.max(start, block.endMs);
+      } else {
+        end = math.min(end, block.startMs);
+      }
+    }
+    final clamped = clampBounds(start, end, durationMs: widget.durationMs);
+    start = clamped.startMs;
+    end = clamped.endMs;
+    if (handle == _Handle.start && start >= widget.endMs) return;
+    if (handle == _Handle.end && end <= widget.startMs) return;
+    final moved = handle == _Handle.start ? start : end;
     _reveal(moved);
-    widget.onBounds(bounds.startMs, bounds.endMs);
+    widget.onBounds(start, end);
   }
 
   int _boundOf(_Handle handle) {
@@ -346,18 +409,24 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   }
 
   _SpanHit? _spanAt(int ms) {
+    _SpanHit? found;
+    var best = 1 << 30;
+    void consider(_SpanHit hit) {
+      final length = hit.endMs - hit.startMs;
+      if (length <= 0 || length > best) return;
+      found = hit;
+      best = length;
+    }
+
     if (widget.selecting && ms >= widget.startMs && ms <= widget.endMs) {
-      return _SpanHit(
-        startMs: widget.startMs,
-        endMs: widget.endMs,
-        active: true,
+      consider(
+        _SpanHit(startMs: widget.startMs, endMs: widget.endMs, active: true),
       );
     }
-    _SpanHit? found;
     for (final span in widget.others) {
       if (span.endMs <= span.startMs) continue;
       if (ms < span.startMs || ms > span.endMs) continue;
-      found = _SpanHit(id: span.id, startMs: span.startMs, endMs: span.endMs);
+      consider(_SpanHit(id: span.id, startMs: span.startMs, endMs: span.endMs));
     }
     return found;
   }
@@ -467,7 +536,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
       final ratio = (_gestureX / width).clamp(0.0, 1.0);
       final focus = _gestureView + (ratio * _gestureSpan).round();
       final left = focus - (span * ratio).round();
-      setState(() => _setView(left, left + span));
+      if (mounted) setState(() => _setView(left, left + span));
       return;
     }
     if (_shifting) {
@@ -475,7 +544,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
       return;
     }
     if (_mouseShift) {
-      if (_pointerMoved < kTouchSlop) return;
+      if (_pointerMoved < _tapSlop) return;
       final hit = _spanAt(_msAt(_gestureX, width));
       if (hit != null && hit.active) {
         _beginShift(hit);
@@ -484,7 +553,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
       return;
     }
     if (_shiftTimer != null) {
-      if (_pointerMoved < kTouchSlop) return;
+      if (_pointerMoved < _tapSlop) return;
       _shiftTimer?.cancel();
       _shiftTimer = null;
     }
@@ -503,6 +572,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     }
     final shift = -((event.localPosition.dx - _gestureX) / width * _gestureSpan)
         .round();
+    if (!mounted) return;
     setState(
       () => _setView(_gestureView + shift, _gestureView + _gestureSpan + shift),
     );
@@ -533,7 +603,11 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     _dragging = null;
     _dragOriginMs = null;
     _pinchBase = null;
-    if (moved >= 8) return;
+    if (moved >= _tapSlop) return;
+    if (widget.placing) {
+      widget.onPlace?.call(_msAt(position.dx, width));
+      return;
+    }
     if (handle != null) {
       _listenAround(_boundOf(handle));
       return;
@@ -544,10 +618,6 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
         hit.id != null &&
         widget.onActivate != null) {
       widget.onActivate!(hit.id!);
-      return;
-    }
-    if (widget.placing) {
-      widget.onPlace?.call(_msAt(position.dx, width));
     }
   }
 

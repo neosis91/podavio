@@ -681,6 +681,17 @@ void main() {
       rows.map((row) => (row.episodeTitle, row.label)).toList(),
       containsAll([('Un', 'Spot radio'), ('Deux', 'Spot radio')]),
     );
+
+    await database.setTemplateLabel(templateId, '  Nouveau nom  ');
+    expect(
+      (await database.segmentTemplateById(templateId))?.label,
+      'Nouveau nom',
+    );
+    final renamed = await database.watchPodcastPassages(podcastId).first;
+    expect(
+      renamed.map((row) => (row.episodeTitle, row.label)).toList(),
+      containsAll([('Un', 'Nouveau nom'), ('Deux', 'Nouveau nom')]),
+    );
   });
 }
 

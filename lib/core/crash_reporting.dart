@@ -1,7 +1,18 @@
 import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+import '../player/stream_cache.dart';
 import 'build_info.dart';
+
+/// Un chargement annulé par une autre demande n’est pas un plantage.
+@visibleForTesting
+bool ignoreInterruptedPlaybackCrash(SentryEvent event) {
+  final throwable = event.throwable;
+  if (throwable is ThrowableMechanism) {
+    return isPlaybackInterrupted(throwable.throwable);
+  }
+  return throwable != null && isPlaybackInterrupted(throwable);
+}
 
 /// Transactions d'ouverture, les seules remontées en release.
 /// SimpMusic ne trace que `app.open` ; le SDK Flutter nomme ce démarrage
@@ -38,6 +49,10 @@ Future<void> startCrashReporting(Future<void> Function() appRunner) {
       final name = samplingContext.transactionContext.name;
       if (_startupTransactions.contains(name)) return 1.0;
       return 0.0;
+    };
+    options.beforeSend = (event, hint) {
+      if (ignoreInterruptedPlaybackCrash(event)) return null;
+      return event;
     };
   }, appRunner: appRunner);
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_database.dart';
@@ -69,13 +70,23 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
   var _originEnd = 0;
   var _kind = SkipSegmentKind.ad;
   var _originKind = SkipSegmentKind.ad;
+  var _originName = '';
+  int? _activeTemplateId;
   var _frameGeneration = 0;
-  ({int id, int startMs, int endMs, SkipSegmentKind kind})? _resume;
+  var _selectGeneration = 0;
+  var _saving = false;
+  var _confirming = false;
+  Future<void>? _listenChain;
+  ({int id, int startMs, int endMs, SkipSegmentKind kind, String name})?
+  _resume;
 
   bool get _edited =>
       !_creating &&
       _activeId != null &&
-      (_start != _originStart || _end != _originEnd || _kind != _originKind);
+      (_start != _originStart ||
+          _end != _originEnd ||
+          _kind != _originKind ||
+          _name.text.trim() != _originName);
   final _name = TextEditingController();
   final _playhead = ValueNotifier<int?>(null);
 
@@ -103,6 +114,8 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     if (target != null && player.episodeId == target.entry.episode.id) {
       _playhead.value = player.position.inMilliseconds;
     }
+    final name = await _labelFor(target?.segment?.templateId);
+    if (!mounted) return;
     setState(() {
       _target = target;
       _loaded = true;
@@ -116,6 +129,9 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
         _originEnd = segment.endMs;
         _kind = segment.kind;
         _originKind = segment.kind;
+        _name.text = name;
+        _originName = name;
+        _activeTemplateId = segment.templateId;
       } else if (widget.creating) {
         _awaitingBounds = true;
         final position = widget.positionMs;
@@ -131,9 +147,28 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     final bounds = start
         ? clampBounds(ms, _end, durationMs: target.durationMs)
         : clampBounds(_start, ms, durationMs: target.durationMs);
+    var nextStart = bounds.startMs;
+    var nextEnd = bounds.endMs;
+    final rows =
+        ref.read(activeSkipSegmentsProvider(target.entry.episode.id)).value ??
+        const <SkipSegment>[];
+    for (final row in rows) {
+      if (row.id == _activeId || row.endMs <= row.startMs) continue;
+      if (nextEnd <= row.startMs || nextStart >= row.endMs) continue;
+      if (start) {
+        nextStart = math.max(nextStart, row.endMs);
+      } else {
+        nextEnd = math.min(nextEnd, row.startMs);
+      }
+    }
+    final clamped = clampBounds(
+      nextStart,
+      nextEnd,
+      durationMs: target.durationMs,
+    );
     setState(() {
-      _start = bounds.startMs;
-      _end = bounds.endMs;
+      _start = clamped.startMs;
+      _end = clamped.endMs;
     });
   }
 
@@ -141,8 +176,23 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     _setBounds(start: start, ms: (start ? _start : _end) + delta);
   }
 
-  Future<void> _listen(int fromMs, int toMs) async {
-    final target = _target!;
+  Future<void> _listen(int fromMs, int toMs) {
+    final previous = _listenChain;
+    final done = Completer<void>();
+    _listenChain = done.future;
+    return () async {
+      if (previous != null) await previous;
+      try {
+        await _listenNow(fromMs, toMs);
+      } finally {
+        done.complete();
+      }
+    }();
+  }
+
+  Future<void> _listenNow(int fromMs, int toMs) async {
+    final target = _target;
+    if (target == null || !mounted) return;
     final path = target.entry.episode.downloadPath?.trim() ?? '';
     if (path.isEmpty) {
       showMessage(
@@ -151,9 +201,10 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
       );
       return;
     }
-    final rows =
-        ref.read(activeSkipSegmentsProvider(target.entry.episode.id)).value ??
-        const <SkipSegment>[];
+    final rows = await ref
+        .read(databaseProvider)
+        .listActiveSkipSegments(target.entry.episode.id);
+    if (!mounted) return;
     final selectedId = _creating ? null : _activeId;
     await ref
         .read(playerProvider.notifier)
@@ -174,9 +225,46 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
         );
   }
 
+  Future<bool> _confirmDiscard() async {
+    if (_confirming) return false;
+    _confirming = true;
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.tr('Discard unsaved changes?')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.tr('Cancel')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.tr('Discard')),
+            ),
+          ],
+        ),
+      );
+      return ok == true;
+    } finally {
+      _confirming = false;
+    }
+  }
+
+  bool get _dirty => _creating || _edited;
+
   void _beginPlacement() {
-    if (_target == null) return;
+    unawaited(_beginPlacementNow());
+  }
+
+  Future<void> _beginPlacementNow() async {
+    if (_target == null || _saving) return;
+    if (_edited) {
+      final ok = await _confirmDiscard();
+      if (!ok || !mounted) return;
+    }
     final id = _activeId;
+    _selectGeneration++;
     setState(() {
       _resume = id == null
           ? null
@@ -185,6 +273,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
               startMs: _originStart,
               endMs: _originEnd,
               kind: _originKind,
+              name: _originName,
             );
       _placing = true;
       _awaitingBounds = true;
@@ -193,10 +282,13 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
       _kind = SkipSegmentKind.ad;
       _start = 0;
       _end = 0;
+      _name.clear();
+      _activeTemplateId = null;
     });
   }
 
   void _cancel() {
+    _selectGeneration++;
     if (_creating) {
       if (widget.creating && !widget.browsing) {
         Navigator.of(context).pop();
@@ -212,6 +304,8 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
           _activeId = null;
           _start = 0;
           _end = 0;
+          _name.clear();
+          _activeTemplateId = null;
           return;
         }
         _activeId = resume.id;
@@ -221,7 +315,10 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
         _originEnd = resume.endMs;
         _kind = resume.kind;
         _originKind = resume.kind;
+        _name.text = resume.name;
+        _originName = resume.name;
         _frameGeneration++;
+        unawaited(_restoreTemplate(resume.id));
       });
       return;
     }
@@ -229,6 +326,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
       _start = _originStart;
       _end = _originEnd;
       _kind = _originKind;
+      _name.text = _originName;
       _frameGeneration++;
     });
   }
@@ -255,7 +353,24 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     });
   }
 
+  Future<void> _restoreTemplate(int id) async {
+    final segment = await ref.read(databaseProvider).skipSegmentById(id);
+    if (!mounted || _activeId != id) return;
+    setState(() => _activeTemplateId = segment?.templateId);
+  }
+
   void _select(SkipSegment segment) {
+    unawaited(_selectSegment(segment));
+  }
+
+  Future<void> _selectSegment(SkipSegment segment) async {
+    if (_saving) return;
+    if (segment.id == _activeId && !_creating) return;
+    if (_dirty) {
+      final ok = await _confirmDiscard();
+      if (!ok || !mounted) return;
+    }
+    final generation = ++_selectGeneration;
     setState(() {
       _placing = false;
       _awaitingBounds = false;
@@ -267,21 +382,35 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
       _end = segment.endMs;
       _originStart = segment.startMs;
       _originEnd = segment.endMs;
+      _name.text = '';
+      _originName = '';
+      _activeTemplateId = segment.templateId;
       _resume = null;
+    });
+    final name = await _labelFor(segment.templateId);
+    if (!mounted || generation != _selectGeneration) return;
+    if (_name.text.trim() != _originName) return;
+    setState(() {
+      _name.text = name;
+      _originName = name;
     });
   }
 
+  Future<String> _labelFor(int? templateId) async {
+    if (templateId == null) return '';
+    final template = await ref
+        .read(databaseProvider)
+        .segmentTemplateById(templateId);
+    return template?.label?.trim() ?? '';
+  }
+
   Future<void> _listenAround(int cutMs) {
-    final target = _target!;
+    final target = _target;
+    if (target == null || !mounted) return Future.value();
     return _listen(
       (cutMs - cutPreviewMs).clamp(0, target.durationMs),
       (cutMs + cutPreviewMs).clamp(0, target.durationMs),
     );
-  }
-
-  Future<int?> _templateId(AppDatabase database, int segmentId) async {
-    final segment = await database.skipSegmentById(segmentId);
-    return segment?.templateId;
   }
 
   Future<void> _searchPassage({
@@ -293,77 +422,144 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
         .analyzeDownloaded(podcastId, spreadTemplateIds: templateIds);
   }
 
-  Future<bool> _save(int startMs, int endMs) async {
+  Future<SkipSegment?> _segmentNow(int id) async {
+    final open = _openSegment(id);
+    if (open != null) return open;
+    return ref.read(databaseProvider).skipSegmentById(id);
+  }
+
+  Future<void> _adoptSaved(int id, {required String typedName}) async {
+    final database = ref.read(databaseProvider);
+    final stored = await database.skipSegmentById(id);
+    if (stored == null || !mounted) return;
+    final name = await _labelFor(stored.templateId);
+    if (!mounted) return;
+    final dropped = stored.templateId == null && typedName.trim().isNotEmpty;
+    setState(() {
+      _placing = false;
+      _awaitingBounds = false;
+      _firstMs = null;
+      _resume = null;
+      _activeId = stored.id;
+      _start = stored.startMs;
+      _end = stored.endMs;
+      _originStart = stored.startMs;
+      _originEnd = stored.endMs;
+      _kind = stored.kind;
+      _originKind = stored.kind;
+      _name.text = name;
+      _originName = name;
+      _activeTemplateId = stored.templateId;
+    });
+    if (dropped && mounted) {
+      showMessage(
+        context,
+        context.tr('This ad between stings has no shared name.'),
+      );
+    }
+  }
+
+  Future<bool> _save({
+    required int startMs,
+    required int endMs,
+    required SkipSegmentKind kind,
+    required String name,
+    required bool creating,
+    required int? activeId,
+  }) async {
     final database = ref.read(databaseProvider);
     final target = _target!;
-    if (_creating) {
+    if (creating) {
       final created = await createManualSegment(
         database,
         episodeId: target.entry.episode.id,
         startMs: startMs,
         endMs: endMs,
-        kind: _kind,
-        label: _name.text,
+        kind: kind,
+        label: name,
       );
       if (created.segmentId == null) {
         if (mounted) {
           showMessage(
             context,
-            context.tr(
-              'This passage overlaps one placed by hand. Adjust that one '
-              'instead.',
-            ),
+            created.overlap == null
+                ? context.tr('This episode is no longer available.')
+                : context.tr(
+                    'This passage overlaps one placed by hand. Adjust that one '
+                    'instead.',
+                  ),
           );
         }
         return false;
       }
-      final templateId = await _templateId(database, created.segmentId!);
+      final stored = await database.skipSegmentById(created.segmentId!);
+      final templateId = stored?.templateId;
       if (widget.browsing && mounted) {
-        setState(() {
-          _placing = false;
-          _awaitingBounds = false;
-          _firstMs = null;
-          _resume = null;
-          _activeId = created.segmentId;
-          _originStart = _start;
-          _originEnd = _end;
-          _originKind = _kind;
-        });
+        await _adoptSaved(created.segmentId!, typedName: name);
+      } else if (templateId == null && name.trim().isNotEmpty && mounted) {
+        showMessage(
+          context,
+          context.tr('This ad between stings has no shared name.'),
+        );
       }
       unawaited(
         _searchPassage(
           podcastId: target.entry.episode.podcastId,
-          templateIds: sharesAcrossPodcasts(_kind) && templateId != null
+          templateIds: sharesAcrossPodcasts(kind) && templateId != null
               ? {templateId}
               : const {},
         ),
       );
     } else {
-      final id = _activeId ?? widget.segmentId!;
-      final segment = _openSegment(id) ?? target.segment;
+      final id = activeId ?? widget.segmentId!;
+      final segment = await _segmentNow(id);
       if (segment == null) return false;
-      final templateId = await saveSegmentBounds(
-        database,
-        segmentId: id,
-        startMs: startMs,
-        endMs: endMs,
-        kind: _kind,
-      );
-      if (_kind != segment.kind && templateId != null) {
-        await database.setTemplateKind(templateId, _kind);
-      }
-      if (sharesAcrossPodcasts(_kind)) {
-        final id = templateId;
-        if (id != null) {
-          unawaited(
-            ref
-                .read(audioAnalysisProvider.notifier)
-                .spreadSharedAds(
-                  exceptPodcastId: target.entry.episode.podcastId,
-                  templateIds: {id},
-                ),
-          );
+      final boundsChanged =
+          startMs != segment.startMs || endMs != segment.endMs;
+      final kindChanged = kind != segment.kind;
+      if (!boundsChanged && !kindChanged) {
+        final templateId = segment.templateId;
+        if (templateId != null) {
+          await database.setTemplateLabel(templateId, name);
         }
+      } else {
+        final saved = await saveSegmentBounds(
+          database,
+          segmentId: id,
+          startMs: startMs,
+          endMs: endMs,
+          kind: kind,
+        );
+        if (saved.overlap != null) {
+          if (mounted) {
+            showMessage(
+              context,
+              context.tr(
+                'This passage overlaps one placed by hand. Adjust that one '
+                'instead.',
+              ),
+            );
+          }
+          return false;
+        }
+        final templateId = saved.templateId;
+        if (kindChanged && templateId != null) {
+          await database.setTemplateKind(templateId, kind);
+        }
+        if (templateId != null) {
+          await database.setTemplateLabel(templateId, name);
+        }
+        unawaited(
+          _searchPassage(
+            podcastId: target.entry.episode.podcastId,
+            templateIds: sharesAcrossPodcasts(kind) && templateId != null
+                ? {templateId}
+                : const {},
+          ),
+        );
+      }
+      if (widget.browsing && mounted) {
+        await _adoptSaved(id, typedName: name);
       }
     }
     unawaited(ref.read(playerProvider.notifier).reloadSkipSegments());
@@ -371,24 +567,48 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
   }
 
   Future<void> _commit() async {
-    final saved = await _save(_start, _end);
-    if (!saved || !mounted) return;
-    if (!widget.browsing) {
-      Navigator.of(context).pop(true);
-      return;
+    if (_saving) return;
+    setState(() => _saving = true);
+    final startMs = _start;
+    final endMs = _end;
+    final kind = _kind;
+    final name = _name.text;
+    final creating = _creating;
+    final activeId = _activeId;
+    try {
+      final saved = await _save(
+        startMs: startMs,
+        endMs: endMs,
+        kind: kind,
+        name: name,
+        creating: creating,
+        activeId: activeId,
+      );
+      if (!saved || !mounted) return;
+      if (!widget.browsing) {
+        Navigator.of(context).pop(true);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
-    setState(() {
-      _originStart = _start;
-      _originEnd = _end;
-      _originKind = _kind;
-    });
   }
 
   Future<void> _delete() async {
+    if (_saving) return;
+    final id = _activeId ?? widget.segmentId;
+    if (id == null) return;
+    final created = await ref.read(databaseProvider).isCreatedSegment(id);
+    if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(context.tr('Delete this passage?')),
+        title: Text(
+          context.tr(
+            created
+                ? 'Delete this passage and the ones found from it?'
+                : 'Delete this occurrence only?',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -402,19 +622,23 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
       ),
     );
     if (ok != true || !mounted) return;
-    final id = _activeId ?? widget.segmentId;
-    if (id == null) return;
-    await deleteManualSegment(ref.read(databaseProvider), id);
-    unawaited(ref.read(playerProvider.notifier).reloadSkipSegments());
-    if (!mounted) return;
-    if (widget.browsing) {
-      setState(() {
-        _activeId = null;
-        _resume = null;
-      });
-      return;
+    setState(() => _saving = true);
+    try {
+      await deleteManualSegment(ref.read(databaseProvider), id);
+      unawaited(ref.read(playerProvider.notifier).reloadSkipSegments());
+      if (!mounted) return;
+      if (widget.browsing) {
+        setState(() {
+          _activeId = null;
+          _resume = null;
+          _activeTemplateId = null;
+        });
+        return;
+      }
+      Navigator.of(context).pop(true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
-    Navigator.of(context).pop(true);
   }
 
   SkipSegment? _openSegment(int id) {
@@ -454,144 +678,150 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
               const <PodcastPassageRow>[];
     final editing = _creating || _activeId != null;
     final shaping = editing && !_awaitingBounds;
+    final canName = _creating || _activeTemplateId != null;
     final theme = Theme.of(context);
     final episodeTitle = target?.entry.episode.title ?? '';
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 72,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.tr('Episode segmentation'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (episodeTitle.isNotEmpty)
+    return PopScope(
+      canPop: !_dirty && !_saving,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _saving) return;
+        final navigator = Navigator.of(context);
+        final leave = await _confirmDiscard();
+        if (leave && mounted) navigator.pop();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          toolbarHeight: 72,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                episodeTitle,
+                context.tr('Episode segmentation'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
               ),
-          ],
+              if (episodeTitle.isNotEmpty)
+                Text(
+                  episodeTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
         ),
-      ),
-      body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
-          : target == null
-          ? Center(child: Text(context.tr('This passage no longer exists.')))
-          : Column(
-              children: [
-                SegmentEditorToolbar(
-                  onCreate: _creating ? null : _beginPlacement,
-                  onCancel: _creating || _edited ? _cancel : null,
-                  onSave: (_creating && shaping) || _edited ? _commit : null,
-                  onDelete: _activeId != null && !_creating ? _delete : null,
-                ),
-                const Divider(height: 1),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: SegmentWaveform(
-                    envelope: target.envelope,
-                    durationMs: target.durationMs,
-                    startMs: _start,
-                    endMs: _end,
-                    accent: Color(skipKindArgb(_kind)),
-                    others: [
-                      for (final row in segments)
-                        if (row.id != _activeId && row.endMs > row.startMs)
-                          WaveformSpan(
-                            id: row.id,
-                            startMs: row.startMs,
-                            endMs: row.endMs,
-                            color: Color(skipKindArgb(row.kind)),
-                          ),
-                    ],
-                    onActivate: (id) {
-                      for (final row in segments) {
-                        if (row.id == id) {
-                          _select(row);
-                          return;
+        body: !_loaded
+            ? const Center(child: CircularProgressIndicator())
+            : target == null
+            ? Center(child: Text(context.tr('This passage no longer exists.')))
+            : Column(
+                children: [
+                  SegmentEditorToolbar(
+                    onCreate: _creating || _saving ? null : _beginPlacement,
+                    onCancel: !_saving && (_creating || _edited)
+                        ? _cancel
+                        : null,
+                    onSave: !_saving && ((_creating && shaping) || _edited)
+                        ? _commit
+                        : null,
+                    onDelete: !_saving && _activeId != null && !_creating
+                        ? _delete
+                        : null,
+                  ),
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: SegmentWaveform(
+                      envelope: target.envelope,
+                      durationMs: target.durationMs,
+                      startMs: _start,
+                      endMs: _end,
+                      accent: Color(skipKindArgb(_kind)),
+                      others: [
+                        for (final row in segments)
+                          if (row.id != _activeId && row.endMs > row.startMs)
+                            WaveformSpan(
+                              id: row.id,
+                              startMs: row.startMs,
+                              endMs: row.endMs,
+                              color: Color(skipKindArgb(row.kind)),
+                            ),
+                      ],
+                      onActivate: (id) {
+                        for (final row in segments) {
+                          if (row.id == id) {
+                            _select(row);
+                            return;
+                          }
                         }
-                      }
-                    },
-                    playhead: _playhead,
-                    selecting: shaping,
-                    preview: _activeId != null,
-                    placing: _awaitingBounds,
-                    placedMs: _firstMs,
-                    onPlace: _placeBound,
-                    frameKey: _placing ? 'new' : '$_activeId:$_frameGeneration',
-                    onBounds: (start, end) => setState(() {
-                      _start = start;
-                      _end = end;
-                    }),
-                    onListen: _listen,
+                      },
+                      playhead: _playhead,
+                      selecting: shaping,
+                      preview: _activeId != null,
+                      placing: _awaitingBounds,
+                      placedMs: _firstMs,
+                      onPlace: _placeBound,
+                      frameKey: _placing
+                          ? 'new'
+                          : '$_activeId:$_frameGeneration',
+                      preserveView: _creating,
+                      onBounds: (start, end) {
+                        if (_saving || _confirming) return;
+                        setState(() {
+                          _start = start;
+                          _end = end;
+                        });
+                      },
+                      onListen: _listen,
+                    ),
                   ),
-                ),
-                EpisodePassageSelect(
-                  passages: _episodePassages(
-                    passages,
-                    episodeId: target.entry.episode.id,
-                    episodeTitle: target.entry.episode.title,
-                    fallback: target.segment,
+                  EpisodePassageSelect(
+                    passages: _episodePassages(
+                      passages,
+                      episodeId: target.entry.episode.id,
+                      episodeTitle: target.entry.episode.title,
+                      fallback: target.segment,
+                    ),
+                    creating: _creating,
+                    selectedId: _activeId,
+                    onSelect: _saving ? (_) {} : _select,
                   ),
-                  creating: _creating,
-                  selectedId: _activeId,
-                  onSelect: _select,
-                ),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      if (editing) ...[
-                        DropdownButtonFormField<SkipSegmentKind>(
-                          key: ValueKey(_activeId ?? 'new'),
-                          initialValue: _kind,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                            labelText: context.tr('Kind'),
-                          ),
-                          items: [
-                            for (final kind in SkipSegmentKind.values)
-                              DropdownMenuItem(
-                                value: kind,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    SkipKindMark(kind, size: 12),
-                                    const SizedBox(width: 8),
-                                    Text(context.tr(skipKindLabel(kind))),
-                                  ],
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        if (editing) ...[
+                          DropdownButtonFormField<SkipSegmentKind>(
+                            key: ValueKey(_activeId ?? 'new'),
+                            initialValue: _kind,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              labelText: context.tr('Kind'),
+                            ),
+                            items: [
+                              for (final kind in SkipSegmentKind.values)
+                                DropdownMenuItem(
+                                  value: kind,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SkipKindMark(kind, size: 12),
+                                      const SizedBox(width: 8),
+                                      Text(context.tr(skipKindLabel(kind))),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                          ],
-                          onChanged: (kind) {
-                            if (kind == null || _kind == kind) return;
-                            setState(() => _kind = kind);
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          context.tr(skipKindReach(_kind)),
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                        ),
-                        if (_awaitingBounds) ...[
+                            ],
+                            onChanged: (kind) {
+                              if (kind == null || _kind == kind) return;
+                              setState(() => _kind = kind);
+                            },
+                          ),
                           const SizedBox(height: 8),
                           Text(
-                            context.tr(
-                              _firstMs == null
-                                  ? 'Tap the waveform to place one bound.'
-                                  : 'Tap the waveform to place the other bound.',
-                            ),
+                            context.tr(skipKindReach(_kind)),
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
                                   color: Theme.of(context)
@@ -599,72 +829,108 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                                       .onSurfaceVariant,
                                 ),
                           ),
-                        ],
-                        if (_creating) ...[
-                          const SizedBox(height: 8),
-                          TextField(
-                            key: const Key('segment-name'),
-                            controller: _name,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: InputDecoration(
-                              labelText: context.tr('Name (optional)'),
+                          if (_awaitingBounds) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              context.tr(
+                                _firstMs == null
+                                    ? 'Tap the waveform to place one bound.'
+                                    : 'Tap the waveform to place the other bound.',
+                              ),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
                             ),
+                            if (_firstMs != null)
+                              Row(
+                                children: [
+                                  Text(
+                                    passageClock(_firstMs!),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge,
+                                  ),
+                                  IconButton(
+                                    key: const Key('placed-bound-listen'),
+                                    tooltip: context.tr(
+                                      'Listen around the cut',
+                                    ),
+                                    icon: const Icon(Icons.play_arrow),
+                                    onPressed: () => _listenAround(_firstMs!),
+                                  ),
+                                ],
+                              ),
+                          ],
+                          if (canName) ...[
+                            const SizedBox(height: 8),
+                            TextField(
+                              key: const Key('segment-name'),
+                              controller: _name,
+                              textCapitalization: TextCapitalization.sentences,
+                              decoration: InputDecoration(
+                                labelText: context.tr('Name (optional)'),
+                              ),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ],
+                          if (shaping)
+                            ValueListenableBuilder<int?>(
+                              valueListenable: _playhead,
+                              builder: (context, playhead, _) => Column(
+                                children: [
+                                  BoundControls(
+                                    id: 'start',
+                                    label: context.tr('Start'),
+                                    valueMs: _start,
+                                    onStep: (delta) =>
+                                        _step(start: true, delta: delta),
+                                    onListen: () => _listenAround(_start),
+                                    onHere: playhead == null
+                                        ? null
+                                        : () => _setBounds(
+                                            start: true,
+                                            ms: playhead,
+                                          ),
+                                  ),
+                                  BoundControls(
+                                    id: 'end',
+                                    label: context.tr('End'),
+                                    valueMs: _end,
+                                    onStep: (delta) =>
+                                        _step(start: false, delta: delta),
+                                    onListen: () => _listenAround(_end),
+                                    onHere: playhead == null
+                                        ? null
+                                        : () => _setBounds(
+                                            start: false,
+                                            ms: playhead,
+                                          ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 16),
+                          Text(
+                            context.tr(
+                              _creating
+                                  ? 'A passage placed by hand is kept by later '
+                                        'analyses and searched for in the other '
+                                        'episodes.'
+                                  : 'Saved bounds are kept by later analyses and '
+                                        'become the reference for this passage.',
+                            ),
+                            style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
-                        if (shaping)
-                          ValueListenableBuilder<int?>(
-                            valueListenable: _playhead,
-                            builder: (context, playhead, _) => Column(
-                              children: [
-                                BoundControls(
-                                  id: 'start',
-                                  label: context.tr('Start'),
-                                  valueMs: _start,
-                                  onStep: (delta) =>
-                                      _step(start: true, delta: delta),
-                                  onListen: () => _listenAround(_start),
-                                  onHere: playhead == null
-                                      ? null
-                                      : () => _setBounds(
-                                          start: true,
-                                          ms: playhead,
-                                        ),
-                                ),
-                                BoundControls(
-                                  id: 'end',
-                                  label: context.tr('End'),
-                                  valueMs: _end,
-                                  onStep: (delta) =>
-                                      _step(start: false, delta: delta),
-                                  onListen: () => _listenAround(_end),
-                                  onHere: playhead == null
-                                      ? null
-                                      : () => _setBounds(
-                                          start: false,
-                                          ms: playhead,
-                                        ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        const SizedBox(height: 16),
-                        Text(
-                          context.tr(
-                            _creating
-                                ? 'A passage placed by hand is kept by later '
-                                      'analyses and searched for in the other '
-                                      'episodes.'
-                                : 'Saved bounds are kept by later analyses and '
-                                      'become the reference for this passage.',
-                          ),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 }
@@ -889,6 +1155,8 @@ class _EpisodePassageSelectState extends State<EpisodePassageSelect> {
       );
     }
     final selected = widget.creating ? null : widget.selectedId;
+    final ids = {for (final row in widget.passages) row.segment.id};
+    _anchors.removeWhere((id, _) => !ids.contains(id));
     return SizedBox(
       height: 72,
       child: SingleChildScrollView(
