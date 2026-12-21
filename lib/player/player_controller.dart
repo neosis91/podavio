@@ -580,6 +580,24 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     }
   }
 
+  /// Arrête la lecture et oublie la fin d’un aperçu de passage.
+  Future<void> stopPlayback() async {
+    _clearPreview();
+    if (!_ui.hasEpisode || !_ui.playing) return;
+    if (_remote) {
+      await toggle();
+      return;
+    }
+    if (_cast.active) {
+      _cast.pause();
+      return;
+    }
+    if (!_player.playing) return;
+    await _player.pause();
+    await persistPosition();
+    await syncPositionToEpisode();
+  }
+
   /// Lecture ou pause, sans inverser l’état s’il est déjà le bon.
   Future<void> setPlaying(bool playing) async {
     if (!_ui.hasEpisode) return;

@@ -71,6 +71,8 @@ class SegmentWaveform extends StatefulWidget {
     this.frameKey,
     this.preserveView = false,
     this.onActivate,
+    this.playing = false,
+    this.onStop,
   });
 
   final Uint8List? envelope;
@@ -113,6 +115,12 @@ class SegmentWaveform extends StatefulWidget {
 
   /// Appui long sur un passage qui n’est pas celui en cours d’édition.
   final ValueChanged<int>? onActivate;
+
+  /// Vrai pendant la lecture de cet épisode : le bouton Arrêter apparaît.
+  final bool playing;
+
+  /// Arrête la lecture de l’épisode en cours.
+  final VoidCallback? onStop;
 
   @override
   State<SegmentWaveform> createState() => _SegmentWaveformState();
@@ -816,13 +824,29 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
             ),
           ],
         ),
-        if (widget.preview ?? widget.selecting)
+        if ((widget.preview ?? widget.selecting) ||
+            (widget.playing && widget.onStop != null))
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: FilledButton.tonalIcon(
-              icon: const Icon(Icons.play_arrow),
-              label: Text(context.tr('Preview')),
-              onPressed: () => widget.onListen(widget.startMs, widget.endMs),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (widget.preview ?? widget.selecting)
+                  FilledButton.tonalIcon(
+                    icon: const Icon(Icons.play_arrow),
+                    label: Text(context.tr('Preview')),
+                    onPressed: () =>
+                        widget.onListen(widget.startMs, widget.endMs),
+                  ),
+                if (widget.playing && widget.onStop != null)
+                  FilledButton.tonalIcon(
+                    key: const Key('segment-stop-playback'),
+                    icon: const Icon(Icons.stop),
+                    label: Text(context.tr('Stop')),
+                    onPressed: widget.onStop,
+                  ),
+              ],
             ),
           ),
       ],

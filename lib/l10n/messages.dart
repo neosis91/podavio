@@ -675,6 +675,7 @@ const _fr = <String, String>{
   'Started and not finished': 'Commencés et non terminés',
   'Statistics': 'Statistiques',
   'Sting': 'Virgule',
+  'Stop': 'Arrêter',
   'Stop at the end of the chapter (if available)':
       'Arrêter à la fin du chapitre (si disponible)',
   'Stop at the end of the episode': 'Arrêter à la fin de l’épisode',
@@ -1495,6 +1496,7 @@ const _de = <String, String>{
   'Started and not finished': 'Begonnen und nicht beendet',
   'Statistics': 'Statistik',
   'Sting': 'Trenner',
+  'Stop': 'Anhalten',
   'Stop at the end of the chapter (if available)':
       'Am Ende des Kapitels anhalten (falls vorhanden)',
   'Stop at the end of the episode': 'Am Ende der Episode anhalten',
@@ -2318,6 +2320,7 @@ const _es = <String, String>{
   'Started and not finished': 'Empezados y no terminados',
   'Statistics': 'Estadísticas',
   'Sting': 'Cuña',
+  'Stop': 'Detener',
   'Stop at the end of the chapter (if available)':
       'Detener al final del capítulo (si está disponible)',
   'Stop at the end of the episode': 'Detener al final del episodio',
@@ -3136,6 +3139,7 @@ const _it = <String, String>{
   'Started and not finished': 'Iniziati e non finiti',
   'Statistics': 'Statistiche',
   'Sting': 'Stacco',
+  'Stop': 'Interrompi',
   'Stop at the end of the chapter (if available)':
       'Ferma alla fine del capitolo (se disponibile)',
   'Stop at the end of the episode': 'Ferma alla fine dell’episodio',
@@ -3960,6 +3964,7 @@ const _pt = <String, String>{
   'Started and not finished': 'Começados e não terminados',
   'Statistics': 'Estatísticas',
   'Sting': 'Vinheta',
+  'Stop': 'Parar',
   'Stop at the end of the chapter (if available)':
       'Parar no fim do capítulo (se disponível)',
   'Stop at the end of the episode': 'Parar no fim do episódio',
@@ -4779,6 +4784,7 @@ const _nl = <String, String>{
   'Started and not finished': 'Begonnen en niet afgerond',
   'Statistics': 'Statistieken',
   'Sting': 'Sting',
+  'Stop': 'Stoppen',
   'Stop at the end of the chapter (if available)':
       'Stoppen aan het einde van het hoofdstuk (indien beschikbaar)',
   'Stop at the end of the episode': 'Stoppen aan het einde van de aflevering',
@@ -5577,6 +5583,7 @@ const _zh = <String, String>{
   'Started and not finished': '已开始且未听完',
   'Statistics': '统计',
   'Sting': '过场音',
+  'Stop': '停止',
   'Stop at the end of the chapter (if available)': '在章节结束时停止（如果有）',
   'Stop at the end of the episode': '在本集结束时停止',
   'Stop keeping this show updated': '不再更新',
@@ -6382,6 +6389,7 @@ const _hi = <String, String>{
   'Started and not finished': 'शुरू किए और पूरे नहीं',
   'Statistics': 'आँकड़े',
   'Sting': 'स्टिंग',
+  'Stop': 'रोकें',
   'Stop at the end of the chapter (if available)':
       'अध्याय के अंत पर रोकें (यदि उपलब्ध हो)',
   'Stop at the end of the episode': 'एपिसोड के अंत पर रोकें',
@@ -7200,6 +7208,7 @@ const _id = <String, String>{
   'Started and not finished': 'Dimulai dan belum selesai',
   'Statistics': 'Statistik',
   'Sting': 'Sting',
+  'Stop': 'Berhenti',
   'Stop at the end of the chapter (if available)':
       'Berhenti di akhir bab (jika ada)',
   'Stop at the end of the episode': 'Berhenti di akhir episode',
@@ -8008,6 +8017,7 @@ const _ja = <String, String>{
   'Started and not finished': '開始済みで未完了',
   'Statistics': '統計',
   'Sting': 'ステイング',
+  'Stop': '停止',
   'Stop at the end of the chapter (if available)': 'チャプターの終わりで停止（ある場合）',
   'Stop at the end of the episode': '本編の終わりで停止',
   'Stop keeping this show updated': '更新をやめる',
@@ -8807,6 +8817,7 @@ const _ko = <String, String>{
   'Started and not finished': '시작했고 끝나지 않음',
   'Statistics': '통계',
   'Sting': '스팅',
+  'Stop': '중지',
   'Stop at the end of the chapter (if available)': '챕터 끝에서 중지 (있을 때)',
   'Stop at the end of the episode': '본편 끝에서 중지',
   'Stop keeping this show updated': '업데이트 중지',
@@ -9618,6 +9629,7 @@ const _ru = <String, String>{
   'Started and not finished': 'Начатые и не законченные',
   'Statistics': 'Статистика',
   'Sting': 'Отбивка',
+  'Stop': 'Остановить',
   'Stop at the end of the chapter (if available)':
       'Остановить в конце главы (если она есть)',
   'Stop at the end of the episode': 'Остановить в конце выпуска',
@@ -10434,6 +10446,7 @@ const _tr = <String, String>{
   'Started and not finished': 'Başlanmış ve bitmemiş',
   'Statistics': 'İstatistikler',
   'Sting': 'Ara ses',
+  'Stop': 'Durdur',
   'Stop at the end of the chapter (if available)':
       'Kısım sonunda durdur (varsa)',
   'Stop at the end of the episode': 'Bölümün sonunda durdur',
@@ -11247,6 +11260,7 @@ const _ar = <String, String>{
   'Started and not finished': 'بدأت ولم تكتمل',
   'Statistics': 'الإحصاءات',
   'Sting': 'فاصل صوتي',
+  'Stop': 'إيقاف',
   'Stop at the end of the chapter (if available)':
       'التوقف عند نهاية الفصل (إن وُجد)',
   'Stop at the end of the episode': 'التوقف عند نهاية الحلقة',
@@ -12057,6 +12071,7 @@ const _pl = <String, String>{
   'Started and not finished': 'Rozpoczęte i niedokończone',
   'Statistics': 'Statystyki',
   'Sting': 'Przerywnik',
+  'Stop': 'Zatrzymaj',
   'Stop at the end of the chapter (if available)':
       'Zatrzymaj na końcu rozdziału (jeśli jest)',
   'Stop at the end of the episode': 'Zatrzymaj na końcu odcinka',

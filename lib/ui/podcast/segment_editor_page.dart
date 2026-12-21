@@ -676,6 +676,14 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                   )
                   .value ??
               const <PodcastPassageRow>[];
+    final playingThis =
+        target != null &&
+        ref.watch(
+          playerProvider.select(
+            (state) =>
+                state.playing && state.episodeId == target.entry.episode.id,
+          ),
+        );
     final editing = _creating || _activeId != null;
     final shaping = editing && !_awaitingBounds;
     final canName = _creating || _activeTemplateId != null;
@@ -775,6 +783,10 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                         });
                       },
                       onListen: _listen,
+                      playing: playingThis,
+                      onStop: () => unawaited(
+                        ref.read(playerProvider.notifier).stopPlayback(),
+                      ),
                     ),
                   ),
                   EpisodePassageSelect(

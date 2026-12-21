@@ -967,6 +967,42 @@ void main() {
       expect(find.text('0:32.000'), findsOneWidget);
     });
 
+    testWidgets('Arrêter apparaît pendant la lecture et coupe l’écoute', (
+      tester,
+    ) async {
+      var stopped = 0;
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: envelope,
+              durationMs: 60000,
+              startMs: 20000,
+              endMs: 30000,
+              preview: false,
+              playing: true,
+              onStop: () => stopped++,
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Écouter'), findsNothing);
+      expect(find.text('Arrêter'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('segment-stop-playback')));
+      expect(stopped, 1);
+    });
+
+    testWidgets('Arrêter reste caché tant que l’épisode ne joue pas', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(find.text('Écouter'), findsOneWidget);
+      expect(find.text('Arrêter'), findsNothing);
+    });
+
     testWidgets('Écouter reste caché tant que la portion n’est pas créée', (
       tester,
     ) async {
