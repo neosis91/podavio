@@ -93,6 +93,9 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
   /// Vrai dès que cet épisode a joué depuis l’ouverture de la page.
   var _playbackStarted = false;
 
+  /// Curseur de lecture posé hors création et hors édition.
+  int? _playCursorMs;
+
   @override
   void initState() {
     super.initState();
@@ -408,6 +411,12 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     return template?.label?.trim() ?? '';
   }
 
+  void _placePlayCursor(int ms) {
+    final target = _target;
+    if (target == null) return;
+    setState(() => _playCursorMs = ms.clamp(0, target.durationMs));
+  }
+
   Future<void> _listenAround(int cutMs) {
     final target = _target;
     if (target == null || !mounted) return Future.value();
@@ -692,6 +701,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
         );
     final editing = _creating || _activeId != null;
     final shaping = editing && !_awaitingBounds;
+    final browsingWave = !editing && !_awaitingBounds;
     final canName = _creating || _activeTemplateId != null;
     final theme = Theme.of(context);
     final episodeTitle = target?.entry.episode.title ?? '';
@@ -774,6 +784,8 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                       playhead: _playhead,
                       selecting: shaping,
                       preview: _activeId != null,
+                      cursorMs: browsingWave ? _playCursorMs : null,
+                      onPlaceCursor: browsingWave ? _placePlayCursor : null,
                       placing: _awaitingBounds,
                       placedMs: _firstMs,
                       onPlace: _placeBound,

@@ -49,7 +49,8 @@ class WaveformSpan {
 /// éloigne. Le pincement zoome aussi. Un clic sur
 /// une autre portion la choisit. Un appui long décale une portion entière,
 /// jusqu’à toucher la voisine. La portion déjà choisie se décale aussi
-/// par un glisser de la souris.
+/// par un glisser de la souris. Hors création et hors édition, un appui
+/// pose le curseur de lecture.
 /// L’enregistrement reste sur la page qui contient ce bloc.
 class SegmentWaveform extends StatefulWidget {
   const SegmentWaveform({
@@ -74,6 +75,8 @@ class SegmentWaveform extends StatefulWidget {
     this.playing = false,
     this.allowResume = false,
     this.onStop,
+    this.cursorMs,
+    this.onPlaceCursor,
   });
 
   final Uint8List? envelope;
@@ -125,6 +128,12 @@ class SegmentWaveform extends StatefulWidget {
 
   /// Arrête la lecture de l’épisode en cours.
   final VoidCallback? onStop;
+
+  /// Curseur de lecture posé hors création et hors édition.
+  final int? cursorMs;
+
+  /// Pose le curseur de lecture. Absent pendant la création et l’édition.
+  final ValueChanged<int>? onPlaceCursor;
 
   @override
   State<SegmentWaveform> createState() => _SegmentWaveformState();
@@ -663,6 +672,10 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
       _listenAround(_boundOf(handle));
       return;
     }
+    if (widget.onPlaceCursor != null) {
+      widget.onPlaceCursor!(_msAt(position.dx, width));
+      return;
+    }
     final hit = _spanAt(_msAt(position.dx, width));
     if (hit != null &&
         !hit.active &&
@@ -701,6 +714,16 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (widget.onPlaceCursor != null && widget.cursorMs != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              '${context.tr('Cursor')} ${_clock(widget.cursorMs!)}',
+              style: timeStyle,
+            ),
+          ),
+        if (widget.onPlaceCursor != null && widget.cursorMs != null)
+          const SizedBox(height: 6),
         if (widget.selecting)
           Row(
             children: [
@@ -828,6 +851,18 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                               child: const SizedBox.expand(),
                             ),
                           ),
+                        if (widget.cursorMs != null)
+                          RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _CursorPainter(
+                                viewStartMs: _viewStart,
+                                viewEndMs: _viewEnd,
+                                cursorMs: widget.cursorMs!,
+                                color: scheme.primary,
+                              ),
+                              child: const SizedBox.expand(),
+                            ),
+                          ),
                       ],
                     ),
                   );
@@ -840,6 +875,13 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(context.tr('Analyse the episode to see its waveform.')),
+          ),
+        if (widget.onPlaceCursor != null && widget.cursorMs == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              context.tr('Tap the waveform to place the playback cursor.'),
+            ),
           ),
         Row(
           children: [
@@ -869,7 +911,8 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
         ),
         if ((widget.preview ?? widget.selecting) ||
             (widget.playing && widget.onStop != null) ||
-            _resumeVisible)
+            _resumeVisible ||
+            (widget.onPlaceCursor != null && widget.cursorMs != null))
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: Wrap(
@@ -882,6 +925,14 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                     label: Text(context.tr('Preview')),
                     onPressed: () =>
                         widget.onListen(widget.startMs, widget.endMs),
+                  ),
+                if (widget.onPlaceCursor != null && widget.cursorMs != null)
+                  FilledButton.tonalIcon(
+                    key: const Key('segment-play-from-cursor'),
+                    icon: const Icon(Icons.play_arrow),
+                    label: Text(context.tr('Play from cursor')),
+                    onPressed: () =>
+                        widget.onListen(widget.cursorMs!, widget.durationMs),
                   ),
                 if (_resumeVisible)
                   FilledButton.tonalIcon(
@@ -1176,6 +1227,44 @@ class _PlayheadPainter extends CustomPainter {
         old.viewEndMs != viewEndMs ||
         old.playheadMs != playheadMs ||
         old.playheadColor != playheadColor;
+  }
+}
+
+class _CursorPainter extends CustomPainter {
+  const _CursorPainter({
+    required this.viewStartMs,
+    required this.viewEndMs,
+    required this.cursorMs,
+    required this.color,
+  });
+
+  final int viewStartMs;
+  final int viewEndMs;
+  final int cursorMs;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = _xInView(cursorMs, viewStartMs, viewEndMs, size.width);
+    if (x < 0 || x > size.width) return;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2;
+    canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    final tip = Path()
+      ..moveTo(x - 6, 0)
+      ..lineTo(x + 6, 0)
+      ..lineTo(x, 8)
+      ..close();
+    canvas.drawPath(tip, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_CursorPainter old) {
+    return old.viewStartMs != viewStartMs ||
+        old.viewEndMs != viewEndMs ||
+        old.cursorMs != cursorMs ||
+        old.color != color;
   }
 }
 

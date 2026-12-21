@@ -1025,15 +1025,16 @@ void main() {
       expect(listened, [(25000, 30000)]);
     });
 
-    testWidgets('Reprendre reste caché tant que la lecture n’a pas été lancée', (
-      tester,
-    ) async {
-      final playhead = ValueNotifier<int?>(25000);
-      addTearDown(playhead.dispose);
-      await pump(tester, playhead: playhead);
-      expect(find.text('Écouter'), findsOneWidget);
-      expect(find.text('Reprendre'), findsNothing);
-    });
+    testWidgets(
+      'Reprendre reste caché tant que la lecture n’a pas été lancée',
+      (tester) async {
+        final playhead = ValueNotifier<int?>(25000);
+        addTearDown(playhead.dispose);
+        await pump(tester, playhead: playhead);
+        expect(find.text('Écouter'), findsOneWidget);
+        expect(find.text('Reprendre'), findsNothing);
+      },
+    );
 
     testWidgets('Reprendre reste caché hors du passage ou pendant la lecture', (
       tester,
@@ -1077,6 +1078,61 @@ void main() {
       );
       expect(find.text('Reprendre'), findsNothing);
       expect(find.text('Arrêter'), findsOneWidget);
+    });
+
+    testWidgets('hors édition, un appui pose le curseur et lit depuis lui', (
+      tester,
+    ) async {
+      final listened = <(int, int)>[];
+      int? cursor;
+      var activated = 0;
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => SegmentWaveform(
+                envelope: envelope,
+                durationMs: 60000,
+                startMs: 0,
+                endMs: 0,
+                selecting: false,
+                preview: false,
+                cursorMs: cursor,
+                others: const [
+                  WaveformSpan(
+                    id: 7,
+                    startMs: 20000,
+                    endMs: 30000,
+                    color: Color(0xFF00D400),
+                  ),
+                ],
+                onActivate: (_) => activated++,
+                onPlaceCursor: (ms) => setState(() => cursor = ms),
+                onBounds: (_, _) {},
+                onListen: (from, to) async => listened.add((from, to)),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.text('Touchez l’onde pour poser le curseur de lecture.'),
+        findsOneWidget,
+      );
+      expect(find.text('Lire depuis le curseur'), findsNothing);
+
+      final box = tester.getRect(find.byKey(const Key('waveform')));
+      await tester.tapAt(Offset(box.left + box.width * 0.5, box.center.dy));
+      await tester.pump();
+      expect(cursor, isNotNull);
+      expect(cursor, greaterThan(28000));
+      expect(cursor, lessThan(32000));
+      expect(activated, 0);
+      expect(find.text('Lire depuis le curseur'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('segment-play-from-cursor')));
+      expect(listened, [(cursor, 60000)]);
     });
 
     testWidgets('Écouter reste caché tant que la portion n’est pas créée', (

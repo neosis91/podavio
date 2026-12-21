@@ -714,6 +714,8 @@ const _fr = <String, String>{
       'Touchez l’onde pour poser une borne.',
   'Tap the waveform to place the other bound.':
       'Touchez l’onde pour poser l’autre borne.',
+  'Tap the waveform to place the playback cursor.':
+      'Touchez l’onde pour poser le curseur de lecture.',
   'Teal': 'Turquoise',
   'Tech News': 'Actualités techno',
   'Technology': 'Technologie',
@@ -1536,6 +1538,8 @@ const _de = <String, String>{
       'Tippe auf die Wellenform, um eine Grenze zu setzen.',
   'Tap the waveform to place the other bound.':
       'Tippe auf die Wellenform, um die andere Grenze zu setzen.',
+  'Tap the waveform to place the playback cursor.':
+      'Tippen Sie auf die Wellenform, um den Wiedergabecursor zu setzen.',
   'Teal': 'Türkis',
   'Tech News': 'Techniknachrichten',
   'Technology': 'Technologie',
@@ -2361,6 +2365,8 @@ const _es = <String, String>{
       'Toca la forma de onda para colocar un extremo.',
   'Tap the waveform to place the other bound.':
       'Toca la forma de onda para colocar el otro extremo.',
+  'Tap the waveform to place the playback cursor.':
+      'Toca la forma de onda para colocar el cursor de reproducción.',
   'Teal': 'Turquesa',
   'Tech News': 'Noticias de tecnología',
   'Technology': 'Tecnología',
@@ -3182,6 +3188,8 @@ const _it = <String, String>{
       'Tocca la forma d’onda per posare un estremo.',
   'Tap the waveform to place the other bound.':
       'Tocca la forma d’onda per posare l’altro estremo.',
+  'Tap the waveform to place the playback cursor.':
+      'Tocca la forma d’onda per posizionare il cursore di riproduzione.',
   'Teal': 'Turchese',
   'Tech News': 'Notizie di tecnologia',
   'Technology': 'Tecnologia',
@@ -4007,6 +4015,8 @@ const _pt = <String, String>{
       'Toque na forma de onda para marcar um extremo.',
   'Tap the waveform to place the other bound.':
       'Toque na forma de onda para marcar o outro extremo.',
+  'Tap the waveform to place the playback cursor.':
+      'Toque na forma de onda para colocar o cursor de reprodução.',
   'Teal': 'Turquesa',
   'Tech News': 'Notícias de tecnologia',
   'Technology': 'Tecnologia',
@@ -4828,6 +4838,8 @@ const _nl = <String, String>{
       'Tik op de golfvorm om een grens te plaatsen.',
   'Tap the waveform to place the other bound.':
       'Tik op de golfvorm om de andere grens te plaatsen.',
+  'Tap the waveform to place the playback cursor.':
+      'Tik op de golfvorm om de afspeelcursor te plaatsen.',
   'Teal': 'Turkoois',
   'Tech News': 'Technieuws',
   'Technology': 'Technologie',
@@ -5624,6 +5636,7 @@ const _zh = <String, String>{
   'Tap a device to view it or disconnect it.': '点按设备即可查看或断开。',
   'Tap the waveform to place one bound.': '点按波形以放置一个端点。',
   'Tap the waveform to place the other bound.': '点按波形以放置另一个端点。',
+  'Tap the waveform to place the playback cursor.': '点按波形以放置播放光标。',
   'Teal': '青色',
   'Tech News': '科技新闻',
   'Technology': '科技',
@@ -6435,6 +6448,8 @@ const _hi = <String, String>{
       'एक छोर रखने के लिए तरंग पर टैप करें।',
   'Tap the waveform to place the other bound.':
       'दूसरा छोर रखने के लिए तरंग पर टैप करें।',
+  'Tap the waveform to place the playback cursor.':
+      'प्लेबैक कर्सर रखने के लिए तरंग पर टैप करें।',
   'Teal': 'टील',
   'Tech News': 'तकनीक समाचार',
   'Technology': 'तकनीक',
@@ -7255,6 +7270,8 @@ const _id = <String, String>{
       'Ketuk bentuk gelombang untuk menempatkan satu batas.',
   'Tap the waveform to place the other bound.':
       'Ketuk bentuk gelombang untuk menempatkan batas lainnya.',
+  'Tap the waveform to place the playback cursor.':
+      'Ketuk gelombang untuk menempatkan kursor pemutaran.',
   'Teal': 'Teal',
   'Tech News': 'Berita teknologi',
   'Technology': 'Teknologi',
@@ -8061,6 +8078,7 @@ const _ja = <String, String>{
   'Tap a device to view it or disconnect it.': 'デバイスをタップして表示するか、切断します。',
   'Tap the waveform to place one bound.': '波形をタップして端を置きます。',
   'Tap the waveform to place the other bound.': '波形をタップしてもう一方の端を置きます。',
+  'Tap the waveform to place the playback cursor.': '波形をタップして再生カーソルを置きます。',
   'Teal': 'ティール',
   'Tech News': 'テックニュース',
   'Technology': 'テクノロジー',
@@ -8862,6 +8880,7 @@ const _ko = <String, String>{
   'Tap a device to view it or disconnect it.': '기기를 눌러 보거나 연결을 끊으세요.',
   'Tap the waveform to place one bound.': '파형을 눌러 한쪽 끝을 놓으세요.',
   'Tap the waveform to place the other bound.': '파형을 눌러 다른 끝을 놓으세요.',
+  'Tap the waveform to place the playback cursor.': '파형을 탭하여 재생 커서를 놓으세요.',
   'Teal': '청록',
   'Tech News': '기술 뉴스',
   'Technology': '기술',
@@ -9679,6 +9698,8 @@ const _ru = <String, String>{
       'Нажмите на форму волны, чтобы поставить границу.',
   'Tap the waveform to place the other bound.':
       'Нажмите на форму волны, чтобы поставить другую границу.',
+  'Tap the waveform to place the playback cursor.':
+      'Нажмите на волну, чтобы поставить курсор воспроизведения.',
   'Teal': 'Бирюзовый',
   'Tech News': 'Новости технологий',
   'Technology': 'Технологии',
@@ -10497,6 +10518,8 @@ const _tr = <String, String>{
       'Bir ucu koymak için dalga biçimine dokunun.',
   'Tap the waveform to place the other bound.':
       'Diğer ucu koymak için dalga biçimine dokunun.',
+  'Tap the waveform to place the playback cursor.':
+      'Oynatma imlecini yerleştirmek için dalga biçimine dokunun.',
   'Teal': 'Turkuaz',
   'Tech News': 'Teknoloji haberleri',
   'Technology': 'Teknoloji',
@@ -11308,6 +11331,8 @@ const _ar = <String, String>{
   'Tap the waveform to place one bound.': 'انقر على شكل الموجة لوضع طرف.',
   'Tap the waveform to place the other bound.':
       'انقر على شكل الموجة لوضع الطرف الآخر.',
+  'Tap the waveform to place the playback cursor.':
+      'المس الموجة لوضع مؤشر التشغيل.',
   'Teal': 'أزرق مخضر',
   'Tech News': 'أخبار التقنية',
   'Technology': 'تقنية',
@@ -12124,6 +12149,8 @@ const _pl = <String, String>{
       'Stuknij przebieg, aby postawić granicę.',
   'Tap the waveform to place the other bound.':
       'Stuknij przebieg, aby postawić drugą granicę.',
+  'Tap the waveform to place the playback cursor.':
+      'Dotknij fali, aby ustawić kursor odtwarzania.',
   'Teal': 'Morski',
   'Tech News': 'Wiadomości technologiczne',
   'Technology': 'Technologia',
