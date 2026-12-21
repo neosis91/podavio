@@ -509,6 +509,7 @@
   "Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.": "लाइब्रेरी को बदल देता है। यदि फ़ाइलें अभी इस फ़ोन पर हैं तो डाउनलोड किए एपिसोड रहेंगे। ऐप की सेटिंग नहीं बदलती।",
   "Restore backup": "बैकअप पुनर्स्थापित करें",
   "Restore your library from a backup": "बैकअप से लाइब्रेरी वापस लाएँ",
+  "Resume": "फिर से चलाएँ",
   "Retry": "फिर कोशिश करें",
   "Review detected segments and choose what to skip": "पाए गए खंड देखें और चुनें कि क्या छोड़ना है",
   "Rewind": "पीछे",

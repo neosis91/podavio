@@ -90,6 +90,9 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
   final _name = TextEditingController();
   final _playhead = ValueNotifier<int?>(null);
 
+  /// Vrai dès que cet épisode a joué depuis l’ouverture de la page.
+  var _playbackStarted = false;
+
   @override
   void initState() {
     super.initState();
@@ -113,6 +116,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     final player = ref.read(playerProvider);
     if (target != null && player.episodeId == target.entry.episode.id) {
       _playhead.value = player.position.inMilliseconds;
+      if (player.playing) _playbackStarted = true;
     }
     final name = await _labelFor(target?.segment?.templateId);
     if (!mounted) return;
@@ -657,9 +661,11 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     final target = _target;
     if (target != null) {
       ref.listen(playerProvider, (_, state) {
-        _playhead.value = state.episodeId == target.entry.episode.id
-            ? state.position.inMilliseconds
-            : null;
+        final thisEpisode = state.episodeId == target.entry.episode.id;
+        _playhead.value = thisEpisode ? state.position.inMilliseconds : null;
+        if (thisEpisode && state.playing && !_playbackStarted) {
+          setState(() => _playbackStarted = true);
+        }
       });
     }
     final segments = target == null
@@ -784,6 +790,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                       },
                       onListen: _listen,
                       playing: playingThis,
+                      allowResume: _playbackStarted,
                       onStop: () => unawaited(
                         ref.read(playerProvider.notifier).stopPlayback(),
                       ),

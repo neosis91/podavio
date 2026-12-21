@@ -509,6 +509,7 @@
   "Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.": "替换资料库。如果文件仍在这部手机上，已下载的正片会保留。应用设置保持不变。",
   "Restore backup": "恢复备份",
   "Restore your library from a backup": "从备份恢复资料库",
+  "Resume": "继续",
   "Retry": "重试",
   "Review detected segments and choose what to skip": "查看检测到的分段，并选择要跳过的内容",
   "Rewind": "快退",

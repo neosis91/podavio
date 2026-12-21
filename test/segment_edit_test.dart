@@ -1003,6 +1003,82 @@ void main() {
       expect(find.text('Arrêter'), findsNothing);
     });
 
+    testWidgets('Reprendre relit le passage depuis la position en pause', (
+      tester,
+    ) async {
+      final listened = <(int, int)>[];
+      final playhead = ValueNotifier<int?>(25000);
+      addTearDown(playhead.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _WaveHost(
+            envelope: Uint8List(60000 ~/ 20),
+            playhead: playhead,
+            allowResume: true,
+            onListen: (from, to) async => listened.add((from, to)),
+            onSave: (_, _) {},
+          ),
+        ),
+      );
+      expect(find.text('Reprendre'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('segment-resume-playback')));
+      expect(listened, [(25000, 30000)]);
+    });
+
+    testWidgets('Reprendre reste caché tant que la lecture n’a pas été lancée', (
+      tester,
+    ) async {
+      final playhead = ValueNotifier<int?>(25000);
+      addTearDown(playhead.dispose);
+      await pump(tester, playhead: playhead);
+      expect(find.text('Écouter'), findsOneWidget);
+      expect(find.text('Reprendre'), findsNothing);
+    });
+
+    testWidgets('Reprendre reste caché hors du passage ou pendant la lecture', (
+      tester,
+    ) async {
+      final playhead = ValueNotifier<int?>(12000);
+      addTearDown(playhead.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _WaveHost(
+            envelope: Uint8List(60000 ~/ 20),
+            playhead: playhead,
+            allowResume: true,
+            onListen: (_, _) async {},
+            onSave: (_, _) {},
+          ),
+        ),
+      );
+      expect(find.text('Reprendre'), findsNothing);
+
+      playhead.value = 25000;
+      await tester.pump();
+      expect(find.text('Reprendre'), findsOneWidget);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: Uint8List(60000 ~/ 20),
+              durationMs: 60000,
+              startMs: 20000,
+              endMs: 30000,
+              playhead: playhead,
+              playing: true,
+              allowResume: true,
+              onStop: () {},
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Reprendre'), findsNothing);
+      expect(find.text('Arrêter'), findsOneWidget);
+    });
+
     testWidgets('Écouter reste caché tant que la portion n’est pas créée', (
       tester,
     ) async {
@@ -1186,11 +1262,13 @@ class _WaveHost extends StatefulWidget {
     required this.onSave,
     this.playhead,
     this.others = const [],
+    this.allowResume = false,
   });
 
   final Uint8List envelope;
   final ValueNotifier<int?>? playhead;
   final List<WaveformSpan> others;
+  final bool allowResume;
   final Future<void> Function(int from, int to) onListen;
   final void Function(int start, int end) onSave;
 
@@ -1239,6 +1317,7 @@ class _WaveHostState extends State<_WaveHost> {
             endMs: _end,
             playhead: widget.playhead,
             others: widget.others,
+            allowResume: widget.allowResume,
             onBounds: (start, end) => setState(() {
               _start = start;
               _end = end;

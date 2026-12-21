@@ -509,6 +509,7 @@
   "Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.": "ライブラリを置き換えます。ファイルがまだこの電話にあるダウンロード済みの本編は残ります。アプリの設定はそのままです。",
   "Restore backup": "バックアップを復元",
   "Restore your library from a backup": "バックアップからライブラリを復元します",
+  "Resume": "再開",
   "Retry": "再試行",
   "Review detected segments and choose what to skip": "検出されたセグメントを確認し、スキップするものを選んでください",
   "Rewind": "巻き戻し",

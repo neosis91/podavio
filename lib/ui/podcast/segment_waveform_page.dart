@@ -72,6 +72,7 @@ class SegmentWaveform extends StatefulWidget {
     this.preserveView = false,
     this.onActivate,
     this.playing = false,
+    this.allowResume = false,
     this.onStop,
   });
 
@@ -82,7 +83,7 @@ class SegmentWaveform extends StatefulWidget {
   final void Function(int startMs, int endMs) onBounds;
   final PassageListener onListen;
 
-  /// Position de lecture dans cet épisode, `null` s’il ne joue pas.
+  /// Position de lecture dans cet épisode, `null` si un autre joue.
   final ValueListenable<int?>? playhead;
 
   /// Couleur du passage. Sans elle, les traits restent neutres.
@@ -118,6 +119,9 @@ class SegmentWaveform extends StatefulWidget {
 
   /// Vrai pendant la lecture de cet épisode : le bouton Arrêter apparaît.
   final bool playing;
+
+  /// Vrai une fois la lecture lancée : Reprendre peut alors apparaître.
+  final bool allowResume;
 
   /// Arrête la lecture de l’épisode en cours.
   final VoidCallback? onStop;
@@ -169,6 +173,10 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
 
   var _settled = false;
 
+  /// Tête de lecture suivie pour afficher Reprendre sans tout reconstruire.
+  ValueListenable<int?>? _playheadListened;
+  var _resumeVisible = false;
+
   Uint8List? _cachedEnvelope;
   var _cachedViewStart = 0;
   var _cachedViewEnd = 0;
@@ -202,18 +210,53 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   @override
   void initState() {
     super.initState();
+    _attachPlayhead();
+    _resumeVisible = _canResume;
     _frame();
   }
 
   @override
   void dispose() {
+    _playheadListened?.removeListener(_onPlayhead);
     _shiftTimer?.cancel();
     super.dispose();
+  }
+
+  void _attachPlayhead() {
+    final next = widget.playhead;
+    if (identical(next, _playheadListened)) return;
+    _playheadListened?.removeListener(_onPlayhead);
+    _playheadListened = next;
+    _playheadListened?.addListener(_onPlayhead);
+  }
+
+  /// Position dans le passage, lecture en pause : on peut reprendre ici.
+  int? get _resumeMs {
+    if (!widget.allowResume || widget.playing) return null;
+    if (!(widget.preview ?? widget.selecting)) return null;
+    final pos = widget.playhead?.value;
+    if (pos == null) return null;
+    if (pos < widget.startMs || pos >= widget.endMs) return null;
+    return pos;
+  }
+
+  bool get _canResume => _resumeMs != null;
+
+  void _onPlayhead() {
+    final show = _canResume;
+    if (show == _resumeVisible) return;
+    setState(() => _resumeVisible = show);
+  }
+
+  void _syncResume() {
+    _attachPlayhead();
+    _resumeVisible = _canResume;
   }
 
   @override
   void didUpdateWidget(SegmentWaveform oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _syncResume();
     if (_shifting) return;
     if (oldWidget.preserveView && !widget.preserveView) {
       _dragging = null;
@@ -825,7 +868,8 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
           ],
         ),
         if ((widget.preview ?? widget.selecting) ||
-            (widget.playing && widget.onStop != null))
+            (widget.playing && widget.onStop != null) ||
+            _resumeVisible)
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: Wrap(
@@ -838,6 +882,17 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
                     label: Text(context.tr('Preview')),
                     onPressed: () =>
                         widget.onListen(widget.startMs, widget.endMs),
+                  ),
+                if (_resumeVisible)
+                  FilledButton.tonalIcon(
+                    key: const Key('segment-resume-playback'),
+                    icon: const Icon(Icons.play_arrow),
+                    label: Text(context.tr('Resume')),
+                    onPressed: () {
+                      final fromMs = _resumeMs;
+                      if (fromMs == null) return;
+                      widget.onListen(fromMs, widget.endMs);
+                    },
                   ),
                 if (widget.playing && widget.onStop != null)
                   FilledButton.tonalIcon(

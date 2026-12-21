@@ -509,6 +509,7 @@
   "Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.": "보관함을 바꿉니다. 파일이 아직 이 휴대폰에 있으면 다운로드한 본편은 남습니다. 앱 설정은 그대로입니다.",
   "Restore backup": "백업 복원",
   "Restore your library from a backup": "백업에서 라이브러리를 복원하세요",
+  "Resume": "다시 시작",
   "Retry": "다시 시도",
   "Review detected segments and choose what to skip": "감지된 세그먼트를 살펴보고 건너뛸 항목을 선택하세요",
   "Rewind": "되감기",

@@ -509,6 +509,7 @@
   "Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.": "يستبدل المكتبة. تبقى الحلقات المنزّلة إذا كانت ملفاتها ما زالت على هذا الهاتف. إعدادات التطبيق لا تتغير.",
   "Restore backup": "استعادة النسخة",
   "Restore your library from a backup": "استعد مكتبتك من نسخة احتياطية",
+  "Resume": "استئناف",
   "Retry": "إعادة المحاولة",
   "Review detected segments and choose what to skip": "راجع الأجزاء المكتشفة واختر ما يُتخطى",
   "Rewind": "ترجيع",

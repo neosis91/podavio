@@ -509,6 +509,7 @@
   "Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.": "Заменяет библиотеку. Загруженные выпуски остаются, если их файлы ещё на этом телефоне. Настройки приложения не меняются.",
   "Restore backup": "Восстановить копию",
   "Restore your library from a backup": "Восстановите библиотеку из копии",
+  "Resume": "Продолжить",
   "Retry": "Повторить",
   "Review detected segments and choose what to skip": "Просмотрите найденные сегменты и выберите, что пропускать",
   "Rewind": "Назад",

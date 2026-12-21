@@ -581,6 +581,7 @@ const _fr = <String, String>{
   'Restore backup': 'Restaurer la sauvegarde',
   'Restore your library from a backup':
       'Restaurez votre bibliothèque depuis une sauvegarde',
+  'Resume': 'Reprendre',
   'Retry': 'Réessayer',
   'Review detected segments and choose what to skip':
       'Passez en revue les passages détectés et choisissez ceux à sauter',
@@ -1406,6 +1407,7 @@ const _de = <String, String>{
   'Restore backup': 'Sicherung wiederherstellen',
   'Restore your library from a backup':
       'Stellen Sie Ihre Bibliothek aus einer Sicherung wieder her',
+  'Resume': 'Fortsetzen',
   'Retry': 'Erneut versuchen',
   'Review detected segments and choose what to skip':
       'Prüfen Sie die erkannten Segmente und wählen Sie, was übersprungen wird',
@@ -2230,6 +2232,7 @@ const _es = <String, String>{
   'Restore backup': 'Restaurar copia',
   'Restore your library from a backup':
       'Restaura tu biblioteca desde una copia',
+  'Resume': 'Reanudar',
   'Retry': 'Reintentar',
   'Review detected segments and choose what to skip':
       'Revise los segmentos detectados y elija cuáles omitir',
@@ -3051,6 +3054,7 @@ const _it = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'Sostituisce la libreria. Gli episodi scaricati restano se i file sono ancora su questo telefono. Le impostazioni dell’app non cambiano.',
   'Restore backup': 'Ripristina backup',
   'Restore your library from a backup': 'Ripristina la libreria da un backup',
+  'Resume': 'Riprendi',
   'Retry': 'Riprova',
   'Review detected segments and choose what to skip':
       'Rivedi i segmenti rilevati e scegli cosa saltare',
@@ -3873,6 +3877,7 @@ const _pt = <String, String>{
   'Restore backup': 'Restaurar cópia',
   'Restore your library from a backup':
       'Restaure a biblioteca a partir de uma cópia',
+  'Resume': 'Retomar',
   'Retry': 'Tentar de novo',
   'Review detected segments and choose what to skip':
       'Reveja os segmentos detetados e escolha o que saltar',
@@ -4696,6 +4701,7 @@ const _nl = <String, String>{
   'Restore backup': 'Reservekopie terugzetten',
   'Restore your library from a backup':
       'Zet je bibliotheek terug vanuit een reservekopie',
+  'Resume': 'Hervatten',
   'Retry': 'Opnieuw',
   'Review detected segments and choose what to skip':
       'Bekijk de gevonden segmenten en kies wat wordt overgeslagen',
@@ -5502,6 +5508,7 @@ const _zh = <String, String>{
       '替换资料库。如果文件仍在这部手机上，已下载的正片会保留。应用设置保持不变。',
   'Restore backup': '恢复备份',
   'Restore your library from a backup': '从备份恢复资料库',
+  'Resume': '继续',
   'Retry': '重试',
   'Review detected segments and choose what to skip': '查看检测到的分段，并选择要跳过的内容',
   'Rewind': '快退',
@@ -6300,6 +6307,7 @@ const _hi = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'लाइब्रेरी को बदल देता है। यदि फ़ाइलें अभी इस फ़ोन पर हैं तो डाउनलोड किए एपिसोड रहेंगे। ऐप की सेटिंग नहीं बदलती।',
   'Restore backup': 'बैकअप पुनर्स्थापित करें',
   'Restore your library from a backup': 'बैकअप से लाइब्रेरी वापस लाएँ',
+  'Resume': 'फिर से चलाएँ',
   'Retry': 'फिर कोशिश करें',
   'Review detected segments and choose what to skip':
       'पाए गए खंड देखें और चुनें कि क्या छोड़ना है',
@@ -7118,6 +7126,7 @@ const _id = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'Mengganti pustaka. Episode yang diunduh tetap ada jika berkasnya masih di ponsel ini. Pengaturan aplikasi tidak berubah.',
   'Restore backup': 'Pulihkan cadangan',
   'Restore your library from a backup': 'Pulihkan pustaka dari cadangan',
+  'Resume': 'Lanjutkan',
   'Retry': 'Coba lagi',
   'Review detected segments and choose what to skip':
       'Tinjau segmen yang terdeteksi dan pilih yang dilewati',
@@ -7932,6 +7941,7 @@ const _ja = <String, String>{
       'ライブラリを置き換えます。ファイルがまだこの電話にあるダウンロード済みの本編は残ります。アプリの設定はそのままです。',
   'Restore backup': 'バックアップを復元',
   'Restore your library from a backup': 'バックアップからライブラリを復元します',
+  'Resume': '再開',
   'Retry': '再試行',
   'Review detected segments and choose what to skip':
       '検出されたセグメントを確認し、スキップするものを選んでください',
@@ -8732,6 +8742,7 @@ const _ko = <String, String>{
       '보관함을 바꿉니다. 파일이 아직 이 휴대폰에 있으면 다운로드한 본편은 남습니다. 앱 설정은 그대로입니다.',
   'Restore backup': '백업 복원',
   'Restore your library from a backup': '백업에서 라이브러리를 복원하세요',
+  'Resume': '다시 시작',
   'Retry': '다시 시도',
   'Review detected segments and choose what to skip':
       '감지된 세그먼트를 살펴보고 건너뛸 항목을 선택하세요',
@@ -9539,6 +9550,7 @@ const _ru = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'Заменяет библиотеку. Загруженные выпуски остаются, если их файлы ещё на этом телефоне. Настройки приложения не меняются.',
   'Restore backup': 'Восстановить копию',
   'Restore your library from a backup': 'Восстановите библиотеку из копии',
+  'Resume': 'Продолжить',
   'Retry': 'Повторить',
   'Review detected segments and choose what to skip':
       'Просмотрите найденные сегменты и выберите, что пропускать',
@@ -10358,6 +10370,7 @@ const _tr = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'Kitaplığın yerine geçer. Dosyaları hâlâ bu telefonda olan indirilmiş bölümler kalır. Uygulama ayarları değişmez.',
   'Restore backup': 'Yedeği geri yükle',
   'Restore your library from a backup': 'Yedekten kitaplığınızı geri yükleyin',
+  'Resume': 'Sürdür',
   'Retry': 'Yeniden dene',
   'Review detected segments and choose what to skip':
       'Bulunan kesitleri gözden geçirin ve atlanacakları seçin',
@@ -11169,6 +11182,7 @@ const _ar = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'يستبدل المكتبة. تبقى الحلقات المنزّلة إذا كانت ملفاتها ما زالت على هذا الهاتف. إعدادات التطبيق لا تتغير.',
   'Restore backup': 'استعادة النسخة',
   'Restore your library from a backup': 'استعد مكتبتك من نسخة احتياطية',
+  'Resume': 'استئناف',
   'Retry': 'إعادة المحاولة',
   'Review detected segments and choose what to skip':
       'راجع الأجزاء المكتشفة واختر ما يُتخطى',
@@ -11983,6 +11997,7 @@ const _pl = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'Zastępuje bibliotekę. Pobrane odcinki zostają, jeśli ich pliki są jeszcze na tym telefonie. Ustawienia aplikacji się nie zmieniają.',
   'Restore backup': 'Przywróć kopię',
   'Restore your library from a backup': 'Przywróć bibliotekę z kopii zapasowej',
+  'Resume': 'Wznów',
   'Retry': 'Spróbuj ponownie',
   'Review detected segments and choose what to skip':
       'Przejrzyj wykryte segmenty i wybierz, co pomijać',

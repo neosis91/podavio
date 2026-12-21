@@ -511,6 +511,7 @@
   "Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.": "Remplace la bibliothèque. Les épisodes téléchargés restent si leurs fichiers sont encore sur ce téléphone. Les réglages de l’application ne changent pas.",
   "Restore backup": "Restaurer la sauvegarde",
   "Restore your library from a backup": "Restaurez votre bibliothèque depuis une sauvegarde",
+  "Resume": "Reprendre",
   "Retry": "Réessayer",
   "Review detected segments and choose what to skip": "Passez en revue les passages détectés et choisissez ceux à sauter",
   "Rewind": "Retour rapide",
