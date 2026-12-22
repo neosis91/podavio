@@ -33,6 +33,14 @@ dans son titre, ou l’étiquette `skip-changelog`.
 - The episode segmentation page keeps unsaved edits until they are confirmed, saves a name without rewriting the shared fingerprint, and keeps ad-slot bounds and overlaps consistent after save.
 - While a passage is being created, the first bound can be played as soon as it is placed.
 
+- Linux and Windows open Podavio maximized, so the window fills the screen.
+- The full player opens episode segmentation in browse mode, with the analysis management icon instead of scissors.
+- Episode segmentation can place a playback cursor on the waveform and play from it, including inside a selected passage and next to a bound. Creating a new passage still uses taps to place the bounds.
+- Episode segmentation can resume playback from the current position inside the selected passage, once listening has started.
+- Episode segmentation can stop playback of the current episode from a button under the waveform.
+- Ads between two stings stay separate passages, so each one can be marked and named. Playback still skips the whole break, including the silence between those ads.
+
+
 
 ## 2026.12.2
 
