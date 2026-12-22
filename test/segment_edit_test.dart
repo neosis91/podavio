@@ -1123,16 +1123,110 @@ void main() {
       expect(find.text('Lire depuis le curseur'), findsNothing);
 
       final box = tester.getRect(find.byKey(const Key('waveform')));
-      await tester.tapAt(Offset(box.left + box.width * 0.5, box.center.dy));
+      // Milieu du passage 20–30 s, sur la vue de tout l’épisode.
+      await tester.tapAt(Offset(box.left + box.width * 25 / 60, box.center.dy));
       await tester.pump();
       expect(cursor, isNotNull);
-      expect(cursor, greaterThan(28000));
-      expect(cursor, lessThan(32000));
+      expect(cursor, greaterThan(23000));
+      expect(cursor, lessThan(27000));
       expect(activated, 0);
       expect(find.text('Lire depuis le curseur'), findsOneWidget);
 
+      final gesture = await tester.startGesture(
+        Offset(box.left + box.width * 25 / 60, box.center.dy),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await gesture.up();
+      await tester.pump();
+      expect(activated, 0);
+      expect(cursor, greaterThan(23000));
+      expect(cursor, lessThan(27000));
+
       await tester.tap(find.byKey(const Key('segment-play-from-cursor')));
       expect(listened, [(cursor, 60000)]);
+    });
+
+    testWidgets('en édition, un appui dans le passage pose le curseur', (
+      tester,
+    ) async {
+      int? cursor;
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => SegmentWaveform(
+                envelope: envelope,
+                durationMs: 60000,
+                startMs: 20000,
+                endMs: 30000,
+                selecting: true,
+                preview: true,
+                cursorMs: cursor,
+                onPlaceCursor: (ms) => setState(() => cursor = ms),
+                onBounds: (_, _) {},
+                onListen: (_, _) async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Lire depuis le curseur'), findsNothing);
+      final box = tester.getRect(find.byKey(const Key('waveform')));
+      final mouse = await tester.startGesture(
+        box.center,
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.up();
+      await tester.pump();
+      expect(cursor, isNotNull);
+      expect(cursor, greaterThan(20000));
+      expect(cursor, lessThan(30000));
+      expect(find.text('Lire depuis le curseur'), findsOneWidget);
+    });
+
+    testWidgets('en édition, un appui près d’une borne pose le curseur', (
+      tester,
+    ) async {
+      int? cursor;
+      final listened = <(int, int)>[];
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => SegmentWaveform(
+                envelope: envelope,
+                durationMs: 60000,
+                startMs: 20000,
+                endMs: 30000,
+                selecting: true,
+                preview: true,
+                cursorMs: cursor,
+                onPlaceCursor: (ms) => setState(() => cursor = ms),
+                onBounds: (_, _) {},
+                onListen: (from, to) async => listened.add((from, to)),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final box = tester.getRect(find.byKey(const Key('waveform')));
+      // Vue 18–32 s : le début (20 s) est au septième de la largeur.
+      final nearStart = Offset(box.left + box.width / 7 + 10, box.center.dy);
+      final mouse = await tester.startGesture(
+        nearStart,
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.up();
+      await tester.pump();
+      expect(cursor, isNotNull);
+      expect(cursor, greaterThan(19500));
+      expect(cursor, lessThan(21000));
+      expect(listened, isEmpty);
+      expect(find.text('Lire depuis le curseur'), findsOneWidget);
     });
 
     testWidgets('Écouter reste caché tant que la portion n’est pas créée', (

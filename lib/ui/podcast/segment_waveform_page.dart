@@ -49,8 +49,9 @@ class WaveformSpan {
 /// éloigne. Le pincement zoome aussi. Un clic sur
 /// une autre portion la choisit. Un appui long décale une portion entière,
 /// jusqu’à toucher la voisine. La portion déjà choisie se décale aussi
-/// par un glisser de la souris. Hors création et hors édition, un appui
-/// pose le curseur de lecture.
+/// par un glisser de la souris. Hors création d’un nouveau passage, un
+/// appui pose le curseur de lecture, y compris dans la portion choisie
+/// et près d’une borne.
 /// L’enregistrement reste sur la page qui contient ce bloc.
 class SegmentWaveform extends StatefulWidget {
   const SegmentWaveform({
@@ -505,6 +506,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
   void _armShift(double width) {
     _shiftTimer?.cancel();
     if (_dragging != null || _mouseShift) return;
+    if (widget.onPlaceCursor != null && !widget.selecting) return;
     final hit = _spanAt(_msAt(_gestureX, width));
     if (hit == null) return;
     if (!hit.active && (hit.id == null || widget.onActivate == null)) return;
@@ -668,7 +670,7 @@ class _SegmentWaveformState extends State<SegmentWaveform> {
       widget.onPlace?.call(_msAt(position.dx, width));
       return;
     }
-    if (handle != null) {
+    if (handle != null && widget.onPlaceCursor == null) {
       _listenAround(_boundOf(handle));
       return;
     }

@@ -93,7 +93,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
   /// Vrai dès que cet épisode a joué depuis l’ouverture de la page.
   var _playbackStarted = false;
 
-  /// Curseur de lecture posé hors création et hors édition.
+  /// Curseur de lecture posé hors création d’un nouveau passage.
   int? _playCursorMs;
 
   @override
@@ -441,13 +441,12 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     return ref.read(databaseProvider).skipSegmentById(id);
   }
 
-  Future<void> _adoptSaved(int id, {required String typedName}) async {
+  Future<void> _adoptSaved(int id) async {
     final database = ref.read(databaseProvider);
     final stored = await database.skipSegmentById(id);
     if (stored == null || !mounted) return;
     final name = await _labelFor(stored.templateId);
     if (!mounted) return;
-    final dropped = stored.templateId == null && typedName.trim().isNotEmpty;
     setState(() {
       _placing = false;
       _awaitingBounds = false;
@@ -464,12 +463,6 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
       _originName = name;
       _activeTemplateId = stored.templateId;
     });
-    if (dropped && mounted) {
-      showMessage(
-        context,
-        context.tr('This ad between stings has no shared name.'),
-      );
-    }
   }
 
   Future<bool> _save({
@@ -508,12 +501,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
       final stored = await database.skipSegmentById(created.segmentId!);
       final templateId = stored?.templateId;
       if (widget.browsing && mounted) {
-        await _adoptSaved(created.segmentId!, typedName: name);
-      } else if (templateId == null && name.trim().isNotEmpty && mounted) {
-        showMessage(
-          context,
-          context.tr('This ad between stings has no shared name.'),
-        );
+        await _adoptSaved(created.segmentId!);
       }
       unawaited(
         _searchPassage(
@@ -572,7 +560,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
         );
       }
       if (widget.browsing && mounted) {
-        await _adoptSaved(id, typedName: name);
+        await _adoptSaved(id);
       }
     }
     unawaited(ref.read(playerProvider.notifier).reloadSkipSegments());
@@ -701,7 +689,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
         );
     final editing = _creating || _activeId != null;
     final shaping = editing && !_awaitingBounds;
-    final browsingWave = !editing && !_awaitingBounds;
+    final placingCursor = !_creating && !_awaitingBounds;
     final canName = _creating || _activeTemplateId != null;
     final theme = Theme.of(context);
     final episodeTitle = target?.entry.episode.title ?? '';
@@ -773,19 +761,21 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                               color: Color(skipKindArgb(row.kind)),
                             ),
                       ],
-                      onActivate: (id) {
-                        for (final row in segments) {
-                          if (row.id == id) {
-                            _select(row);
-                            return;
-                          }
-                        }
-                      },
+                      onActivate: placingCursor
+                          ? null
+                          : (id) {
+                              for (final row in segments) {
+                                if (row.id == id) {
+                                  _select(row);
+                                  return;
+                                }
+                              }
+                            },
                       playhead: _playhead,
                       selecting: shaping,
                       preview: _activeId != null,
-                      cursorMs: browsingWave ? _playCursorMs : null,
-                      onPlaceCursor: browsingWave ? _placePlayCursor : null,
+                      cursorMs: placingCursor ? _playCursorMs : null,
+                      onPlaceCursor: placingCursor ? _placePlayCursor : null,
                       placing: _awaitingBounds,
                       placedMs: _firstMs,
                       onPlace: _placeBound,

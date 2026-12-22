@@ -8,6 +8,7 @@ class SkipCandidate {
     required this.endMs,
     required this.kind,
     this.networkSting = false,
+    this.slotSting = false,
   });
 
   final int id;
@@ -17,6 +18,9 @@ class SkipCandidate {
 
   /// Virgule de réseau. Elle se saute avec les pubs, même séparée d’un silence.
   final bool networkSting;
+
+  /// Virgule qui encadre un bloc de pubs. Le saut couvre alors tout l’intervalle.
+  final bool slotSting;
 
   bool contains(int positionMs) {
     return positionMs >= startMs && positionMs < endMs;
@@ -64,6 +68,7 @@ SkipDecision? decideSkipSegment({
     for (final segment in segments) {
       if (segment.contains(positionMs)) heldIds.add(segment.id);
     }
+    _holdStingAdBreak(positionMs, segments, heldIds);
   }
   SkipCandidate? chosen;
   for (final segment in segments) {
@@ -73,12 +78,96 @@ SkipDecision? decideSkipSegment({
     if (!segment.contains(positionMs)) continue;
     if (chosen == null || segment.endMs > chosen.endMs) chosen = segment;
   }
+  final breakSkip = _stingAdBreakSkip(
+    positionMs: positionMs,
+    segments: segments,
+    kinds: autoSkipKinds,
+    heldIds: heldIds,
+  );
+  if (breakSkip != null) return breakSkip;
   if (chosen == null) return null;
   return SkipDecision(
     segmentId: chosen.id,
     seekToMs: _contiguousSkipEnd(chosen, segments, autoSkipKinds),
     returnToMs: positionMs,
   );
+}
+
+/// Bloc entre deux virgules qui contient au moins une pub.
+///
+/// Le saut va jusqu’à la fin de la virgule de fermeture, même dans le
+/// silence entre deux pubs. Les pubs restent des passages distincts.
+SkipDecision? _stingAdBreakSkip({
+  required int positionMs,
+  required List<SkipCandidate> segments,
+  required Set<SkipSegmentKind> kinds,
+  required Set<int> heldIds,
+}) {
+  if (!kinds.contains(SkipSegmentKind.ad)) return null;
+  const maxGapMs = 120000;
+  SkipCandidate? before;
+  for (final row in segments) {
+    if (!row.slotSting || row.endMs <= row.startMs) continue;
+    if (row.endMs <= positionMs &&
+        (before == null || row.endMs > before.endMs)) {
+      before = row;
+    }
+    if (row.contains(positionMs)) {
+      if (before == null || row.endMs > before.endMs) before = row;
+    }
+  }
+  if (before == null) return null;
+  SkipCandidate? after;
+  for (final row in segments) {
+    if (!row.slotSting || row.endMs <= row.startMs) continue;
+    if (row.id == before.id) continue;
+    if (row.startMs >= before.endMs &&
+        (after == null || row.startMs < after.startMs)) {
+      after = row;
+    }
+  }
+  if (after == null) return null;
+  final gap = after.startMs - before.endMs;
+  if (gap <= 0 || gap > maxGapMs) return null;
+  if (positionMs < before.startMs || positionMs >= after.endMs) return null;
+  if (heldIds.contains(before.id) || heldIds.contains(after.id)) return null;
+
+  SkipCandidate? ad;
+  for (final row in segments) {
+    if (row.kind != SkipSegmentKind.ad) continue;
+    if (row.endMs <= row.startMs) continue;
+    if (row.endMs <= before.endMs || row.startMs >= after.startMs) continue;
+    if (heldIds.contains(row.id)) return null;
+    if (ad == null || row.startMs < ad.startMs) ad = row;
+  }
+  if (ad == null) return null;
+  return SkipDecision(
+    segmentId: ad.id,
+    seekToMs: after.endMs,
+    returnToMs: positionMs,
+  );
+}
+
+void _holdStingAdBreak(
+  int positionMs,
+  List<SkipCandidate> segments,
+  Set<int> heldIds,
+) {
+  final skip = _stingAdBreakSkip(
+    positionMs: positionMs,
+    segments: segments,
+    kinds: const {SkipSegmentKind.ad},
+    heldIds: heldIds,
+  );
+  if (skip == null) return;
+  for (final row in segments) {
+    if (row.endMs <= row.startMs) continue;
+    if (row.startMs >= skip.seekToMs) continue;
+    if (row.endMs <= positionMs && !row.contains(positionMs)) continue;
+    if (row.kind == SkipSegmentKind.ad || row.slotSting) {
+      heldIds.add(row.id);
+    }
+  }
 }
 
 bool _skipsWithAds(SkipCandidate segment, Set<SkipSegmentKind> kinds) {

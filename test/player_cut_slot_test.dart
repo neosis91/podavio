@@ -84,7 +84,7 @@ void main() {
     );
   });
 
-  test('a finished analysis shows the scissors', () {
+  test('a finished analysis shows episode segmentation', () {
     expect(
       playerCutChoice(
         downloaded: true,

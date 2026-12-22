@@ -14,6 +14,7 @@ import '../data/feed_service.dart';
 import '../data/http_auth.dart';
 import '../data/online_status.dart';
 import '../data/providers.dart';
+import '../data/segment_edit.dart';
 import '../data/skip_segments.dart';
 import '../settings/global_skip.dart';
 import '../settings/settings_controller.dart';
@@ -1678,6 +1679,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
           endMs: row.endMs,
           kind: row.kind,
           networkSting: stingSkipsWithAds(row.kind, row.source),
+          slotSting: stingCountsForAdSlot(row),
         ),
     ];
   }

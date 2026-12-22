@@ -616,6 +616,62 @@ void main() {
     expect(plain, isNull);
   });
 
+  test('two ads between stings skip as one break', () {
+    const segments = [
+      SkipCandidate(
+        id: 1,
+        startMs: 10000,
+        endMs: 12000,
+        kind: SkipSegmentKind.sting,
+        networkSting: true,
+        slotSting: true,
+      ),
+      SkipCandidate(
+        id: 2,
+        startMs: 15000,
+        endMs: 22000,
+        kind: SkipSegmentKind.ad,
+      ),
+      SkipCandidate(
+        id: 3,
+        startMs: 26000,
+        endMs: 36000,
+        kind: SkipSegmentKind.ad,
+      ),
+      SkipCandidate(
+        id: 4,
+        startMs: 40000,
+        endMs: 42000,
+        kind: SkipSegmentKind.sting,
+        networkSting: true,
+        slotSting: true,
+      ),
+    ];
+    final firstAd = decideSkipSegment(
+      positionMs: 16000,
+      previousMs: 15000,
+      playing: true,
+      fromDownload: true,
+      autoSkipAds: true,
+      autoSkipKinds: const {SkipSegmentKind.ad},
+      segments: segments,
+      heldIds: <int>{},
+    );
+    expect(firstAd?.seekToMs, 42000);
+
+    final gap = decideSkipSegment(
+      positionMs: 24000,
+      previousMs: 23000,
+      playing: true,
+      fromDownload: true,
+      autoSkipAds: true,
+      autoSkipKinds: const {SkipSegmentKind.ad},
+      segments: segments,
+      heldIds: <int>{},
+    );
+    expect(gap?.seekToMs, 42000);
+  });
+
   test('podcast passages keep the episode and the added name', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
