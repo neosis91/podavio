@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -320,6 +321,86 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const Key('segment-toolbar-save')), findsNothing);
     expect((await database.skipSegmentById(firstId))!.startMs, 1000);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    await database.close();
+  });
+
+  testWidgets('browse places the play cursor on a segmented passage', (
+    tester,
+  ) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    final podcastId = (await database.saveFeed(
+      const FeedDraft(
+        feedUrl: 'https://example.com/feed.xml',
+        title: 'Essai',
+        author: 'Auteur',
+        description: 'Description',
+        episodes: [
+          EpisodeDraft(
+            guid: 'a',
+            title: 'Un',
+            description: 'Notes',
+            audioUrl: 'https://example.com/a.mp3',
+            durationSeconds: 2927,
+          ),
+        ],
+      ),
+    )).podcastId;
+    final episode = (await database.episodesForPodcast(podcastId)).single;
+    await database.insertSkipSegment(
+      episodeId: episode.id,
+      startMs: 1469893,
+      endMs: 1499223,
+      kind: SkipSegmentKind.ad,
+      source: SkipSegmentSource.manual,
+    );
+
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          playerProvider.overrideWith(() => _StubPlayer()),
+        ],
+        child: MaterialApp(
+          home: SegmentEditorPage.browse(episodeId: episode.id),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Lire depuis le curseur'), findsNothing);
+
+    final box = tester.getRect(find.byKey(const Key('waveform')));
+    const durationMs = 2927000;
+    const adMidMs = (1469893 + 1499223) / 2;
+    await tester.tapAt(
+      Offset(box.left + box.width * adMidMs / durationMs, box.center.dy),
+    );
+    await tester.pump();
+    expect(find.text('Lire depuis le curseur'), findsOneWidget);
+    expect(find.byKey(const Key('segment-toolbar-save')), findsNothing);
+
+    final unnamed = (await database.listSkipSegments(episode.id)).single;
+    await tester.tap(find.byKey(Key('episode-passage-${unnamed.id}')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('segment-toolbar-save')), findsNothing);
+    final zoomed = tester.getRect(find.byKey(const Key('waveform')));
+    final mouse = await tester.startGesture(
+      zoomed.center,
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.up();
+    await tester.pump();
+    expect(find.text('Lire depuis le curseur'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

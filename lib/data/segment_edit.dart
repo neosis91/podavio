@@ -229,47 +229,7 @@ typedef CreatedSegment = ({int? segmentId, SkipSegment? overlap});
 /// qui occupe déjà la place après extension éventuelle.
 typedef SavedSegmentBounds = ({int? templateId, SkipSegment? overlap});
 
-/// Intervalle entre deux virgules de réseau qui encadrent [startMs]–[endMs].
-///
-/// Au-delà de deux minutes, ce n’est plus un bloc de pub. La pub du jour
-/// ne devient pas une empreinte : on saute tout l’intervalle.
-({int startMs, int endMs})? adSlotBetweenStings({
-  required int startMs,
-  required int endMs,
-  required List<SkipSegment> segments,
-}) {
-  const maxGapMs = 120000;
-  const slackMs = 1500;
-  bool sting(SkipSegment row) {
-    if (row.endMs <= row.startMs) return false;
-    if (row.kind == SkipSegmentKind.sting) return true;
-    return row.kind == SkipSegmentKind.jingle &&
-        (row.source == SkipSegmentSource.network ||
-            row.source == SkipSegmentSource.networkEdited);
-  }
-
-  SkipSegment? before;
-  SkipSegment? after;
-  for (final row in segments) {
-    if (!sting(row)) continue;
-    if (row.endMs <= startMs + slackMs &&
-        (before == null || row.endMs > before.endMs)) {
-      before = row;
-    }
-    if (row.startMs >= endMs - slackMs &&
-        (after == null || row.startMs < after.startMs)) {
-      after = row;
-    }
-  }
-  if (before == null || after == null) return null;
-  final gap = after.startMs - before.endMs;
-  if (gap <= 0 || gap > maxGapMs) return null;
-  if (startMs < before.endMs - slackMs) return null;
-  if (endMs > after.startMs + slackMs) return null;
-  return (startMs: before.endMs, endMs: after.startMs);
-}
-
-/// Virgules encore utiles pour étendre une pub : posées ou corrigées à la
+/// Virgules encore utiles pour encadrer un bloc de pubs : posées ou corrigées à la
 /// main, ou virgules de réseau encore sautées. Une détection isolée ne compte pas.
 bool stingCountsForAdSlot(SkipSegment row) {
   if (row.endMs <= row.startMs) return false;
@@ -312,37 +272,23 @@ Future<CreatedSegment> createManualSegment(
   final name = label?.trim() ?? '';
   return database.transaction(() async {
     final rows = await database.listSkipSegments(episodeId);
-    final slot = kind == SkipSegmentKind.ad
-        ? adSlotBetweenStings(
-            startMs: startMs,
-            endMs: endMs,
-            segments: [
-              for (final row in rows)
-                if (stingCountsForAdSlot(row)) row,
-            ],
-          )
-        : null;
-    final placedStart = slot?.startMs ?? startMs;
-    final placedEnd = slot?.endMs ?? endMs;
-    final overlap = manualOverlap(rows, placedStart, placedEnd);
+    final overlap = manualOverlap(rows, startMs, endMs);
     if (overlap != null) return (segmentId: null, overlap: overlap);
-    for (final row in replacedByManual(rows, placedStart, placedEnd)) {
+    for (final row in replacedByManual(rows, startMs, endMs)) {
       await database.deleteSkipSegment(row.id);
     }
-    final int? templateId = slot == null
-        ? await database.insertSegmentTemplate(
-            podcastId: entry.episode.podcastId,
-            kind: kind,
-            label: name.isEmpty ? null : name,
-            fingerprint: slice,
-            durationMs: endMs - startMs,
-            occurrences: 1,
-          )
-        : null;
+    final templateId = await database.insertSegmentTemplate(
+      podcastId: entry.episode.podcastId,
+      kind: kind,
+      label: name.isEmpty ? null : name,
+      fingerprint: slice,
+      durationMs: endMs - startMs,
+      occurrences: 1,
+    );
     final segmentId = await database.insertSkipSegment(
       episodeId: episodeId,
-      startMs: placedStart,
-      endMs: placedEnd,
+      startMs: startMs,
+      endMs: endMs,
       kind: kind,
       source: SkipSegmentSource.manual,
       templateId: templateId,
@@ -351,8 +297,8 @@ Future<CreatedSegment> createManualSegment(
       segmentId: segmentId,
       episodeId: episodeId,
       kind: kind,
-      correctedStartMs: placedStart,
-      correctedEndMs: placedEnd,
+      correctedStartMs: startMs,
+      correctedEndMs: endMs,
     );
     return (segmentId: segmentId, overlap: null);
   });
@@ -394,85 +340,42 @@ Future<SavedSegmentBounds> saveSegmentBounds(
   if (entry == null) return (templateId: null, overlap: null);
   final effective = kind ?? segment.kind;
   final rows = await database.listSkipSegments(segment.episodeId);
-  final slot = effective == SkipSegmentKind.ad
-      ? adSlotBetweenStings(
-          startMs: startMs,
-          endMs: endMs,
-          segments: [
-            for (final row in rows)
-              if (stingCountsForAdSlot(row)) row,
-          ],
-        )
-      : null;
-  final placedStart = slot?.startMs ?? startMs;
-  final placedEnd = slot?.endMs ?? endMs;
-  final overlap = manualOverlap(
-    rows,
-    placedStart,
-    placedEnd,
-    exceptId: segmentId,
-  );
+  final overlap = manualOverlap(rows, startMs, endMs, exceptId: segmentId);
   if (overlap != null) {
     return (templateId: segment.templateId, overlap: overlap);
   }
   final print = await database.fingerprintForEpisode(segment.episodeId);
-  final slice = slot != null || print == null
+  final slice = print == null
       ? null
       : sliceChromaprint(
           print.data,
           print.hopMicros,
-          startMs: placedStart,
-          endMs: placedEnd,
+          startMs: startMs,
+          endMs: endMs,
         );
   final templateId = await database.transaction(() async {
     var templateId = segment.templateId;
-    if (slot != null) {
-      await database.setManualSegmentBounds(
-        segmentId,
-        startMs: placedStart,
-        endMs: placedEnd,
-        clearTemplate: true,
-        kind: effective,
-      );
-      if (templateId != null) {
-        final left = await database.segmentsForTemplate(templateId);
-        if (left.every((row) => !sourceIsProtected(row.source))) {
-          await database.deleteSegmentTemplate(templateId);
-        }
-      }
-      await database.insertSegmentAnnotation(
-        segmentId: segmentId,
-        episodeId: segment.episodeId,
-        kind: effective,
-        detectedSource: segment.source,
-        detectedStartMs: segment.startMs,
-        detectedEndMs: segment.endMs,
-        correctedStartMs: placedStart,
-        correctedEndMs: placedEnd,
-      );
-      return null;
-    }
     if (slice != null) {
       if (templateId != null) {
         await database.setSegmentTemplateFingerprint(
           templateId,
           slice,
-          durationMs: placedEnd - placedStart,
+          durationMs: endMs - startMs,
         );
       } else {
         templateId = await database.insertSegmentTemplate(
           podcastId: entry.episode.podcastId,
           kind: effective,
           fingerprint: slice,
-          durationMs: placedEnd - placedStart,
+          durationMs: endMs - startMs,
           occurrences: 1,
         );
       }
     }
     await database.setManualSegmentBounds(
       segmentId,
-      startMs: placedStart,
-      endMs: placedEnd,
+      startMs: startMs,
+      endMs: endMs,
       templateId: templateId,
       kind: kind,
     );
@@ -483,8 +386,8 @@ Future<SavedSegmentBounds> saveSegmentBounds(
       detectedSource: segment.source,
       detectedStartMs: segment.startMs,
       detectedEndMs: segment.endMs,
-      correctedStartMs: placedStart,
-      correctedEndMs: placedEnd,
+      correctedStartMs: startMs,
+      correctedEndMs: endMs,
     );
     return templateId;
   });

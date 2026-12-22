@@ -90,6 +90,12 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
   final _name = TextEditingController();
   final _playhead = ValueNotifier<int?>(null);
 
+  /// Vrai dès que cet épisode a joué depuis l’ouverture de la page.
+  var _playbackStarted = false;
+
+  /// Curseur de lecture posé hors création d’un nouveau passage.
+  int? _playCursorMs;
+
   @override
   void initState() {
     super.initState();
@@ -113,6 +119,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     final player = ref.read(playerProvider);
     if (target != null && player.episodeId == target.entry.episode.id) {
       _playhead.value = player.position.inMilliseconds;
+      if (player.playing) _playbackStarted = true;
     }
     final name = await _labelFor(target?.segment?.templateId);
     if (!mounted) return;
@@ -404,6 +411,12 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     return template?.label?.trim() ?? '';
   }
 
+  void _placePlayCursor(int ms) {
+    final target = _target;
+    if (target == null) return;
+    setState(() => _playCursorMs = ms.clamp(0, target.durationMs));
+  }
+
   Future<void> _listenAround(int cutMs) {
     final target = _target;
     if (target == null || !mounted) return Future.value();
@@ -428,13 +441,12 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     return ref.read(databaseProvider).skipSegmentById(id);
   }
 
-  Future<void> _adoptSaved(int id, {required String typedName}) async {
+  Future<void> _adoptSaved(int id) async {
     final database = ref.read(databaseProvider);
     final stored = await database.skipSegmentById(id);
     if (stored == null || !mounted) return;
     final name = await _labelFor(stored.templateId);
     if (!mounted) return;
-    final dropped = stored.templateId == null && typedName.trim().isNotEmpty;
     setState(() {
       _placing = false;
       _awaitingBounds = false;
@@ -451,12 +463,6 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
       _originName = name;
       _activeTemplateId = stored.templateId;
     });
-    if (dropped && mounted) {
-      showMessage(
-        context,
-        context.tr('This ad between stings has no shared name.'),
-      );
-    }
   }
 
   Future<bool> _save({
@@ -495,12 +501,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
       final stored = await database.skipSegmentById(created.segmentId!);
       final templateId = stored?.templateId;
       if (widget.browsing && mounted) {
-        await _adoptSaved(created.segmentId!, typedName: name);
-      } else if (templateId == null && name.trim().isNotEmpty && mounted) {
-        showMessage(
-          context,
-          context.tr('This ad between stings has no shared name.'),
-        );
+        await _adoptSaved(created.segmentId!);
       }
       unawaited(
         _searchPassage(
@@ -559,7 +560,7 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
         );
       }
       if (widget.browsing && mounted) {
-        await _adoptSaved(id, typedName: name);
+        await _adoptSaved(id);
       }
     }
     unawaited(ref.read(playerProvider.notifier).reloadSkipSegments());
@@ -657,9 +658,11 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
     final target = _target;
     if (target != null) {
       ref.listen(playerProvider, (_, state) {
-        _playhead.value = state.episodeId == target.entry.episode.id
-            ? state.position.inMilliseconds
-            : null;
+        final thisEpisode = state.episodeId == target.entry.episode.id;
+        _playhead.value = thisEpisode ? state.position.inMilliseconds : null;
+        if (thisEpisode && state.playing && !_playbackStarted) {
+          setState(() => _playbackStarted = true);
+        }
       });
     }
     final segments = target == null
@@ -676,8 +679,17 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                   )
                   .value ??
               const <PodcastPassageRow>[];
+    final playingThis =
+        target != null &&
+        ref.watch(
+          playerProvider.select(
+            (state) =>
+                state.playing && state.episodeId == target.entry.episode.id,
+          ),
+        );
     final editing = _creating || _activeId != null;
     final shaping = editing && !_awaitingBounds;
+    final placingCursor = !_creating && !_awaitingBounds;
     final canName = _creating || _activeTemplateId != null;
     final theme = Theme.of(context);
     final episodeTitle = target?.entry.episode.title ?? '';
@@ -749,17 +761,21 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                               color: Color(skipKindArgb(row.kind)),
                             ),
                       ],
-                      onActivate: (id) {
-                        for (final row in segments) {
-                          if (row.id == id) {
-                            _select(row);
-                            return;
-                          }
-                        }
-                      },
+                      onActivate: placingCursor
+                          ? null
+                          : (id) {
+                              for (final row in segments) {
+                                if (row.id == id) {
+                                  _select(row);
+                                  return;
+                                }
+                              }
+                            },
                       playhead: _playhead,
                       selecting: shaping,
                       preview: _activeId != null,
+                      cursorMs: placingCursor ? _playCursorMs : null,
+                      onPlaceCursor: placingCursor ? _placePlayCursor : null,
                       placing: _awaitingBounds,
                       placedMs: _firstMs,
                       onPlace: _placeBound,
@@ -775,6 +791,11 @@ class _SegmentEditorPageState extends ConsumerState<SegmentEditorPage> {
                         });
                       },
                       onListen: _listen,
+                      playing: playingThis,
+                      allowResume: _playbackStarted,
+                      onStop: () => unawaited(
+                        ref.read(playerProvider.notifier).stopPlayback(),
+                      ),
                     ),
                   ),
                   EpisodePassageSelect(

@@ -14,6 +14,7 @@ import '../data/feed_service.dart';
 import '../data/http_auth.dart';
 import '../data/online_status.dart';
 import '../data/providers.dart';
+import '../data/segment_edit.dart';
 import '../data/skip_segments.dart';
 import '../settings/global_skip.dart';
 import '../settings/settings_controller.dart';
@@ -578,6 +579,24 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
       if (!_ui.hasEpisode || _disposed) return;
       await _player.play();
     }
+  }
+
+  /// Arrête la lecture et oublie la fin d’un aperçu de passage.
+  Future<void> stopPlayback() async {
+    _clearPreview();
+    if (!_ui.hasEpisode || !_ui.playing) return;
+    if (_remote) {
+      await toggle();
+      return;
+    }
+    if (_cast.active) {
+      _cast.pause();
+      return;
+    }
+    if (!_player.playing) return;
+    await _player.pause();
+    await persistPosition();
+    await syncPositionToEpisode();
   }
 
   /// Lecture ou pause, sans inverser l’état s’il est déjà le bon.
@@ -1660,6 +1679,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
           endMs: row.endMs,
           kind: row.kind,
           networkSting: stingSkipsWithAds(row.kind, row.source),
+          slotSting: stingCountsForAdSlot(row),
         ),
     ];
   }
