@@ -23,6 +23,17 @@ dans son titre, ou l’étiquette `skip-changelog`.
 - A sponsor, a jingle, and an other passage stay in their show. A sting is found in the show and on the same host. An identical ad can occur several times, in the show, on that host, and on other hosts. An ad sitting between two network stings is skipped as that interval, without a fingerprint of that day’s recording.
 - A stream the phone cannot reach no longer shows up as a crash. Playback already reports that the episode failed to play.
 
+- End-to-end tests keep the French interface, and they close the window before the database so a failed run does not hang.
+- CI tests now run on Flutter 3.50.3, and Material widgets are imported from package:material_ui.
+- An interrupted episode load is no longer reported as a crash.
+- The readme presents skipping ads as the main strength of Podavio. An ad can be marked only after the download, and the episode file stays unchanged.
+- Starting a new passage keeps the current waveform position and zoom.
+- On the waveform, the wheel and touchpad pan the view. Ctrl plus wheel or touchpad zooms at the pointer: down zooms in, up zooms out.
+- Editing a passage can also change its name. A shared name is updated on every episode where the passage was found.
+- The episode segmentation page keeps unsaved edits until they are confirmed, saves a name without rewriting the shared fingerprint, and keeps ad-slot bounds and overlaps consistent after save.
+- While a passage is being created, the first bound can be played as soon as it is placed.
+
+
 ## 2026.12.2
 
 - A screen narrower than the layout minimum no longer crashes the home shelf or the player. A load cancelled by a newer one is no longer reported as a crash.
