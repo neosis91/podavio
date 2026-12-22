@@ -6,7 +6,7 @@ import java.util.concurrent.TimeUnit
 
 plugins {
     id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    // The Flutter Gradle Plugin must be applied after the Android Gradle plugin.
     id("dev.flutter.flutter-gradle-plugin")
     // Appliqué plus bas, seulement si SENTRY_AUTH_TOKEN est défini.
     // Sans jeton, le plugin télécharge sentry-cli : le build F-Droid ne le fait pas.
