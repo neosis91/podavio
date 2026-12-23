@@ -15,6 +15,8 @@ class StreamCache {
   /// que le lecteur vit encore.
   final DownloadService Function() _downloads;
   StreamSubscription<double>? _progress;
+  final _pendingRemember = <Future<void>>{};
+  var _retainClosed = false;
 
   /// Zone où just_audio démarre son proxy local, au premier flux distant.
   /// Le serveur garde cette zone : une réponse fermée trop tôt y arrive
@@ -95,7 +97,8 @@ class StreamCache {
         uri.toString(),
       );
       if (await file.exists() && await file.length() > 0) {
-        await _downloads().rememberStreamCache(episodeId, file.path);
+        if (_retainClosed || !isSameEpisode()) return;
+        await _rememberCache(episodeId, file.path);
       }
       if (!isSameEpisode()) return;
       // Le cache de flux est encore marqué expérimental par just_audio.
@@ -148,21 +151,62 @@ class StreamCache {
     int episodeId,
     File file,
     bool Function() isSameEpisode,
+  ) {
+    final future = _rememberBody(episodeId, file, isSameEpisode);
+    _pendingRemember.add(future);
+    return future.whenComplete(() => _pendingRemember.remove(future));
+  }
+
+  Future<void> _rememberBody(
+    int episodeId,
+    File file,
+    bool Function() isSameEpisode,
   ) async {
-    for (var attempt = 0; attempt < 10; attempt++) {
-      if (!isSameEpisode()) return;
-      if (await file.exists() && await file.length() > 0) {
-        if (!isSameEpisode()) return;
-        await _downloads().rememberStreamCache(episodeId, file.path);
-        return;
+    try {
+      for (var attempt = 0; attempt < 10; attempt++) {
+        if (_retainClosed || !isSameEpisode()) return;
+        if (await file.exists() && await file.length() > 0) {
+          if (_retainClosed || !isSameEpisode()) return;
+          await _rememberCache(episodeId, file.path);
+          return;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 100));
       }
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+    } catch (error, stack) {
+      debugPrint('Cache de flux non retenu: $error\n$stack');
     }
   }
 
+  /// La base peut être fermée ou en cours de remplacement pendant l’écriture.
+  Future<void> _rememberCache(int episodeId, String path) async {
+    try {
+      await _downloads().rememberStreamCache(episodeId, path);
+    } catch (error, stack) {
+      debugPrint('Cache de flux non retenu: $error\n$stack');
+    }
+  }
+
+  /// Déclenche la rétention du cache, comme la fin du téléchargement de flux.
+  @visibleForTesting
+  Future<void> rememberCompletedCache(
+    int episodeId,
+    File file,
+    bool Function() isSameEpisode,
+  ) {
+    return _remember(episodeId, file, isSameEpisode);
+  }
+
   Future<void> close() async {
-    await _progress?.cancel();
-    _progress = null;
+    _retainClosed = true;
+    try {
+      await _progress?.cancel();
+      _progress = null;
+      if (_pendingRemember.isNotEmpty) {
+        await Future.wait(_pendingRemember.toList());
+      }
+    } finally {
+      _retainClosed = false;
+    }
   }
 }
 

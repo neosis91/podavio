@@ -721,6 +721,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
   Future<void> _closePlayer() async {
     if (_disposed || !ref.mounted) return;
     _sleep.close();
+    _resetSegmentSkip(fromDownload: false);
     await _cache.close();
     try {
       await _player.stop();

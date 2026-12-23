@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'app_database.dart';
@@ -37,6 +38,15 @@ class ChapterLoader {
   }
 
   Future<void> _ensureChapters(int episodeId) async {
+    try {
+      await _loadChapters(episodeId);
+    } catch (error, stack) {
+      // L’import peut fermer la base pendant la lecture déjà lancée.
+      debugPrint('Chapitres: $error\n$stack');
+    }
+  }
+
+  Future<void> _loadChapters(int episodeId) async {
     final episode = await _database.episodeById(episodeId);
     if (episode == null) return;
     if (episode.chaptersFetched) return;

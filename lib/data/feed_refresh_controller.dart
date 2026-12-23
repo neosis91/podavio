@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../settings/settings_controller.dart';
@@ -146,6 +147,16 @@ class FeedRefreshNotifier extends Notifier<FeedRefreshState> {
   }
 
   Future<void> _run(List<Podcast> podcasts) async {
+    try {
+      await _refresh(podcasts);
+    } catch (error, stack) {
+      // L’import peut fermer la base pendant l’actualisation.
+      debugPrint('Actualisation: $error\n$stack');
+      if (state.isRunning) state = const FeedRefreshState();
+    }
+  }
+
+  Future<void> _refresh(List<Podcast> podcasts) async {
     final titles = {
       for (final podcast in podcasts) podcast.feedUrl: podcast.title,
     };
