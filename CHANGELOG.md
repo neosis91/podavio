@@ -45,6 +45,9 @@ dans son titre, ou l’étiquette `skip-changelog`.
 - Wear OS shows podcast covers on the home screen, subscriptions, episode lists, and the player.
 - The Wear OS app is a standalone player: the watch holds the library, plays audio, and can download episodes. The phone syncs subscriptions, positions, and files when both devices are nearby.
 
+- Importing a database no longer crashes when a stream cache finishes or chapters load while the old database is closing. The player keeps the current download service after the swap.
+
+
 
 
 
