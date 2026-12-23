@@ -77,7 +77,7 @@ The [latest release](https://github.com/neosis91/podavio/releases/latest) contai
 
 - Android: `podavio-*-android-arm64-v8a.apk` for most phones. `universal` when the architecture is unknown. `armeabi-v7a` and `x86_64` are provided as well. Android 8 is the minimum. `podavio-*-android-wear.apk` is the Wear OS player. It is installed on the watch, not on the phone. The watch plays on its own, and syncs the library with the phone when both are nearby.
 - Windows: `podavio-*-windows-x64.msi`. Opening it installs Podavio for the current user and adds a Start menu shortcut. `podavio-*-windows-x64.zip` extracts and runs with `podavio.exe`, without a shortcut.
-- Linux: `podavio-*-linux-amd64.deb` for Debian, Ubuntu, and derivatives. `sudo apt install ./podavio-*-linux-amd64.deb`. The `podavio-*-linux-x64.tar.gz` archive remains for a manual extract. The system provides GTK 3, libsecret, libcurl, and libmpv. Analysing a downloaded episode also needs `ffmpeg`. On EndeavourOS and Arch Linux, the AUR package `podavio-bin` is installed with `yay -S podavio-bin`.
+- Linux: `podavio-*-x86_64.AppImage`. `chmod +x podavio-*-x86_64.AppImage` then run it. The AppImage bundles libmpv and its codecs. The system still provides GTK 3. Analysing a downloaded episode also needs `ffmpeg`. On EndeavourOS and Arch Linux, the AUR package `podavio-bin` is installed with `yay -S podavio-bin`.
 
 The page [podavio.org/download](https://podavio.org/download) points to the same files. When the app offers an update, it opens that page.
 
