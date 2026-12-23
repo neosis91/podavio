@@ -86,7 +86,7 @@ jobs:
           flutter pub get
           flutter build apk --debug --config-only
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
