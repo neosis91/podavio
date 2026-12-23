@@ -1,1 +1,0 @@
-- The Wear OS app is a standalone player: the watch holds the library, plays audio, and can download episodes. The phone syncs subscriptions, positions, and files when both devices are nearby.

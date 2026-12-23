@@ -40,6 +40,12 @@ dans son titre, ou l’étiquette `skip-changelog`.
 - Episode segmentation can stop playback of the current episode from a button under the waveform.
 - Ads between two stings stay separate passages, so each one can be marked and named. Playback still skips the whole break, including the silence between those ads.
 
+- Wear OS back and swipe-to-dismiss return to the previous screen instead of leaving the app.
+- The Wear OS app uses the Podavio waveform icon and the same green on black as the phone.
+- Wear OS shows podcast covers on the home screen, subscriptions, episode lists, and the player.
+- The Wear OS app is a standalone player: the watch holds the library, plays audio, and can download episodes. The phone syncs subscriptions, positions, and files when both devices are nearby.
+
+
 
 
 ## 2026.12.2
