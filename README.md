@@ -4,7 +4,8 @@
 
 <p align="center">
   A free podcast player for Android, Windows, and Linux.<br>
-  Subscribe to any RSS feed, with no account and no ads in the app.
+  Subscribe to any RSS feed, with no account and no ads in the app.<br>
+  Mark an ad once on a downloaded episode, and Podavio skips it in the other downloads of the show.
 </p>
 
 <p align="center">
@@ -23,11 +24,13 @@
 - Search Apple Podcasts, Podcast Index, and fyyd, and add a show by RSS address
 - Import and export subscriptions as OPML
 - Unplayed episodes, a reorderable playlist, favorites, recent plays, and statistics
-- A player with a remembered position, playback speed, skips, and a sleep timer
+- A player with a remembered position, playback speed, skips, audio effects, and a sleep timer
 - Episode downloads, including automatic downloads, for offline listening
+- Skip ads: mark an ad on a downloaded episode, and Podavio finds and skips it in the other downloads of the show
 - Chapters, a light, dark, or system theme, eco mode, and comfortable or compact lists
-- Chromecast and Android Auto
-- An update check against the latest GitHub release
+- Chromecast, Android Auto, and a standalone Wear OS player
+- Backup and restore of the library, and optional synchronization with gPodder or Nextcloud
+- An update check against the latest GitHub release, and sharing the Android app on the local network
 
 ## Screenshots
 
@@ -37,12 +40,28 @@
   <img src="store/play/phone-library-fr.png" alt="Library" width="240">
 </p>
 
+## Skipping ads
+
+Skipping ads is the main strength of Podavio. After an episode is downloaded, the listener marks the ad on the waveform. Podavio then looks for the same sound in the other downloaded episodes of the show and skips it during playback. The same marking also covers a sponsor read, a jingle, an intro, an outro, a self-promo, a network sting, or another stretch the listener wants to pass. Nothing is detected on its own: the listener places the first mark.
+
+During playback of a downloaded episode, Podavio jumps to the end of a marked stretch whose kind is set to skip. A banner offers to undo the jump. Ads are skipped while playing that downloaded file. Streaming and Chromecast play the publisher’s file as it arrives.
+
+### Podcast creators
+
+Skipping an ad leaves the podcast platform and the episode as they are.
+
+- The episode is downloaded from the publisher before an ad can be marked. That request is the same download any other player would make. The platform still counts it.
+- Podavio keeps the start and the end of the ad on the device. The audio file stays the file that was downloaded. It is not cut, rewritten, or sent back.
+
+Analysis reads the downloaded file on the device to build a fingerprint and a waveform. Those stay on the device with the library. On Linux and Windows, that reading uses `ffmpeg` when it is installed.
+
 ## Data
 
 - A podcast is an RSS feed. The audio stays on the publisher’s server. Podavio plays it, caches it, or downloads it.
 - Search and suggestions query Apple Podcasts, Podcast Index, and fyyd.
 - Subscriptions are exchanged as OPML.
-- The library, downloaded files, and playback position stay on the device.
+- The library, downloaded files, playback position, marked ads, fingerprints, and waveforms stay on the device.
+- Marking an ad does not change the downloaded episode file.
 
 ## Privacy
 
@@ -56,9 +75,9 @@ A build compiled without the Sentry address sends nothing. That is the case for 
 
 The [latest release](https://github.com/neosis91/podavio/releases/latest) contains:
 
-- Android: `podavio-*-android-arm64-v8a.apk` for most phones. `universal` when the architecture is unknown. `armeabi-v7a` and `x86_64` are provided as well. Android 8 is the minimum. `podavio-*-android-wear.apk` is the Wear OS remote. It is installed on the watch, not on the phone.
+- Android: `podavio-*-android-arm64-v8a.apk` for most phones. `universal` when the architecture is unknown. `armeabi-v7a` and `x86_64` are provided as well. Android 8 is the minimum. `podavio-*-android-wear.apk` is the Wear OS player. It is installed on the watch, not on the phone. The watch plays on its own, and syncs the library with the phone when both are nearby.
 - Windows: `podavio-*-windows-x64.msi`. Opening it installs Podavio for the current user and adds a Start menu shortcut. `podavio-*-windows-x64.zip` extracts and runs with `podavio.exe`, without a shortcut.
-- Linux: `podavio-*-linux-amd64.deb` for Debian, Ubuntu, and derivatives. `sudo apt install ./podavio-*-linux-amd64.deb`. The `podavio-*-linux-x64.tar.gz` archive remains for a manual extract. The system provides GTK 3, libsecret, libcurl, and libmpv. On EndeavourOS and Arch Linux, the AUR package `podavio-bin` is installed with `yay -S podavio-bin`.
+- Linux: `podavio-*-linux-amd64.deb` for Debian, Ubuntu, and derivatives. `sudo apt install ./podavio-*-linux-amd64.deb`. The `podavio-*-linux-x64.tar.gz` archive remains for a manual extract. The system provides GTK 3, libsecret, libcurl, and libmpv. Analysing a downloaded episode also needs `ffmpeg`. On EndeavourOS and Arch Linux, the AUR package `podavio-bin` is installed with `yay -S podavio-bin`.
 
 The page [podavio.org/download](https://podavio.org/download) points to the same files. When the app offers an update, it opens that page.
 
@@ -83,6 +102,12 @@ No. An RSS feed is enough.
 
 **Where does the audio go?**
 It stays with the podcast’s publisher. Podavio does not host it.
+
+**Does skipping an ad hurt the podcast?**
+The episode is downloaded in full before an ad can be marked. The platform still sees that download. Playback later jumps over the marked times on the device.
+
+**Does Podavio edit the episode file?**
+No. An ad mark is a pair of times kept on the device. The downloaded audio is unchanged.
 
 **Does the release send data?**
 It sends crashes to Sentry, with the IP address, so the app can be fixed. A build without the Sentry address does not.

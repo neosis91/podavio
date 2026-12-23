@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -208,9 +208,16 @@ void main() {
     await tester.tap(find.text('Types à sauter'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SkipKindsPage), findsOneWidget);
     expect(find.text('Publicité'), findsOneWidget);
     expect(find.text('Début (intro)'), findsOneWidget);
-    expect(find.text('S’applique à tous les podcasts.'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SkipKindsPage),
+        matching: find.text('S’applique à tous les podcasts.'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();

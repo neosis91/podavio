@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podavio/data/analysis_overview.dart';
 import 'package:podavio/data/app_database.dart';
@@ -17,6 +17,21 @@ import 'package:podavio/ui/podcast/segment_waveform_page.dart';
 const _hop = 123809;
 
 void main() {
+  test('boundsFromPlacedPoints garde le plus proche de zéro comme début', () {
+    expect(boundsFromPlacedPoints(40000, 10000, durationMs: 240000), (
+      startMs: 10000,
+      endMs: 40000,
+    ));
+    expect(boundsFromPlacedPoints(10000, 40000, durationMs: 240000), (
+      startMs: 10000,
+      endMs: 40000,
+    ));
+    expect(boundsFromPlacedPoints(5000, 5000, durationMs: 240000), (
+      startMs: 5000,
+      endMs: 6000,
+    ));
+  });
+
   test('initialCreatedBounds part de la position, dans l’épisode', () {
     expect(initialCreatedBounds(10000, durationMs: 240000), (
       startMs: 10000,
@@ -164,6 +179,109 @@ void main() {
       expect(await database.listSegmentTemplates(podcastId), hasLength(1));
     });
 
+    test(
+      'une pub entre virgules actives garde ses bornes et son gabarit',
+      () async {
+        await database.insertSkipSegment(
+          episodeId: first,
+          startMs: 10000,
+          endMs: 12000,
+          kind: SkipSegmentKind.sting,
+          source: SkipSegmentSource.manual,
+        );
+        await database.insertSkipSegment(
+          episodeId: first,
+          startMs: 40000,
+          endMs: 42000,
+          kind: SkipSegmentKind.sting,
+          source: SkipSegmentSource.manual,
+        );
+        final created = await createManualSegment(
+          database,
+          episodeId: first,
+          startMs: 18000,
+          endMs: 25000,
+          kind: SkipSegmentKind.ad,
+          label: 'Spot du jour',
+        );
+        final row = (await database.skipSegmentById(created.segmentId!))!;
+        expect((row.startMs, row.endMs), (18000, 25000));
+        expect(row.templateId, isNotNull);
+        final template = (await database.listSegmentTemplates(podcastId))
+            .single;
+        expect(template.label, 'Spot du jour');
+      },
+    );
+
+    test('une virgule masquée n’étend plus la pub', () async {
+      await database.insertSkipSegment(
+        episodeId: first,
+        startMs: 10000,
+        endMs: 12000,
+        kind: SkipSegmentKind.sting,
+        source: SkipSegmentSource.fingerprint,
+      );
+      await database.insertSkipSegment(
+        episodeId: first,
+        startMs: 40000,
+        endMs: 42000,
+        kind: SkipSegmentKind.sting,
+        source: SkipSegmentSource.manual,
+      );
+      final created = await createManualSegment(
+        database,
+        episodeId: first,
+        startMs: 18000,
+        endMs: 25000,
+        kind: SkipSegmentKind.ad,
+      );
+      final row = (await database.skipSegmentById(created.segmentId!))!;
+      expect((row.startMs, row.endMs), (18000, 25000));
+      expect(row.templateId, isNotNull);
+    });
+
+    test('deux pubs entre les mêmes virgules restent deux passages', () async {
+      await database.insertSkipSegment(
+        episodeId: first,
+        startMs: 10000,
+        endMs: 12000,
+        kind: SkipSegmentKind.sting,
+        source: SkipSegmentSource.manual,
+      );
+      await database.insertSkipSegment(
+        episodeId: first,
+        startMs: 40000,
+        endMs: 42000,
+        kind: SkipSegmentKind.sting,
+        source: SkipSegmentSource.manual,
+      );
+      final firstAd = await createManualSegment(
+        database,
+        episodeId: first,
+        startMs: 13000,
+        endMs: 20000,
+        kind: SkipSegmentKind.ad,
+        label: 'Première pub',
+      );
+      final secondAd = await createManualSegment(
+        database,
+        episodeId: first,
+        startMs: 24000,
+        endMs: 36000,
+        kind: SkipSegmentKind.ad,
+        label: 'Deuxième pub',
+      );
+      expect(firstAd.segmentId, isNotNull);
+      expect(secondAd.segmentId, isNotNull);
+      final rows = (await database.listSkipSegments(first))
+          .where((row) => row.kind == SkipSegmentKind.ad)
+          .toList();
+      expect(rows, hasLength(2));
+      expect((rows[0].startMs, rows[0].endMs), (13000, 20000));
+      expect((rows[1].startMs, rows[1].endMs), (24000, 36000));
+      expect(await database.listSegmentTemplates(podcastId), hasLength(2));
+    });
+
     test('retrouvé dans un autre épisode, jamais réécrit chez lui', () async {
       final created = await createManualSegment(
         database,
@@ -285,6 +403,33 @@ void main() {
       },
     );
 
+    test(
+      'supprimer une occurrence retrouvée laisse les autres épisodes',
+      () async {
+        final created = await createManualSegment(
+          database,
+          episodeId: first,
+          startMs: 20000,
+          endMs: 50000,
+          kind: SkipSegmentKind.sponsor,
+        );
+        final template = (await database.listSegmentTemplates(podcastId))
+            .single;
+        final foundId = await database.insertSkipSegment(
+          episodeId: second,
+          startMs: 70000,
+          endMs: 100000,
+          kind: SkipSegmentKind.sponsor,
+          source: SkipSegmentSource.fingerprint,
+          templateId: template.id,
+        );
+        await deleteManualSegment(database, foundId);
+        expect(await database.skipSegmentById(foundId), isNull);
+        expect(await database.skipSegmentById(created.segmentId!), isNotNull);
+        expect(await database.listSegmentTemplates(podcastId), hasLength(1));
+      },
+    );
+
     test('choix d’épisode : analysés d’abord, puis téléchargés', () async {
       await database.setDownloadPath(first, '/tmp/a.mp3');
       await database.setDownloadPath(second, '/tmp/b.mp3');
@@ -328,6 +473,48 @@ void main() {
       );
       expect(rows.single.manualSegments, 1);
     });
+
+    test(
+      'une pub entre deux virgules garde ses bornes et son empreinte',
+      () async {
+        await database.insertSkipSegment(
+          episodeId: first,
+          startMs: 10000,
+          endMs: 12000,
+          kind: SkipSegmentKind.jingle,
+          source: SkipSegmentSource.network,
+        );
+        await database.insertSkipSegment(
+          episodeId: first,
+          startMs: 40000,
+          endMs: 42000,
+          kind: SkipSegmentKind.sting,
+          source: SkipSegmentSource.manual,
+        );
+        final created = await createManualSegment(
+          database,
+          episodeId: first,
+          startMs: 15000,
+          endMs: 30000,
+          kind: SkipSegmentKind.ad,
+        );
+        final segment = await database.skipSegmentById(created.segmentId!);
+        expect(segment!.templateId, isNotNull);
+        expect(segment.startMs, 15000);
+        expect(segment.endMs, 30000);
+        expect(await database.listSegmentTemplates(podcastId), hasLength(1));
+
+        final kept = await createManualSegment(
+          database,
+          episodeId: second,
+          startMs: 15000,
+          endMs: 30000,
+          kind: SkipSegmentKind.ad,
+        );
+        final repeated = await database.skipSegmentById(kept.segmentId!);
+        expect(repeated!.templateId, isNotNull);
+      },
+    );
   });
 
   test('segment_annotations : l’ancienne table stricte est recopiée', () async {

@@ -227,6 +227,9 @@ const _fr = <String, String>{
   'Decoding the audio of {title}': 'Décodage de l’audio de {title}',
   'Delete': 'Supprimer',
   'Delete after playback': 'Supprimer après la lecture',
+  'Delete this occurrence only?': 'Supprimer seulement cette occurrence ?',
+  'Delete this passage and the ones found from it?':
+      'Supprimer ce passage et ceux retrouvés à partir de lui ?',
   'Delete this passage?': 'Supprimer ce passage ?',
   'Deletes the file when playback finishes. Favorites are kept.': 'Supprime le fichier quand la lecture se termine. Les favoris sont conservés.',
   'Design': 'Design',
@@ -234,6 +237,8 @@ const _fr = <String, String>{
   'Device name': 'Nom de l’appareil',
   'Device status': 'Statut de l’appareil',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': 'Les appareils ont besoin d’un serveur pour partager les abonnements et la progression d’écoute. Podavio n’héberge pas ce serveur. Reliez l’un des services ci-dessous. D’autres pourront s’ajouter.',
+  'Discard': 'Abandonner',
+  'Discard unsaved changes?': 'Abandonner les modifications ?',
   'Disconnect': 'Dissocier',
   'Discover, organize, and listen your way.':
       'Découvrez, organisez et écoutez à votre façon.',
@@ -351,6 +356,8 @@ const _fr = <String, String>{
   'Improv': 'Improvisation',
   'In progress': 'En cours',
   'In the queue': 'Dans la file d’attente',
+  'In this show': 'Dans cette émission',
+  'In this show and on this host': 'Dans cette émission et chez cet hébergeur',
   'Includes every subscription. Each podcast can be excluded from its menu. Turning this off keeps those choices.': 'Inclut tous les abonnements. Chaque podcast peut être exclu depuis son menu. Le couper conserve ces choix.',
   'Indigo': 'Indigo',
   'Information': 'Informations',
@@ -574,6 +581,7 @@ const _fr = <String, String>{
   'Restore backup': 'Restaurer la sauvegarde',
   'Restore your library from a backup':
       'Restaurez votre bibliothèque depuis une sauvegarde',
+  'Resume': 'Reprendre',
   'Retry': 'Réessayer',
   'Review detected segments and choose what to skip':
       'Passez en revue les passages détectés et choisissez ceux à sauter',
@@ -613,6 +621,7 @@ const _fr = <String, String>{
   'Set up the app in a few quick steps':
       'Configurez l’application en quelques étapes rapides',
   'Settings': 'Préférences',
+  'Several times in this show, on this host, and on other hosts': 'Plusieurs fois dans cette émission, chez cet hébergeur et chez les autres hébergeurs',
   'Sexuality': 'Sexualité',
   'Share': 'Partager',
   'Share Podavio nearby': 'Partager Podavio à proximité',
@@ -667,6 +676,7 @@ const _fr = <String, String>{
   'Started and not finished': 'Commencés et non terminés',
   'Statistics': 'Statistiques',
   'Sting': 'Virgule',
+  'Stop': 'Arrêter',
   'Stop at the end of the chapter (if available)':
       'Arrêter à la fin du chapitre (si disponible)',
   'Stop at the end of the episode': 'Arrêter à la fin de l’épisode',
@@ -700,6 +710,12 @@ const _fr = <String, String>{
   'TV Reviews': 'Critiques de séries',
   'Tap a device to view it or disconnect it.':
       'Appuyez sur un appareil pour le voir ou le dissocier.',
+  'Tap the waveform to place one bound.':
+      'Touchez l’onde pour poser une borne.',
+  'Tap the waveform to place the other bound.':
+      'Touchez l’onde pour poser l’autre borne.',
+  'Tap the waveform to place the playback cursor.':
+      'Touchez l’onde pour poser le curseur de lecture.',
   'Teal': 'Turquoise',
   'Tech News': 'Actualités techno',
   'Technology': 'Technologie',
@@ -721,10 +737,13 @@ const _fr = <String, String>{
   'The wallpaper could not be read': 'Le fond d’écran n’a pas pu être lu',
   'These global settings can be changed later and customized for each podcast.': 'Ces réglages globaux peuvent être modifiés plus tard et personnalisés pour chaque podcast.',
   'This OPML file is unreadable': 'Ce fichier OPML est illisible',
+  'This ad between stings has no shared name.':
+      'Cette pub entre deux virgules n’a pas de nom partagé.',
   'This address is not encrypted.': 'Cette adresse n’est pas chiffrée.',
   'This code cannot be used': 'Ce code ne peut pas être utilisé',
   'This download will use mobile data.':
       'Ce téléchargement utilisera les données mobiles.',
+  'This episode is no longer available.': 'Cet épisode n’est plus disponible.',
   'This episode is not analysed yet': 'Cet épisode n’est pas encore analysé',
   'This episode is not downloaded': 'Cet épisode n’est pas téléchargé',
   'This episode is not in your library.':
@@ -1040,6 +1059,9 @@ const _de = <String, String>{
   'Decoding the audio of {title}': 'Audio von {title} wird dekodiert',
   'Delete': 'Löschen',
   'Delete after playback': 'Nach der Wiedergabe löschen',
+  'Delete this occurrence only?': 'Nur dieses Vorkommen löschen?',
+  'Delete this passage and the ones found from it?':
+      'Diesen Abschnitt und die dazu gefundenen Stellen löschen?',
   'Delete this passage?': 'Diesen Abschnitt löschen?',
   'Deletes the file when playback finishes. Favorites are kept.': 'Löscht die Datei, wenn die Wiedergabe endet. Favoriten bleiben erhalten.',
   'Design': 'Design',
@@ -1047,6 +1069,8 @@ const _de = <String, String>{
   'Device name': 'Gerätename',
   'Device status': 'Gerätestatus',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': 'Geräte brauchen einen Server, um Abos und Hörfortschritt zu teilen. Podavio betreibt diesen Server nicht. Verbinden Sie einen der Dienste unten. Weitere können später hinzukommen.',
+  'Discard': 'Verwerfen',
+  'Discard unsaved changes?': 'Ungespeicherte Änderungen verwerfen?',
   'Disconnect': 'Trennen',
   'Discover, organize, and listen your way.':
       'Entdecken, ordnen und hören Sie auf Ihre Art.',
@@ -1385,6 +1409,7 @@ const _de = <String, String>{
   'Restore backup': 'Sicherung wiederherstellen',
   'Restore your library from a backup':
       'Stellen Sie Ihre Bibliothek aus einer Sicherung wieder her',
+  'Resume': 'Fortsetzen',
   'Retry': 'Erneut versuchen',
   'Review detected segments and choose what to skip':
       'Prüfen Sie die erkannten Segmente und wählen Sie, was übersprungen wird',
@@ -1475,6 +1500,7 @@ const _de = <String, String>{
   'Started and not finished': 'Begonnen und nicht beendet',
   'Statistics': 'Statistik',
   'Sting': 'Trenner',
+  'Stop': 'Anhalten',
   'Stop at the end of the chapter (if available)':
       'Am Ende des Kapitels anhalten (falls vorhanden)',
   'Stop at the end of the episode': 'Am Ende der Episode anhalten',
@@ -1508,6 +1534,12 @@ const _de = <String, String>{
   'TV Reviews': 'Serienkritiken',
   'Tap a device to view it or disconnect it.':
       'Tippen Sie auf ein Gerät, um es anzuzeigen oder zu trennen.',
+  'Tap the waveform to place one bound.':
+      'Tippe auf die Wellenform, um eine Grenze zu setzen.',
+  'Tap the waveform to place the other bound.':
+      'Tippe auf die Wellenform, um die andere Grenze zu setzen.',
+  'Tap the waveform to place the playback cursor.':
+      'Tippen Sie auf die Wellenform, um den Wiedergabecursor zu setzen.',
   'Teal': 'Türkis',
   'Tech News': 'Techniknachrichten',
   'Technology': 'Technologie',
@@ -1530,9 +1562,13 @@ const _de = <String, String>{
       'Das Hintergrundbild konnte nicht gelesen werden',
   'These global settings can be changed later and customized for each podcast.': 'Diese globalen Einstellungen können später geändert und für jeden Podcast angepasst werden.',
   'This OPML file is unreadable': 'Diese OPML-Datei ist nicht lesbar',
+  'This ad between stings has no shared name.':
+      'Diese Werbung zwischen Kennungen hat keinen gemeinsamen Namen.',
   'This address is not encrypted.': 'Diese Adresse ist nicht verschlüsselt.',
   'This code cannot be used': 'Dieser Code kann nicht verwendet werden',
   'This download will use mobile data.': 'Dieser Download nutzt mobile Daten.',
+  'This episode is no longer available.':
+      'Diese Folge ist nicht mehr verfügbar.',
   'This episode is not analysed yet': 'Diese Episode ist noch nicht analysiert',
   'This episode is not downloaded': 'Diese Episode ist nicht heruntergeladen',
   'This episode is not in your library.':
@@ -1845,6 +1881,9 @@ const _es = <String, String>{
   'Decoding the audio of {title}': 'Decodificando el audio de {title}',
   'Delete': 'Eliminar',
   'Delete after playback': 'Eliminar tras la reproducción',
+  'Delete this occurrence only?': '¿Eliminar solo esta aparición?',
+  'Delete this passage and the ones found from it?':
+      '¿Eliminar este pasaje y los encontrados a partir de él?',
   'Delete this passage?': '¿Eliminar este tramo?',
   'Deletes the file when playback finishes. Favorites are kept.': 'Elimina el archivo al terminar la reproducción. Los favoritos se conservan.',
   'Design': 'Diseño',
@@ -1852,6 +1891,8 @@ const _es = <String, String>{
   'Device name': 'Nombre del dispositivo',
   'Device status': 'Estado del dispositivo',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': 'Los dispositivos necesitan un servidor para compartir suscripciones y el progreso de escucha. Podavio no aloja ese servidor. Conecte uno de los servicios de abajo. Se podrán añadir otros.',
+  'Discard': 'Descartar',
+  'Discard unsaved changes?': '¿Descartar los cambios sin guardar?',
   'Disconnect': 'Desvincular',
   'Discover, organize, and listen your way.':
       'Descubre, organiza y escucha a tu manera.',
@@ -2195,6 +2236,7 @@ const _es = <String, String>{
   'Restore backup': 'Restaurar copia',
   'Restore your library from a backup':
       'Restaura tu biblioteca desde una copia',
+  'Resume': 'Reanudar',
   'Retry': 'Reintentar',
   'Review detected segments and choose what to skip':
       'Revise los segmentos detectados y elija cuáles omitir',
@@ -2285,6 +2327,7 @@ const _es = <String, String>{
   'Started and not finished': 'Empezados y no terminados',
   'Statistics': 'Estadísticas',
   'Sting': 'Cuña',
+  'Stop': 'Detener',
   'Stop at the end of the chapter (if available)':
       'Detener al final del capítulo (si está disponible)',
   'Stop at the end of the episode': 'Detener al final del episodio',
@@ -2318,6 +2361,12 @@ const _es = <String, String>{
   'TV Reviews': 'Críticas de series',
   'Tap a device to view it or disconnect it.':
       'Toque un dispositivo para verlo o desconectarlo.',
+  'Tap the waveform to place one bound.':
+      'Toca la forma de onda para colocar un extremo.',
+  'Tap the waveform to place the other bound.':
+      'Toca la forma de onda para colocar el otro extremo.',
+  'Tap the waveform to place the playback cursor.':
+      'Toca la forma de onda para colocar el cursor de reproducción.',
   'Teal': 'Turquesa',
   'Tech News': 'Noticias de tecnología',
   'Technology': 'Tecnología',
@@ -2340,9 +2389,13 @@ const _es = <String, String>{
       'No se ha podido leer el fondo de pantalla',
   'These global settings can be changed later and customized for each podcast.': 'Estos ajustes globales se pueden cambiar más tarde y personalizar para cada pódcast.',
   'This OPML file is unreadable': 'Este archivo OPML no se puede leer',
+  'This ad between stings has no shared name.':
+      'Este anuncio entre cortinillas no tiene un nombre compartido.',
   'This address is not encrypted.': 'Esta dirección no está cifrada.',
   'This code cannot be used': 'Este código no se puede usar',
   'This download will use mobile data.': 'Esta descarga usará datos móviles.',
+  'This episode is no longer available.':
+      'Este episodio ya no está disponible.',
   'This episode is not analysed yet': 'Este episodio aún no está analizado',
   'This episode is not downloaded': 'Este episodio no está descargado',
   'This episode is not in your library.':
@@ -2656,6 +2709,9 @@ const _it = <String, String>{
   'Decoding the audio of {title}': 'Decodifica dell’audio di {title}',
   'Delete': 'Elimina',
   'Delete after playback': 'Elimina dopo la riproduzione',
+  'Delete this occurrence only?': 'Eliminare solo questa occorrenza?',
+  'Delete this passage and the ones found from it?':
+      'Eliminare questo passaggio e quelli trovati da esso?',
   'Delete this passage?': 'Eliminare questo tratto?',
   'Deletes the file when playback finishes. Favorites are kept.': 'Elimina il file al termine della riproduzione. I preferiti vengono conservati.',
   'Design': 'Design',
@@ -2663,6 +2719,8 @@ const _it = <String, String>{
   'Device name': 'Nome del dispositivo',
   'Device status': 'Stato del dispositivo',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': 'I dispositivi hanno bisogno di un server per condividere abbonamenti e avanzamento. Podavio non ospita quel server. Collega uno dei servizi qui sotto. Altri potranno essere aggiunti.',
+  'Discard': 'Elimina',
+  'Discard unsaved changes?': 'Eliminare le modifiche non salvate?',
   'Disconnect': 'Scollega',
   'Discover, organize, and listen your way.':
       'Scopri, organizza e ascolta a modo tuo.',
@@ -3002,6 +3060,7 @@ const _it = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'Sostituisce la libreria. Gli episodi scaricati restano se i file sono ancora su questo telefono. Le impostazioni dell’app non cambiano.',
   'Restore backup': 'Ripristina backup',
   'Restore your library from a backup': 'Ripristina la libreria da un backup',
+  'Resume': 'Riprendi',
   'Retry': 'Riprova',
   'Review detected segments and choose what to skip':
       'Rivedi i segmenti rilevati e scegli cosa saltare',
@@ -3090,6 +3149,7 @@ const _it = <String, String>{
   'Started and not finished': 'Iniziati e non finiti',
   'Statistics': 'Statistiche',
   'Sting': 'Stacco',
+  'Stop': 'Interrompi',
   'Stop at the end of the chapter (if available)':
       'Ferma alla fine del capitolo (se disponibile)',
   'Stop at the end of the episode': 'Ferma alla fine dell’episodio',
@@ -3124,6 +3184,12 @@ const _it = <String, String>{
   'TV Reviews': 'Recensioni di serie',
   'Tap a device to view it or disconnect it.':
       'Tocca un dispositivo per vederlo o scollegarlo.',
+  'Tap the waveform to place one bound.':
+      'Tocca la forma d’onda per posare un estremo.',
+  'Tap the waveform to place the other bound.':
+      'Tocca la forma d’onda per posare l’altro estremo.',
+  'Tap the waveform to place the playback cursor.':
+      'Tocca la forma d’onda per posizionare il cursore di riproduzione.',
   'Teal': 'Turchese',
   'Tech News': 'Notizie di tecnologia',
   'Technology': 'Tecnologia',
@@ -3144,9 +3210,13 @@ const _it = <String, String>{
   'The wallpaper could not be read': 'Impossibile leggere lo sfondo',
   'These global settings can be changed later and customized for each podcast.': 'Queste impostazioni globali si possono modificare in seguito e personalizzare per ogni podcast.',
   'This OPML file is unreadable': 'Questo file OPML è illeggibile',
+  'This ad between stings has no shared name.':
+      'Questa pubblicità tra i jingle non ha un nome condiviso.',
   'This address is not encrypted.': 'Questo indirizzo non è cifrato.',
   'This code cannot be used': 'Questo codice non può essere usato',
   'This download will use mobile data.': 'Questo download userà i dati mobili.',
+  'This episode is no longer available.':
+      'Questo episodio non è più disponibile.',
   'This episode is not analysed yet': 'Questo episodio non è ancora analizzato',
   'This episode is not downloaded': 'Questo episodio non è scaricato',
   'This episode is not in your library.':
@@ -3461,6 +3531,9 @@ const _pt = <String, String>{
   'Decoding the audio of {title}': 'A descodificar o áudio de {title}',
   'Delete': 'Eliminar',
   'Delete after playback': 'Eliminar após a reprodução',
+  'Delete this occurrence only?': 'Eliminar apenas esta ocorrência?',
+  'Delete this passage and the ones found from it?':
+      'Eliminar esta passagem e as encontradas a partir dela?',
   'Delete this passage?': 'Eliminar esta passagem?',
   'Deletes the file when playback finishes. Favorites are kept.': 'Elimina o ficheiro quando a reprodução termina. Os favoritos são mantidos.',
   'Design': 'Design',
@@ -3468,6 +3541,8 @@ const _pt = <String, String>{
   'Device name': 'Nome do aparelho',
   'Device status': 'Estado do dispositivo',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': 'Os aparelhos precisam de um servidor para partilhar subscrições e o progresso. O Podavio não aloja esse servidor. Ligue um dos serviços abaixo. Outros podem ser adicionados.',
+  'Discard': 'Descartar',
+  'Discard unsaved changes?': 'Descartar as alterações não guardadas?',
   'Disconnect': 'Desassociar',
   'Discover, organize, and listen your way.':
       'Descubra, organize e ouça à sua maneira.',
@@ -3810,6 +3885,7 @@ const _pt = <String, String>{
   'Restore backup': 'Restaurar cópia',
   'Restore your library from a backup':
       'Restaure a biblioteca a partir de uma cópia',
+  'Resume': 'Retomar',
   'Retry': 'Tentar de novo',
   'Review detected segments and choose what to skip':
       'Reveja os segmentos detetados e escolha o que saltar',
@@ -3901,6 +3977,7 @@ const _pt = <String, String>{
   'Started and not finished': 'Começados e não terminados',
   'Statistics': 'Estatísticas',
   'Sting': 'Vinheta',
+  'Stop': 'Parar',
   'Stop at the end of the chapter (if available)':
       'Parar no fim do capítulo (se disponível)',
   'Stop at the end of the episode': 'Parar no fim do episódio',
@@ -3934,6 +4011,12 @@ const _pt = <String, String>{
   'TV Reviews': 'Críticas de séries',
   'Tap a device to view it or disconnect it.':
       'Toque num dispositivo para o ver ou desassociar.',
+  'Tap the waveform to place one bound.':
+      'Toque na forma de onda para marcar um extremo.',
+  'Tap the waveform to place the other bound.':
+      'Toque na forma de onda para marcar o outro extremo.',
+  'Tap the waveform to place the playback cursor.':
+      'Toque na forma de onda para colocar o cursor de reprodução.',
   'Teal': 'Turquesa',
   'Tech News': 'Notícias de tecnologia',
   'Technology': 'Tecnologia',
@@ -3955,10 +4038,14 @@ const _pt = <String, String>{
   'The wallpaper could not be read': 'Não foi possível ler o papel de parede',
   'These global settings can be changed later and customized for each podcast.': 'Estas definições globais podem ser alteradas mais tarde e personalizadas para cada podcast.',
   'This OPML file is unreadable': 'Este ficheiro OPML está ilegível',
+  'This ad between stings has no shared name.':
+      'Este anúncio entre separadores não tem um nome partilhado.',
   'This address is not encrypted.': 'Este endereço não está cifrado.',
   'This code cannot be used': 'Este código não pode ser usado',
   'This download will use mobile data.':
       'Esta transferência vai usar dados móveis.',
+  'This episode is no longer available.':
+      'Este episódio já não está disponível.',
   'This episode is not analysed yet': 'Este episódio ainda não foi analisado',
   'This episode is not downloaded': 'Este episódio não foi transferido',
   'This episode is not in your library.':
@@ -4272,6 +4359,9 @@ const _nl = <String, String>{
   'Decoding the audio of {title}': 'Audio van {title} decoderen',
   'Delete': 'Verwijderen',
   'Delete after playback': 'Verwijderen na afspelen',
+  'Delete this occurrence only?': 'Alleen dit voorkomen verwijderen?',
+  'Delete this passage and the ones found from it?':
+      'Dit fragment en de gevonden exemplaren verwijderen?',
   'Delete this passage?': 'Dit fragment verwijderen?',
   'Deletes the file when playback finishes. Favorites are kept.': 'Verwijdert het bestand als het afspelen eindigt. Favorieten blijven bewaard.',
   'Design': 'Design',
@@ -4279,6 +4369,8 @@ const _nl = <String, String>{
   'Device name': 'Apparaatnaam',
   'Device status': 'Apparaatstatus',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': 'Apparaten hebben een server nodig om abonnementen en luistervoortgang te delen. Podavio host die server niet. Koppel een van de diensten hieronder. Andere kunnen later worden toegevoegd.',
+  'Discard': 'Weggooien',
+  'Discard unsaved changes?': 'Niet-opgeslagen wijzigingen weggooien?',
   'Disconnect': 'Ontkoppelen',
   'Discover, organize, and listen your way.':
       'Ontdek, orden en luister op jouw manier.',
@@ -4619,6 +4711,7 @@ const _nl = <String, String>{
   'Restore backup': 'Reservekopie terugzetten',
   'Restore your library from a backup':
       'Zet je bibliotheek terug vanuit een reservekopie',
+  'Resume': 'Hervatten',
   'Retry': 'Opnieuw',
   'Review detected segments and choose what to skip':
       'Bekijk de gevonden segmenten en kies wat wordt overgeslagen',
@@ -4707,6 +4800,7 @@ const _nl = <String, String>{
   'Started and not finished': 'Begonnen en niet afgerond',
   'Statistics': 'Statistieken',
   'Sting': 'Sting',
+  'Stop': 'Stoppen',
   'Stop at the end of the chapter (if available)':
       'Stoppen aan het einde van het hoofdstuk (indien beschikbaar)',
   'Stop at the end of the episode': 'Stoppen aan het einde van de aflevering',
@@ -4740,6 +4834,12 @@ const _nl = <String, String>{
   'TV Reviews': 'Serierecensies',
   'Tap a device to view it or disconnect it.':
       'Tik op een apparaat om het te bekijken of los te koppelen.',
+  'Tap the waveform to place one bound.':
+      'Tik op de golfvorm om een grens te plaatsen.',
+  'Tap the waveform to place the other bound.':
+      'Tik op de golfvorm om de andere grens te plaatsen.',
+  'Tap the waveform to place the playback cursor.':
+      'Tik op de golfvorm om de afspeelcursor te plaatsen.',
   'Teal': 'Turkoois',
   'Tech News': 'Technieuws',
   'Technology': 'Technologie',
@@ -4760,9 +4860,13 @@ const _nl = <String, String>{
   'The wallpaper could not be read': 'De achtergrond kon niet worden gelezen',
   'These global settings can be changed later and customized for each podcast.': 'Deze algemene instellingen kun je later wijzigen en per podcast aanpassen.',
   'This OPML file is unreadable': 'Dit OPML-bestand is onleesbaar',
+  'This ad between stings has no shared name.':
+      'Deze reclame tussen jingles heeft geen gedeelde naam.',
   'This address is not encrypted.': 'Dit adres is niet versleuteld.',
   'This code cannot be used': 'Deze code kan niet worden gebruikt',
   'This download will use mobile data.': 'Deze download gebruikt mobiele data.',
+  'This episode is no longer available.':
+      'Deze aflevering is niet meer beschikbaar.',
   'This episode is not analysed yet':
       'Deze aflevering is nog niet geanalyseerd',
   'This episode is not downloaded': 'Deze aflevering is niet gedownload',
@@ -5061,6 +5165,8 @@ const _zh = <String, String>{
   'Decoding the audio of {title}': '正在解码 {title} 的音频',
   'Delete': '删除',
   'Delete after playback': '播放结束后删除',
+  'Delete this occurrence only?': '仅删除这一处？',
+  'Delete this passage and the ones found from it?': '删除此片段以及据此找到的片段？',
   'Delete this passage?': '删除此片段？',
   'Deletes the file when playback finishes. Favorites are kept.':
       '播放结束时删除文件。收藏会保留。',
@@ -5070,6 +5176,8 @@ const _zh = <String, String>{
   'Device status': '设备状态',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.':
       '设备需要一台服务器来共享订阅和收听进度。Podavio 不提供这台服务器。请连接下面的一项服务。以后还可以加入其他服务。',
+  'Discard': '放弃',
+  'Discard unsaved changes?': '放弃未保存的更改？',
   'Disconnect': '解除关联',
   'Discover, organize, and listen your way.': '按你的方式发现、整理和收听。',
   'Documentary': '纪录片',
@@ -5412,6 +5520,7 @@ const _zh = <String, String>{
       '替换资料库。如果文件仍在这部手机上，已下载的正片会保留。应用设置保持不变。',
   'Restore backup': '恢复备份',
   'Restore your library from a backup': '从备份恢复资料库',
+  'Resume': '继续',
   'Retry': '重试',
   'Review detected segments and choose what to skip': '查看检测到的分段，并选择要跳过的内容',
   'Rewind': '快退',
@@ -5493,6 +5602,7 @@ const _zh = <String, String>{
   'Started and not finished': '已开始且未听完',
   'Statistics': '统计',
   'Sting': '过场音',
+  'Stop': '停止',
   'Stop at the end of the chapter (if available)': '在章节结束时停止（如果有）',
   'Stop at the end of the episode': '在本集结束时停止',
   'Stop keeping this show updated': '不再更新',
@@ -5524,6 +5634,9 @@ const _zh = <String, String>{
   'TV & Film': '影视',
   'TV Reviews': '剧评',
   'Tap a device to view it or disconnect it.': '点按设备即可查看或断开。',
+  'Tap the waveform to place one bound.': '点按波形以放置一个端点。',
+  'Tap the waveform to place the other bound.': '点按波形以放置另一个端点。',
+  'Tap the waveform to place the playback cursor.': '点按波形以放置播放光标。',
   'Teal': '青色',
   'Tech News': '科技新闻',
   'Technology': '科技',
@@ -5543,9 +5656,11 @@ const _zh = <String, String>{
   'These global settings can be changed later and customized for each podcast.':
       '这些全局设置以后可以修改，也可以按每个播客单独调整。',
   'This OPML file is unreadable': '此 OPML 文件无法读取',
+  'This ad between stings has no shared name.': '这段位于提示音之间的广告没有共享名称。',
   'This address is not encrypted.': '此地址未加密。',
   'This code cannot be used': '无法使用此二维码',
   'This download will use mobile data.': '此下载将使用移动数据。',
+  'This episode is no longer available.': '此剧集已不可用。',
   'This episode is not analysed yet': '此正片尚未分析',
   'This episode is not downloaded': '此正片未下载',
   'This episode is not in your library.': '这一集不在你的库里。',
@@ -5851,6 +5966,9 @@ const _hi = <String, String>{
   'Decoding the audio of {title}': '{title} का ऑडियो डीकोड हो रहा है',
   'Delete': 'हटाएँ',
   'Delete after playback': 'चलाने के बाद हटाएँ',
+  'Delete this occurrence only?': 'केवल यह उपस्थिति हटाएँ?',
+  'Delete this passage and the ones found from it?':
+      'यह अंश और इससे मिले अंश हटाएँ?',
   'Delete this passage?': 'यह अंश हटाएँ?',
   'Deletes the file when playback finishes. Favorites are kept.':
       'चलना समाप्त होने पर फ़ाइल हटाता है। पसंदीदा बने रहते हैं।',
@@ -5859,6 +5977,8 @@ const _hi = <String, String>{
   'Device name': 'डिवाइस का नाम',
   'Device status': 'डिवाइस की स्थिति',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': 'सदस्यता और सुनने की प्रगति साझा करने के लिए एक सर्वर चाहिए। Podavio वह सर्वर नहीं चलाता। नीचे दी गई सेवाओं में से एक जोड़ें। बाद में और जोड़ी जा सकती हैं।',
+  'Discard': 'छोड़ें',
+  'Discard unsaved changes?': 'बिना सहेजे बदलाव छोड़ें?',
   'Disconnect': 'अलग करें',
   'Discover, organize, and listen your way.':
       'अपने तरीके से खोजें, व्यवस्थित करें और सुनें।',
@@ -6200,6 +6320,7 @@ const _hi = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'लाइब्रेरी को बदल देता है। यदि फ़ाइलें अभी इस फ़ोन पर हैं तो डाउनलोड किए एपिसोड रहेंगे। ऐप की सेटिंग नहीं बदलती।',
   'Restore backup': 'बैकअप पुनर्स्थापित करें',
   'Restore your library from a backup': 'बैकअप से लाइब्रेरी वापस लाएँ',
+  'Resume': 'फिर से चलाएँ',
   'Retry': 'फिर कोशिश करें',
   'Review detected segments and choose what to skip':
       'पाए गए खंड देखें और चुनें कि क्या छोड़ना है',
@@ -6289,6 +6410,7 @@ const _hi = <String, String>{
   'Started and not finished': 'शुरू किए और पूरे नहीं',
   'Statistics': 'आँकड़े',
   'Sting': 'स्टिंग',
+  'Stop': 'रोकें',
   'Stop at the end of the chapter (if available)':
       'अध्याय के अंत पर रोकें (यदि उपलब्ध हो)',
   'Stop at the end of the episode': 'एपिसोड के अंत पर रोकें',
@@ -6322,6 +6444,12 @@ const _hi = <String, String>{
   'TV Reviews': 'टीवी समीक्षा',
   'Tap a device to view it or disconnect it.':
       'डिवाइस देखने या अलग करने के लिए उस पर टैप करें।',
+  'Tap the waveform to place one bound.':
+      'एक छोर रखने के लिए तरंग पर टैप करें।',
+  'Tap the waveform to place the other bound.':
+      'दूसरा छोर रखने के लिए तरंग पर टैप करें।',
+  'Tap the waveform to place the playback cursor.':
+      'प्लेबैक कर्सर रखने के लिए तरंग पर टैप करें।',
   'Teal': 'टील',
   'Tech News': 'तकनीक समाचार',
   'Technology': 'तकनीक',
@@ -6341,10 +6469,13 @@ const _hi = <String, String>{
   'The wallpaper could not be read': 'वॉलपेपर पढ़ा नहीं जा सका',
   'These global settings can be changed later and customized for each podcast.': 'इन वैश्विक सेटिंग को बाद में बदला जा सकता है और हर पॉडकास्ट के लिए अलग किया जा सकता है।',
   'This OPML file is unreadable': 'यह OPML फ़ाइल पढ़ी नहीं जा सकती',
+  'This ad between stings has no shared name.':
+      'स्टिंग के बीच इस विज्ञापन का साझा नाम नहीं है।',
   'This address is not encrypted.': 'यह पता एन्क्रिप्ट नहीं है।',
   'This code cannot be used': 'यह कोड उपयोग नहीं हो सकता',
   'This download will use mobile data.':
       'यह डाउनलोड मोबाइल डेटा का उपयोग करेगा।',
+  'This episode is no longer available.': 'यह एपिसोड अब उपलब्ध नहीं है।',
   'This episode is not analysed yet': 'यह एपिसोड अभी विश्लेषित नहीं हुआ',
   'This episode is not downloaded': 'यह एपिसोड डाउनलोड नहीं हुआ',
   'This episode is not in your library.':
@@ -6654,6 +6785,9 @@ const _id = <String, String>{
   'Decoding the audio of {title}': 'Mendekode audio {title}',
   'Delete': 'Hapus',
   'Delete after playback': 'Hapus setelah pemutaran',
+  'Delete this occurrence only?': 'Hapus kemunculan ini saja?',
+  'Delete this passage and the ones found from it?':
+      'Hapus bagian ini dan yang ditemukan darinya?',
   'Delete this passage?': 'Hapus bagian ini?',
   'Deletes the file when playback finishes. Favorites are kept.':
       'Menghapus berkas saat pemutaran selesai. Favorit tetap disimpan.',
@@ -6662,6 +6796,8 @@ const _id = <String, String>{
   'Device name': 'Nama perangkat',
   'Device status': 'Status perangkat',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': 'Perangkat perlu server untuk berbagi langganan dan progres dengar. Podavio tidak menghosting server itu. Hubungkan salah satu layanan di bawah. Layanan lain bisa ditambahkan nanti.',
+  'Discard': 'Buang',
+  'Discard unsaved changes?': 'Buang perubahan yang belum disimpan?',
   'Disconnect': 'Putuskan',
   'Discover, organize, and listen your way.':
       'Temukan, atur, dan dengarkan dengan cara Anda.',
@@ -7005,6 +7141,7 @@ const _id = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'Mengganti pustaka. Episode yang diunduh tetap ada jika berkasnya masih di ponsel ini. Pengaturan aplikasi tidak berubah.',
   'Restore backup': 'Pulihkan cadangan',
   'Restore your library from a backup': 'Pulihkan pustaka dari cadangan',
+  'Resume': 'Lanjutkan',
   'Retry': 'Coba lagi',
   'Review detected segments and choose what to skip':
       'Tinjau segmen yang terdeteksi dan pilih yang dilewati',
@@ -7095,6 +7232,7 @@ const _id = <String, String>{
   'Started and not finished': 'Dimulai dan belum selesai',
   'Statistics': 'Statistik',
   'Sting': 'Sting',
+  'Stop': 'Berhenti',
   'Stop at the end of the chapter (if available)':
       'Berhenti di akhir bab (jika ada)',
   'Stop at the end of the episode': 'Berhenti di akhir episode',
@@ -7128,6 +7266,12 @@ const _id = <String, String>{
   'TV Reviews': 'Ulasan serial',
   'Tap a device to view it or disconnect it.':
       'Ketuk perangkat untuk melihatnya atau memutuskan hubungannya.',
+  'Tap the waveform to place one bound.':
+      'Ketuk bentuk gelombang untuk menempatkan satu batas.',
+  'Tap the waveform to place the other bound.':
+      'Ketuk bentuk gelombang untuk menempatkan batas lainnya.',
+  'Tap the waveform to place the playback cursor.':
+      'Ketuk gelombang untuk menempatkan kursor pemutaran.',
   'Teal': 'Teal',
   'Tech News': 'Berita teknologi',
   'Technology': 'Teknologi',
@@ -7148,10 +7292,13 @@ const _id = <String, String>{
   'The wallpaper could not be read': 'Wallpaper tidak dapat dibaca',
   'These global settings can be changed later and customized for each podcast.': 'Setelan global ini dapat diubah nanti dan disesuaikan untuk setiap podcast.',
   'This OPML file is unreadable': 'Berkas OPML ini tidak dapat dibaca',
+  'This ad between stings has no shared name.':
+      'Iklan di antara sting ini tidak punya nama bersama.',
   'This address is not encrypted.': 'Alamat ini tidak dienkripsi.',
   'This code cannot be used': 'Kode ini tidak dapat digunakan',
   'This download will use mobile data.':
       'Unduhan ini akan memakai data seluler.',
+  'This episode is no longer available.': 'Episode ini sudah tidak tersedia.',
   'This episode is not analysed yet': 'Episode ini belum dianalisis',
   'This episode is not downloaded': 'Episode ini belum diunduh',
   'This episode is not in your library.':
@@ -7455,6 +7602,9 @@ const _ja = <String, String>{
   'Decoding the audio of {title}': '{title} の音声をデコードしています',
   'Delete': '削除',
   'Delete after playback': '再生後に削除',
+  'Delete this occurrence only?': 'この出現だけを削除しますか？',
+  'Delete this passage and the ones found from it?':
+      'この区間と、そこから見つかった区間を削除しますか？',
   'Delete this passage?': 'この区間を削除しますか？',
   'Deletes the file when playback finishes. Favorites are kept.':
       '再生が終わるとファイルを削除します。お気に入りは残します。',
@@ -7463,6 +7613,8 @@ const _ja = <String, String>{
   'Device name': '端末名',
   'Device status': 'デバイスの状態',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': '購読と再生位置を共有するにはサーバーが必要です。Podavio はそのサーバーを提供しません。下のサービスのどれかを接続します。ほかのサービスも後から追加できます。',
+  'Discard': '破棄',
+  'Discard unsaved changes?': '保存していない変更を破棄しますか？',
   'Disconnect': '解除',
   'Discover, organize, and listen your way.': '自分のやり方で見つけて、整理して、聴く。',
   'Documentary': 'ドキュメンタリー',
@@ -7806,6 +7958,7 @@ const _ja = <String, String>{
       'ライブラリを置き換えます。ファイルがまだこの電話にあるダウンロード済みの本編は残ります。アプリの設定はそのままです。',
   'Restore backup': 'バックアップを復元',
   'Restore your library from a backup': 'バックアップからライブラリを復元します',
+  'Resume': '再開',
   'Retry': '再試行',
   'Review detected segments and choose what to skip':
       '検出されたセグメントを確認し、スキップするものを選んでください',
@@ -7891,6 +8044,7 @@ const _ja = <String, String>{
   'Started and not finished': '開始済みで未完了',
   'Statistics': '統計',
   'Sting': 'ステイング',
+  'Stop': '停止',
   'Stop at the end of the chapter (if available)': 'チャプターの終わりで停止（ある場合）',
   'Stop at the end of the episode': '本編の終わりで停止',
   'Stop keeping this show updated': '更新をやめる',
@@ -7922,6 +8076,9 @@ const _ja = <String, String>{
   'TV & Film': 'テレビと映画',
   'TV Reviews': 'ドラマレビュー',
   'Tap a device to view it or disconnect it.': 'デバイスをタップして表示するか、切断します。',
+  'Tap the waveform to place one bound.': '波形をタップして端を置きます。',
+  'Tap the waveform to place the other bound.': '波形をタップしてもう一方の端を置きます。',
+  'Tap the waveform to place the playback cursor.': '波形をタップして再生カーソルを置きます。',
   'Teal': 'ティール',
   'Tech News': 'テックニュース',
   'Technology': 'テクノロジー',
@@ -7942,9 +8099,11 @@ const _ja = <String, String>{
   'These global settings can be changed later and customized for each podcast.':
       'この全体設定はあとから変更でき、ポッドキャストごとに調整できます。',
   'This OPML file is unreadable': 'この OPML ファイルは読めません',
+  'This ad between stings has no shared name.': 'スティングの間にあるこの広告には共有名がありません。',
   'This address is not encrypted.': 'このアドレスは暗号化されていません。',
   'This code cannot be used': 'このコードは使えません',
   'This download will use mobile data.': 'このダウンロードはモバイルデータを使います。',
+  'This episode is no longer available.': 'このエピソードはもう利用できません。',
   'This episode is not analysed yet': 'この本編はまだ分析されていません',
   'This episode is not downloaded': 'この本編はダウンロードされていません',
   'This episode is not in your library.': 'このエピソードはライブラリにありません。',
@@ -8246,6 +8405,8 @@ const _ko = <String, String>{
   'Decoding the audio of {title}': '{title}의 오디오를 디코딩하는 중',
   'Delete': '삭제',
   'Delete after playback': '재생 후 삭제',
+  'Delete this occurrence only?': '이 항목만 삭제할까요?',
+  'Delete this passage and the ones found from it?': '이 구간과 여기서 찾은 구간을 삭제할까요?',
   'Delete this passage?': '이 구간을 삭제할까요?',
   'Deletes the file when playback finishes. Favorites are kept.':
       '재생이 끝나면 파일을 삭제합니다. 즐겨찾기는 남깁니다.',
@@ -8254,6 +8415,8 @@ const _ko = <String, String>{
   'Device name': '기기 이름',
   'Device status': '기기 상태',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': '구독과 청취 진행을 공유하려면 서버가 필요합니다. Podavio는 그 서버를 제공하지 않습니다. 아래 서비스 중 하나를 연결하세요. 다른 서비스도 나중에 추가할 수 있습니다.',
+  'Discard': '버리기',
+  'Discard unsaved changes?': '저장하지 않은 변경을 버릴까요?',
   'Disconnect': '연결 해제',
   'Discover, organize, and listen your way.': '원하는 방식으로 찾고, 정리하고, 들으세요.',
   'Documentary': '다큐멘터리',
@@ -8597,6 +8760,7 @@ const _ko = <String, String>{
       '보관함을 바꿉니다. 파일이 아직 이 휴대폰에 있으면 다운로드한 본편은 남습니다. 앱 설정은 그대로입니다.',
   'Restore backup': '백업 복원',
   'Restore your library from a backup': '백업에서 라이브러리를 복원하세요',
+  'Resume': '다시 시작',
   'Retry': '다시 시도',
   'Review detected segments and choose what to skip':
       '감지된 세그먼트를 살펴보고 건너뛸 항목을 선택하세요',
@@ -8682,6 +8846,7 @@ const _ko = <String, String>{
   'Started and not finished': '시작했고 끝나지 않음',
   'Statistics': '통계',
   'Sting': '스팅',
+  'Stop': '중지',
   'Stop at the end of the chapter (if available)': '챕터 끝에서 중지 (있을 때)',
   'Stop at the end of the episode': '본편 끝에서 중지',
   'Stop keeping this show updated': '업데이트 중지',
@@ -8713,6 +8878,9 @@ const _ko = <String, String>{
   'TV & Film': 'TV와 영화',
   'TV Reviews': 'TV 리뷰',
   'Tap a device to view it or disconnect it.': '기기를 눌러 보거나 연결을 끊으세요.',
+  'Tap the waveform to place one bound.': '파형을 눌러 한쪽 끝을 놓으세요.',
+  'Tap the waveform to place the other bound.': '파형을 눌러 다른 끝을 놓으세요.',
+  'Tap the waveform to place the playback cursor.': '파형을 탭하여 재생 커서를 놓으세요.',
   'Teal': '청록',
   'Tech News': '기술 뉴스',
   'Technology': '기술',
@@ -8733,9 +8901,11 @@ const _ko = <String, String>{
   'These global settings can be changed later and customized for each podcast.':
       '이 전역 설정은 나중에 바꿀 수 있고 팟캐스트마다 조정할 수 있습니다.',
   'This OPML file is unreadable': '이 OPML 파일을 읽을 수 없습니다',
+  'This ad between stings has no shared name.': '스팅 사이의 이 광고에는 공유 이름이 없습니다.',
   'This address is not encrypted.': '이 주소는 암호화되어 있지 않습니다.',
   'This code cannot be used': '이 코드는 사용할 수 없습니다',
   'This download will use mobile data.': '이 다운로드는 모바일 데이터를 사용합니다.',
+  'This episode is no longer available.': '이 에피소드는 더 이상 사용할 수 없습니다.',
   'This episode is not analysed yet': '이 본편은 아직 분석되지 않았습니다',
   'This episode is not downloaded': '이 본편은 다운로드되지 않았습니다',
   'This episode is not in your library.': '이 에피소드는 라이브러리에 없습니다.',
@@ -9045,6 +9215,9 @@ const _ru = <String, String>{
   'Decoding the audio of {title}': 'Декодирование аудио {title}',
   'Delete': 'Удалить',
   'Delete after playback': 'Удалять после прослушивания',
+  'Delete this occurrence only?': 'Удалить только это вхождение?',
+  'Delete this passage and the ones found from it?':
+      'Удалить этот фрагмент и найденные по нему?',
   'Delete this passage?': 'Удалить этот фрагмент?',
   'Deletes the file when playback finishes. Favorites are kept.':
       'Удаляет файл по окончании воспроизведения. Избранное сохраняется.',
@@ -9053,6 +9226,8 @@ const _ru = <String, String>{
   'Device name': 'Имя устройства',
   'Device status': 'Состояние устройства',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': 'Устройствам нужен сервер, чтобы делиться подписками и прогрессом. Podavio этот сервер не предоставляет. Подключите одну из служб ниже. Другие можно добавить позже.',
+  'Discard': 'Отменить',
+  'Discard unsaved changes?': 'Отменить несохранённые изменения?',
   'Disconnect': 'Отвязать',
   'Discover, organize, and listen your way.':
       'Находите, упорядочивайте и слушайте по-своему.',
@@ -9394,6 +9569,7 @@ const _ru = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'Заменяет библиотеку. Загруженные выпуски остаются, если их файлы ещё на этом телефоне. Настройки приложения не меняются.',
   'Restore backup': 'Восстановить копию',
   'Restore your library from a backup': 'Восстановите библиотеку из копии',
+  'Resume': 'Продолжить',
   'Retry': 'Повторить',
   'Review detected segments and choose what to skip':
       'Просмотрите найденные сегменты и выберите, что пропускать',
@@ -9484,6 +9660,7 @@ const _ru = <String, String>{
   'Started and not finished': 'Начатые и не законченные',
   'Statistics': 'Статистика',
   'Sting': 'Отбивка',
+  'Stop': 'Остановить',
   'Stop at the end of the chapter (if available)':
       'Остановить в конце главы (если она есть)',
   'Stop at the end of the episode': 'Остановить в конце выпуска',
@@ -9517,6 +9694,12 @@ const _ru = <String, String>{
   'TV Reviews': 'Рецензии на сериалы',
   'Tap a device to view it or disconnect it.':
       'Нажмите на устройство, чтобы открыть его или отключить.',
+  'Tap the waveform to place one bound.':
+      'Нажмите на форму волны, чтобы поставить границу.',
+  'Tap the waveform to place the other bound.':
+      'Нажмите на форму волны, чтобы поставить другую границу.',
+  'Tap the waveform to place the playback cursor.':
+      'Нажмите на волну, чтобы поставить курсор воспроизведения.',
   'Teal': 'Бирюзовый',
   'Tech News': 'Новости технологий',
   'Technology': 'Технологии',
@@ -9536,10 +9719,13 @@ const _ru = <String, String>{
   'The wallpaper could not be read': 'Не удалось прочитать обои',
   'These global settings can be changed later and customized for each podcast.': 'Эти общие параметры можно изменить позже и настроить для каждого подкаста.',
   'This OPML file is unreadable': 'Этот файл OPML не читается',
+  'This ad between stings has no shared name.':
+      'У этой рекламы между отбивками нет общего названия.',
   'This address is not encrypted.': 'Этот адрес не зашифрован.',
   'This code cannot be used': 'Этот код нельзя использовать',
   'This download will use mobile data.':
       'Эта загрузка использует мобильные данные.',
+  'This episode is no longer available.': 'Этот выпуск больше недоступен.',
   'This episode is not analysed yet': 'Этот выпуск ещё не проанализирован',
   'This episode is not downloaded': 'Этот выпуск не загружен',
   'This episode is not in your library.':
@@ -9851,6 +10037,9 @@ const _tr = <String, String>{
   'Decoding the audio of {title}': '{title} sesi çözülüyor',
   'Delete': 'Sil',
   'Delete after playback': 'Dinledikten sonra sil',
+  'Delete this occurrence only?': 'Yalnızca bu geçiş silinsin mi?',
+  'Delete this passage and the ones found from it?':
+      'Bu bölüm ve ondan bulunanlar silinsin mi?',
   'Delete this passage?': 'Bu kesit silinsin mi?',
   'Deletes the file when playback finishes. Favorites are kept.':
       'Oynatma bitince dosyayı siler. Favoriler kalır.',
@@ -9859,6 +10048,8 @@ const _tr = <String, String>{
   'Device name': 'Aygıt adı',
   'Device status': 'Cihaz durumu',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': 'Abonelikleri ve dinleme ilerlemesini paylaşmak için bir sunucu gerekir. Podavio bu sunucuyu barındırmaz. Aşağıdaki hizmetlerden birine bağlanın. Başkaları sonradan eklenebilir.',
+  'Discard': 'Sil',
+  'Discard unsaved changes?': 'Kaydedilmemiş değişiklikler silinsin mi?',
   'Disconnect': 'Ayır',
   'Discover, organize, and listen your way.':
       'Keşfedin, düzenleyin ve kendi tarzınızda dinleyin.',
@@ -10200,6 +10391,7 @@ const _tr = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'Kitaplığın yerine geçer. Dosyaları hâlâ bu telefonda olan indirilmiş bölümler kalır. Uygulama ayarları değişmez.',
   'Restore backup': 'Yedeği geri yükle',
   'Restore your library from a backup': 'Yedekten kitaplığınızı geri yükleyin',
+  'Resume': 'Sürdür',
   'Retry': 'Yeniden dene',
   'Review detected segments and choose what to skip':
       'Bulunan kesitleri gözden geçirin ve atlanacakları seçin',
@@ -10288,6 +10480,7 @@ const _tr = <String, String>{
   'Started and not finished': 'Başlanmış ve bitmemiş',
   'Statistics': 'İstatistikler',
   'Sting': 'Ara ses',
+  'Stop': 'Durdur',
   'Stop at the end of the chapter (if available)':
       'Kısım sonunda durdur (varsa)',
   'Stop at the end of the episode': 'Bölümün sonunda durdur',
@@ -10321,6 +10514,12 @@ const _tr = <String, String>{
   'TV Reviews': 'Dizi eleştirileri',
   'Tap a device to view it or disconnect it.':
       'Görmek veya bağlantısını kesmek için bir cihaza dokunun.',
+  'Tap the waveform to place one bound.':
+      'Bir ucu koymak için dalga biçimine dokunun.',
+  'Tap the waveform to place the other bound.':
+      'Diğer ucu koymak için dalga biçimine dokunun.',
+  'Tap the waveform to place the playback cursor.':
+      'Oynatma imlecini yerleştirmek için dalga biçimine dokunun.',
   'Teal': 'Turkuaz',
   'Tech News': 'Teknoloji haberleri',
   'Technology': 'Teknoloji',
@@ -10340,9 +10539,12 @@ const _tr = <String, String>{
   'The wallpaper could not be read': 'Duvar kağıdı okunamadı',
   'These global settings can be changed later and customized for each podcast.': 'Bu genel ayarlar daha sonra değiştirilebilir ve her podcast için özelleştirilebilir.',
   'This OPML file is unreadable': 'Bu OPML dosyası okunamıyor',
+  'This ad between stings has no shared name.':
+      'Jingle’lar arasındaki bu reklamın ortak adı yok.',
   'This address is not encrypted.': 'Bu adres şifrelenmemiş.',
   'This code cannot be used': 'Bu kod kullanılamaz',
   'This download will use mobile data.': 'Bu indirme mobil veri kullanacak.',
+  'This episode is no longer available.': 'Bu bölüm artık kullanılamıyor.',
   'This episode is not analysed yet': 'Bu bölüm henüz analiz edilmedi',
   'This episode is not downloaded': 'Bu bölüm indirilmedi',
   'This episode is not in your library.': 'Bu bölüm kitaplığınızda yok.',
@@ -10650,6 +10852,9 @@ const _ar = <String, String>{
   'Decoding the audio of {title}': 'فك ترميز صوت {title}',
   'Delete': 'حذف',
   'Delete after playback': 'الحذف بعد التشغيل',
+  'Delete this occurrence only?': 'هل تريد حذف هذا الظهور فقط؟',
+  'Delete this passage and the ones found from it?':
+      'هل تريد حذف هذا المقطع والمقاطع التي عُثر عليها منه؟',
   'Delete this passage?': 'حذف هذا المقطع؟',
   'Deletes the file when playback finishes. Favorites are kept.':
       'يحذف الملف عند انتهاء التشغيل. تُحفظ المفضلة.',
@@ -10658,6 +10863,8 @@ const _ar = <String, String>{
   'Device name': 'اسم الجهاز',
   'Device status': 'حالة الجهاز',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': 'تحتاج الأجهزة إلى خادم لمشاركة الاشتراكات وتقدّم الاستماع. Podavio لا يستضيف هذا الخادم. صِل إحدى الخدمات أدناه. يمكن إضافة خدمات أخرى لاحقًا.',
+  'Discard': 'تجاهل',
+  'Discard unsaved changes?': 'هل تريد تجاهل التغييرات غير المحفوظة؟',
   'Disconnect': 'إلغاء الربط',
   'Discover, organize, and listen your way.': 'اكتشف ونظّم واستمع على طريقتك.',
   'Documentary': 'وثائقي',
@@ -10998,6 +11205,7 @@ const _ar = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'يستبدل المكتبة. تبقى الحلقات المنزّلة إذا كانت ملفاتها ما زالت على هذا الهاتف. إعدادات التطبيق لا تتغير.',
   'Restore backup': 'استعادة النسخة',
   'Restore your library from a backup': 'استعد مكتبتك من نسخة احتياطية',
+  'Resume': 'استئناف',
   'Retry': 'إعادة المحاولة',
   'Review detected segments and choose what to skip':
       'راجع الأجزاء المكتشفة واختر ما يُتخطى',
@@ -11089,6 +11297,7 @@ const _ar = <String, String>{
   'Started and not finished': 'بدأت ولم تكتمل',
   'Statistics': 'الإحصاءات',
   'Sting': 'فاصل صوتي',
+  'Stop': 'إيقاف',
   'Stop at the end of the chapter (if available)':
       'التوقف عند نهاية الفصل (إن وُجد)',
   'Stop at the end of the episode': 'التوقف عند نهاية الحلقة',
@@ -11119,6 +11328,11 @@ const _ar = <String, String>{
   'TV & Film': 'تلفزيون وسينما',
   'TV Reviews': 'مراجعات مسلسلات',
   'Tap a device to view it or disconnect it.': 'اضغط على جهاز لعرضه أو فصله.',
+  'Tap the waveform to place one bound.': 'انقر على شكل الموجة لوضع طرف.',
+  'Tap the waveform to place the other bound.':
+      'انقر على شكل الموجة لوضع الطرف الآخر.',
+  'Tap the waveform to place the playback cursor.':
+      'المس الموجة لوضع مؤشر التشغيل.',
   'Teal': 'أزرق مخضر',
   'Tech News': 'أخبار التقنية',
   'Technology': 'تقنية',
@@ -11138,9 +11352,12 @@ const _ar = <String, String>{
   'These global settings can be changed later and customized for each podcast.':
       'يمكن تغيير هذه الإعدادات العامة لاحقًا وتخصيصها لكل بودكاست.',
   'This OPML file is unreadable': 'ملف OPML هذا غير قابل للقراءة',
+  'This ad between stings has no shared name.':
+      'هذا الإعلان بين الفاصلين ليس له اسم مشترك.',
   'This address is not encrypted.': 'هذا العنوان غير مشفّر.',
   'This code cannot be used': 'لا يمكن استخدام هذا الرمز',
   'This download will use mobile data.': 'سيستخدم هذا التنزيل بيانات الجوال.',
+  'This episode is no longer available.': 'هذه الحلقة لم تعد متاحة.',
   'This episode is not analysed yet': 'لم تُحلَّل هذه الحلقة بعد',
   'This episode is not downloaded': 'هذه الحلقة غير منزّلة',
   'This episode is not in your library.': 'هذه الحلقة ليست في مكتبتك.',
@@ -11455,6 +11672,9 @@ const _pl = <String, String>{
   'Decoding the audio of {title}': 'Dekodowanie dźwięku {title}',
   'Delete': 'Usuń',
   'Delete after playback': 'Usuń po odtworzeniu',
+  'Delete this occurrence only?': 'Usunąć tylko to wystąpienie?',
+  'Delete this passage and the ones found from it?':
+      'Usunąć ten fragment i znalezione na jego podstawie?',
   'Delete this passage?': 'Usunąć ten fragment?',
   'Deletes the file when playback finishes. Favorites are kept.':
       'Usuwa plik po zakończeniu odtwarzania. Ulubione zostają.',
@@ -11463,6 +11683,8 @@ const _pl = <String, String>{
   'Device name': 'Nazwa urządzenia',
   'Device status': 'Stan urządzenia',
   'Devices need a central server to share subscriptions and listening progress. Podavio does not host that server. Connect one of the services below. Others can be added later.': 'Urządzenia potrzebują serwera, aby dzielić subskrypcje i postęp słuchania. Podavio nie udostępnia tego serwera. Połącz jedną z usług poniżej. Inne będzie można dodać później.',
+  'Discard': 'Odrzuć',
+  'Discard unsaved changes?': 'Odrzucić niezapisane zmiany?',
   'Disconnect': 'Odłącz',
   'Discover, organize, and listen your way.':
       'Odkrywaj, porządkuj i słuchaj po swojemu.',
@@ -11800,6 +12022,7 @@ const _pl = <String, String>{
   'Replaces the library. Downloaded episodes stay when their files are still on this phone. App settings stay as they are.': 'Zastępuje bibliotekę. Pobrane odcinki zostają, jeśli ich pliki są jeszcze na tym telefonie. Ustawienia aplikacji się nie zmieniają.',
   'Restore backup': 'Przywróć kopię',
   'Restore your library from a backup': 'Przywróć bibliotekę z kopii zapasowej',
+  'Resume': 'Wznów',
   'Retry': 'Spróbuj ponownie',
   'Review detected segments and choose what to skip':
       'Przejrzyj wykryte segmenty i wybierz, co pomijać',
@@ -11888,6 +12111,7 @@ const _pl = <String, String>{
   'Started and not finished': 'Rozpoczęte i niedokończone',
   'Statistics': 'Statystyki',
   'Sting': 'Przerywnik',
+  'Stop': 'Zatrzymaj',
   'Stop at the end of the chapter (if available)':
       'Zatrzymaj na końcu rozdziału (jeśli jest)',
   'Stop at the end of the episode': 'Zatrzymaj na końcu odcinka',
@@ -11921,6 +12145,12 @@ const _pl = <String, String>{
   'TV Reviews': 'Recenzje seriali',
   'Tap a device to view it or disconnect it.':
       'Dotknij urządzenia, aby je zobaczyć lub odłączyć.',
+  'Tap the waveform to place one bound.':
+      'Stuknij przebieg, aby postawić granicę.',
+  'Tap the waveform to place the other bound.':
+      'Stuknij przebieg, aby postawić drugą granicę.',
+  'Tap the waveform to place the playback cursor.':
+      'Dotknij fali, aby ustawić kursor odtwarzania.',
   'Teal': 'Morski',
   'Tech News': 'Wiadomości technologiczne',
   'Technology': 'Technologia',
@@ -11940,10 +12170,13 @@ const _pl = <String, String>{
   'The wallpaper could not be read': 'Nie udało się odczytać tapety',
   'These global settings can be changed later and customized for each podcast.': 'Te ustawienia globalne można później zmienić i dostosować dla każdego podcastu.',
   'This OPML file is unreadable': 'Ten plik OPML jest nieczytelny',
+  'This ad between stings has no shared name.':
+      'Ta reklama między dżinglami nie ma wspólnej nazwy.',
   'This address is not encrypted.': 'Ten adres nie jest szyfrowany.',
   'This code cannot be used': 'Tego kodu nie można użyć',
   'This download will use mobile data.':
       'To pobieranie użyje danych komórkowych.',
+  'This episode is no longer available.': 'Ten odcinek nie jest już dostępny.',
   'This episode is not analysed yet':
       'Ten odcinek nie został jeszcze przeanalizowany',
   'This episode is not downloaded': 'Ten odcinek nie został pobrany',

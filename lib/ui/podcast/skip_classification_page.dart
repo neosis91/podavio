@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -265,7 +265,7 @@ class _EpisodeChoiceTile extends ConsumerWidget {
     );
     final segmentMarks = [
       for (final kind in analysisCountKinds)
-        if (kind != SkipSegmentKind.sponsor && (segmentCounts?[kind] ?? 0) > 0)
+        if ((segmentCounts?[kind] ?? 0) > 0)
           SkipKindCount(kind: kind, count: segmentCounts![kind]!),
     ];
     final subtitle = !failed && analysed && segmentMarks.isNotEmpty

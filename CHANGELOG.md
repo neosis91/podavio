@@ -10,6 +10,47 @@ L’action GitHub « Beta », lancée à la main, compile une cible de `develop`
 Une pull request vers `develop` sans fragment porte `[skip changelog]`
 dans son titre, ou l’étiquette `skip-changelog`.
 
+## 2026.12.3
+
+- Cancel appears while creating a passage or after a change, and restores the waveform. The other actions show up only when they apply.
+- A click on a passage in the waveform selects it.
+- Selecting a passage, or finishing a new one, zooms the waveform onto it and leaves a little of the episode on each side.
+- Episode segmentation offers two listens: a few seconds around a cut, and the whole passage from one button under the waveform.
+- A selected passage moves with a mouse drag. A long press still moves one on a touch screen.
+- The episode segmentation page keeps every passage in a strip under the waveform. Kind and bounds sit in a shorter form below.
+- A new passage is marked by two taps on the waveform, in either order. The tap closer to the start of the episode becomes the start.
+- The listen button under the waveform plays a passage only after that passage exists.
+- A sponsor, a jingle, and an other passage stay in their show. A sting is found in the show and on the same host. An identical ad can occur several times, in the show, on that host, and on other hosts. An ad sitting between two network stings is skipped as that interval, without a fingerprint of that day’s recording.
+- A stream the phone cannot reach no longer shows up as a crash. Playback already reports that the episode failed to play.
+
+- End-to-end tests keep the French interface, and they close the window before the database so a failed run does not hang.
+- CI tests now run on Flutter 3.50.3, and Material widgets are imported from package:material_ui.
+- An interrupted episode load is no longer reported as a crash.
+- The readme presents skipping ads as the main strength of Podavio. An ad can be marked only after the download, and the episode file stays unchanged.
+- Starting a new passage keeps the current waveform position and zoom.
+- On the waveform, the wheel and touchpad pan the view. Ctrl plus wheel or touchpad zooms at the pointer: down zooms in, up zooms out.
+- Editing a passage can also change its name. A shared name is updated on every episode where the passage was found.
+- The episode segmentation page keeps unsaved edits until they are confirmed, saves a name without rewriting the shared fingerprint, and keeps ad-slot bounds and overlaps consistent after save.
+- While a passage is being created, the first bound can be played as soon as it is placed.
+
+- Linux and Windows open Podavio maximized, so the window fills the screen.
+- The full player opens episode segmentation in browse mode, with the analysis management icon instead of scissors.
+- Episode segmentation can place a playback cursor on the waveform and play from it, including inside a selected passage and next to a bound. Creating a new passage still uses taps to place the bounds.
+- Episode segmentation can resume playback from the current position inside the selected passage, once listening has started.
+- Episode segmentation can stop playback of the current episode from a button under the waveform.
+- Ads between two stings stay separate passages, so each one can be marked and named. Playback still skips the whole break, including the silence between those ads.
+
+- Wear OS back and swipe-to-dismiss return to the previous screen instead of leaving the app.
+- The Wear OS app uses the Podavio waveform icon and the same green on black as the phone.
+- Wear OS shows podcast covers on the home screen, subscriptions, episode lists, and the player.
+- The Wear OS app is a standalone player: the watch holds the library, plays audio, and can download episodes. The phone syncs subscriptions, positions, and files when both devices are nearby.
+
+- Importing a database no longer crashes when a stream cache finishes or chapters load while the old database is closing. The player keeps the current download service after the swap.
+
+
+
+
+
 ## 2026.12.2
 
 - A screen narrower than the layout minimum no longer crashes the home shelf or the player. A load cancelled by a newer one is no longer reported as a crash.

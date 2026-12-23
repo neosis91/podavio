@@ -71,6 +71,7 @@ void main() {
       finishUnlessInterrupted(Future<void>.error(StateError('x'))),
       throwsStateError,
     );
+    expect(await finishUnlessInterrupted(Future<void>.value()), isTrue);
   });
 
   test('la zone du cache ignore une interruption de chargement', () async {
@@ -85,6 +86,36 @@ void main() {
       await Future<void>.delayed(Duration.zero);
     }, (error, _) => forwarded.add(error));
     await Future<void>.delayed(Duration.zero);
+    expect(forwarded, isEmpty);
+  });
+
+  test('un échec réseau du proxy ne remonte pas', () async {
+    final failures = <Object>[];
+    final forwarded = <Object>[];
+    final cases = <Object>[
+      const SocketException(
+        'Connection failed',
+        osError: OSError('Network is unreachable', 101),
+      ),
+      const HandshakeException('Connection terminated during handshake'),
+      const OSError('No address associated with hostname', 7),
+    ];
+    for (final error in cases) {
+      expect(isProxyFetchFailure(error), isTrue);
+    }
+    expect(isProxyFetchFailure(StateError('x')), isFalse);
+    await runZonedGuarded(() async {
+      final zone = createCacheProxyZone(
+        onAbort: (_, _) {},
+        onFetchFailure: (error, _) => failures.add(error),
+      );
+      for (final error in cases) {
+        zone.run(() => scheduleMicrotask(() => throw error));
+      }
+      await Future<void>.delayed(Duration.zero);
+    }, (error, _) => forwarded.add(error));
+    await Future<void>.delayed(Duration.zero);
+    expect(failures, cases);
     expect(forwarded, isEmpty);
   });
 

@@ -1,21 +1,20 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_database.dart';
 import '../../data/audio_analysis.dart';
 import '../../data/providers.dart';
 import '../../l10n/l10n.dart';
-import '../../player/player_controller.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/messages.dart';
 import 'segment_editor_page.dart';
 
 /// Ouvre la création d’une portion dans [episodeId].
 ///
-/// Le début est posé à [positionMs], sinon à la position de lecture si
-/// l’épisode joue, sinon au début. Un épisode non téléchargé ne s’ouvre pas ;
+/// Les deux bornes se posent sur l’onde. [positionMs], s’il est donné,
+/// est déjà la première. Un épisode non téléchargé ne s’ouvre pas ;
 /// sans enveloppe (pas encore analysé), l’analyse est proposée d’abord.
 Future<void> openPassageCreator(
   BuildContext context,
@@ -65,15 +64,14 @@ Future<void> openPassageCreator(
     }
     return;
   }
-  final player = ref.read(playerProvider);
-  final start =
-      positionMs ??
-      (player.episodeId == episodeId ? player.position.inMilliseconds : 0);
   await Navigator.of(context, rootNavigator: true).push<bool>(
     MaterialPageRoute(
       builder: (_) => browse
           ? SegmentEditorPage.browse(episodeId: episodeId)
-          : SegmentEditorPage.create(episodeId: episodeId, positionMs: start),
+          : SegmentEditorPage.create(
+              episodeId: episodeId,
+              positionMs: positionMs,
+            ),
     ),
   );
 }

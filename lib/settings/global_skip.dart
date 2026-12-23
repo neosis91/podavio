@@ -50,8 +50,7 @@ class GlobalSkipController extends Notifier<GlobalSkipSettings> {
     return setKinds([kind], enabled: enabled);
   }
 
-  /// Active ou retire plusieurs types d’un coup. La pub et le sponsor
-  /// passent ensemble : l’écran n’en montre qu’un.
+  /// Active ou retire plusieurs types d’un coup.
   Future<void> setKinds(
     Iterable<SkipSegmentKind> kinds, {
     required bool enabled,

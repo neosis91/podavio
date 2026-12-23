@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_channel">Playback</string>
+    <string name="now_playing">Now playing</string>
+    <string name="nothing_playing">Nothing playing</string>
+    <string name="continue_listening">Continue</string>
+    <string name="unread">Unplayed</string>
+    <string name="downloads">Downloads</string>
+    <string name="subscriptions">Subscriptions</string>
+    <string name="add_feed">Add a feed</string>
+    <string name="feed_url">RSS address</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="skip_back">Back</string>
+    <string name="skip_forward">Forward</string>
+    <string name="speed">Speed</string>
+    <string name="download">Download</string>
+    <string name="download_from_phone">Copy from phone</string>
+    <string name="empty">No episodes</string>
+    <string name="sync">Sync with phone</string>
+    <string name="sync_done">Library updated</string>
+    <string name="file_requested">Waiting for the phone file</string>
+    <string name="phone_away">Phone unreachable</string>
+    <string name="adding_feed">Adding feed</string>
+    <string name="feed_failed">Could not add this feed</string>
+</resources>

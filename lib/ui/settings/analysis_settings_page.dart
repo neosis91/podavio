@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -162,9 +162,8 @@ class _AnalysisPodcastTile extends StatelessWidget {
     );
     final counts = [
       for (final kind in analysisCountKinds)
-        if (kind != SkipSegmentKind.sponsor)
-          if (_countOf(row, kind) > 0)
-            SkipKindCount(kind: kind, count: _countOf(row, kind)),
+        if (row.countOf(kind) > 0)
+          SkipKindCount(kind: kind, count: row.countOf(kind)),
     ];
     return ListTile(
       titleAlignment: ListTileTitleAlignment.center,
@@ -200,14 +199,6 @@ class _AnalysisPodcastTile extends StatelessWidget {
       onTap: () => context.push(AppRoutes.podcastSkipSegments(row.id)),
     );
   }
-}
-
-int _countOf(AnalysisOverviewPodcast row, SkipSegmentKind kind) {
-  if (kind == SkipSegmentKind.ad) {
-    return row.countOf(SkipSegmentKind.ad) +
-        row.countOf(SkipSegmentKind.sponsor);
-  }
-  return row.countOf(kind);
 }
 
 String _downloadLabel(BuildContext context, int count) {

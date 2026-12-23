@@ -1,9 +1,9 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podavio/data/app_database.dart';
 import 'package:podavio/data/envelope.dart';
@@ -269,6 +269,32 @@ void main() {
       expect(truth.detectedSource, 'fingerprint');
       expect((truth.detectedStartMs, truth.detectedEndMs), (10000, 30000));
       expect((truth.correctedStartMs, truth.correctedEndMs), (11500, 29000));
+    });
+
+    test('l’édition refuse de recouvrir un passage manuel', () async {
+      final first = await database.insertSkipSegment(
+        episodeId: episodeId,
+        startMs: 10000,
+        endMs: 20000,
+        kind: SkipSegmentKind.ad,
+        source: SkipSegmentSource.manual,
+      );
+      await database.insertSkipSegment(
+        episodeId: episodeId,
+        startMs: 30000,
+        endMs: 40000,
+        kind: SkipSegmentKind.sponsor,
+        source: SkipSegmentSource.manual,
+      );
+      final saved = await saveSegmentBounds(
+        database,
+        segmentId: first,
+        startMs: 15000,
+        endMs: 35000,
+      );
+      expect(saved.overlap, isNotNull);
+      final row = (await database.skipSegmentById(first))!;
+      expect((row.startMs, row.endMs), (10000, 20000));
     });
 
     test('crée un gabarit pour un passage qui n’en avait pas', () async {
@@ -672,12 +698,16 @@ void main() {
       final saved = await pump(tester);
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
+      // Vue cadrée 18–32 s. Le glisser part dans la marge, hors des poignées.
+      expect(find.text('0:18.000'), findsOneWidget);
+      expect(find.text('0:32.000'), findsOneWidget);
       await tester.dragFrom(
-        Offset(box.left + box.width / 2, box.center.dy),
+        Offset(box.left + box.width * 0.02, box.center.dy),
         Offset(box.width / 10, 0),
       );
       await tester.pump();
-      expect(find.text('0:10.000'), findsOneWidget);
+      expect(find.text('0:16.600'), findsOneWidget);
+      expect(find.text('0:30.600'), findsOneWidget);
       await tester.tap(find.text('Enregistrer'));
       await tester.pump();
       expect(saved, [(20000, 30000)]);
@@ -694,10 +724,9 @@ void main() {
       );
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
-      // Vue 10–50 s : le milieu de la portion (25 s) est à 37,5 % de la largeur,
-      // loin des poignées.
+      // Vue 18–32 s : le milieu de la portion (25 s) est au centre.
       final gesture = await tester.startGesture(
-        Offset(box.left + box.width * 0.375, box.center.dy),
+        Offset(box.left + box.width / 2, box.center.dy),
       );
       await tester.pump(const Duration(milliseconds: 600));
       await gesture.moveBy(Offset(box.width / 2, 0));
@@ -711,36 +740,560 @@ void main() {
       expect(saved, [(22000, 32000)]);
     });
 
+    testWidgets('un glisser de la souris décale la portion choisie', (
+      tester,
+    ) async {
+      final saved = await pump(
+        tester,
+        others: const [
+          WaveformSpan(startMs: 32000, endMs: 40000, color: Color(0xFF00D400)),
+        ],
+      );
+      final wave = find.byKey(const Key('waveform'));
+      final box = tester.getRect(wave);
+      final gesture = await tester.startGesture(
+        Offset(box.left + box.width / 2, box.center.dy),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveBy(Offset(box.width / 2, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      expect(saved, isEmpty);
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pump();
+      expect(saved, [(22000, 32000)]);
+    });
+
+    testWidgets('un clic sur une portion la choisit', (tester) async {
+      int? activated;
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: envelope,
+              durationMs: 60000,
+              startMs: 20000,
+              endMs: 30000,
+              selecting: false,
+              others: const [
+                WaveformSpan(
+                  id: 7,
+                  startMs: 32000,
+                  endMs: 40000,
+                  color: Color(0xFF00D400),
+                ),
+              ],
+              onActivate: (id) => activated = id,
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final box = tester.getRect(find.byKey(const Key('waveform')));
+      await tester.tapAt(Offset(box.left + box.width * 36 / 60, box.center.dy));
+      await tester.pump();
+      expect(activated, 7);
+    });
+
     testWidgets('glisser une poignée la déplace', (tester) async {
       final saved = await pump(tester);
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
-      // Vue initiale 10–40 s : le début (20 s) est au tiers de la largeur.
-      final from = Offset(box.left + box.width / 3, box.center.dy);
+      // Vue 18–32 s : le début (20 s) est au septième de la largeur.
+      final from = Offset(box.left + box.width / 7, box.center.dy);
       await tester.dragFrom(from, Offset(box.width / 30, 0));
       await tester.pump();
       await tester.tap(find.text('Enregistrer'));
       await tester.pump();
-      expect(saved.single.$1, greaterThan(20500));
-      expect(saved.single.$1, lessThan(21500));
+      expect(saved.single.$1, greaterThan(20400));
+      expect(saved.single.$1, lessThan(20600));
       expect(saved.single.$2, 30000);
     });
 
-    testWidgets('écoute autour de la coupe et depuis le curseur', (
+    testWidgets(
+      'deux appuis posent les bornes, la plus proche de zéro devant',
+      (tester) async {
+        final placed = <int>[];
+        final envelope = Uint8List(60000 ~/ 20);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SegmentWaveform(
+                envelope: envelope,
+                durationMs: 60000,
+                startMs: 0,
+                endMs: 0,
+                selecting: false,
+                placing: true,
+                onPlace: placed.add,
+                onBounds: (_, _) {},
+                onListen: (_, _) async {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final box = tester.getRect(find.byKey(const Key('waveform')));
+        await tester.tapAt(Offset(box.left + box.width * 0.8, box.center.dy));
+        await tester.pump();
+        await tester.tapAt(Offset(box.left + box.width * 0.2, box.center.dy));
+        await tester.pump();
+        expect(placed, hasLength(2));
+        expect(placed[0], greaterThan(placed[1]));
+        final bounds = boundsFromPlacedPoints(
+          placed[0],
+          placed[1],
+          durationMs: 60000,
+        );
+        expect(bounds.startMs, placed.reduce(math.min));
+        expect(bounds.endMs, placed.reduce(math.max));
+      },
+    );
+
+    testWidgets('pendant la pose, un tap sur une bande pose la borne', (
+      tester,
+    ) async {
+      final placed = <int>[];
+      var activated = 0;
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: envelope,
+              durationMs: 60000,
+              startMs: 0,
+              endMs: 0,
+              selecting: false,
+              placing: true,
+              others: const [
+                WaveformSpan(
+                  id: 7,
+                  startMs: 20000,
+                  endMs: 30000,
+                  color: Color(0xFF00D400),
+                ),
+              ],
+              onActivate: (_) => activated++,
+              onPlace: placed.add,
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final box = tester.getRect(find.byKey(const Key('waveform')));
+      await tester.tapAt(Offset(box.left + box.width * 25 / 60, box.center.dy));
+      await tester.pump();
+      expect(placed, hasLength(1));
+      expect(activated, 0);
+    });
+
+    testWidgets('créer une portion garde la vue et le zoom en cours', (
+      tester,
+    ) async {
+      final envelope = Uint8List(60000 ~/ 20);
+      Widget wave({
+        required bool preserveView,
+        required bool selecting,
+        required bool placing,
+        required int startMs,
+        required int endMs,
+        Object? frameKey,
+      }) {
+        return MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: envelope,
+              durationMs: 60000,
+              startMs: startMs,
+              endMs: endMs,
+              selecting: selecting,
+              placing: placing,
+              preserveView: preserveView,
+              frameKey: frameKey,
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(
+        wave(
+          preserveView: false,
+          selecting: true,
+          placing: false,
+          startMs: 20000,
+          endMs: 30000,
+          frameKey: 1,
+        ),
+      );
+      await tester.pump();
+      expect(find.text('0:18.000'), findsOneWidget);
+      expect(find.text('0:32.000'), findsOneWidget);
+
+      await tester.pumpWidget(
+        wave(
+          preserveView: true,
+          selecting: false,
+          placing: true,
+          startMs: 0,
+          endMs: 0,
+          frameKey: 'new',
+        ),
+      );
+      await tester.pump();
+      expect(find.text('0:18.000'), findsOneWidget);
+      expect(find.text('0:32.000'), findsOneWidget);
+
+      await tester.pumpWidget(
+        wave(
+          preserveView: true,
+          selecting: true,
+          placing: false,
+          startMs: 22000,
+          endMs: 28000,
+          frameKey: 'new',
+        ),
+      );
+      await tester.pump();
+      expect(find.text('0:18.000'), findsOneWidget);
+      expect(find.text('0:32.000'), findsOneWidget);
+    });
+
+    testWidgets('Arrêter apparaît pendant la lecture et coupe l’écoute', (
+      tester,
+    ) async {
+      var stopped = 0;
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: envelope,
+              durationMs: 60000,
+              startMs: 20000,
+              endMs: 30000,
+              preview: false,
+              playing: true,
+              onStop: () => stopped++,
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Écouter'), findsNothing);
+      expect(find.text('Arrêter'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('segment-stop-playback')));
+      expect(stopped, 1);
+    });
+
+    testWidgets('Arrêter reste caché tant que l’épisode ne joue pas', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(find.text('Écouter'), findsOneWidget);
+      expect(find.text('Arrêter'), findsNothing);
+    });
+
+    testWidgets('Reprendre relit le passage depuis la position en pause', (
       tester,
     ) async {
       final listened = <(int, int)>[];
+      final playhead = ValueNotifier<int?>(25000);
+      addTearDown(playhead.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _WaveHost(
+            envelope: Uint8List(60000 ~/ 20),
+            playhead: playhead,
+            allowResume: true,
+            onListen: (from, to) async => listened.add((from, to)),
+            onSave: (_, _) {},
+          ),
+        ),
+      );
+      expect(find.text('Reprendre'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('segment-resume-playback')));
+      expect(listened, [(25000, 30000)]);
+    });
+
+    testWidgets(
+      'Reprendre reste caché tant que la lecture n’a pas été lancée',
+      (tester) async {
+        final playhead = ValueNotifier<int?>(25000);
+        addTearDown(playhead.dispose);
+        await pump(tester, playhead: playhead);
+        expect(find.text('Écouter'), findsOneWidget);
+        expect(find.text('Reprendre'), findsNothing);
+      },
+    );
+
+    testWidgets('Reprendre reste caché hors du passage ou pendant la lecture', (
+      tester,
+    ) async {
+      final playhead = ValueNotifier<int?>(12000);
+      addTearDown(playhead.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _WaveHost(
+            envelope: Uint8List(60000 ~/ 20),
+            playhead: playhead,
+            allowResume: true,
+            onListen: (_, _) async {},
+            onSave: (_, _) {},
+          ),
+        ),
+      );
+      expect(find.text('Reprendre'), findsNothing);
+
+      playhead.value = 25000;
+      await tester.pump();
+      expect(find.text('Reprendre'), findsOneWidget);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: Uint8List(60000 ~/ 20),
+              durationMs: 60000,
+              startMs: 20000,
+              endMs: 30000,
+              playhead: playhead,
+              playing: true,
+              allowResume: true,
+              onStop: () {},
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Reprendre'), findsNothing);
+      expect(find.text('Arrêter'), findsOneWidget);
+    });
+
+    testWidgets('hors édition, un appui pose le curseur et lit depuis lui', (
+      tester,
+    ) async {
+      final listened = <(int, int)>[];
+      int? cursor;
+      var activated = 0;
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => SegmentWaveform(
+                envelope: envelope,
+                durationMs: 60000,
+                startMs: 0,
+                endMs: 0,
+                selecting: false,
+                preview: false,
+                cursorMs: cursor,
+                others: const [
+                  WaveformSpan(
+                    id: 7,
+                    startMs: 20000,
+                    endMs: 30000,
+                    color: Color(0xFF00D400),
+                  ),
+                ],
+                onActivate: (_) => activated++,
+                onPlaceCursor: (ms) => setState(() => cursor = ms),
+                onBounds: (_, _) {},
+                onListen: (from, to) async => listened.add((from, to)),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.text('Touchez l’onde pour poser le curseur de lecture.'),
+        findsOneWidget,
+      );
+      expect(find.text('Lire depuis le curseur'), findsNothing);
+
+      final box = tester.getRect(find.byKey(const Key('waveform')));
+      // Milieu du passage 20–30 s, sur la vue de tout l’épisode.
+      await tester.tapAt(Offset(box.left + box.width * 25 / 60, box.center.dy));
+      await tester.pump();
+      expect(cursor, isNotNull);
+      expect(cursor, greaterThan(23000));
+      expect(cursor, lessThan(27000));
+      expect(activated, 0);
+      expect(find.text('Lire depuis le curseur'), findsOneWidget);
+
+      final gesture = await tester.startGesture(
+        Offset(box.left + box.width * 25 / 60, box.center.dy),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await gesture.up();
+      await tester.pump();
+      expect(activated, 0);
+      expect(cursor, greaterThan(23000));
+      expect(cursor, lessThan(27000));
+
+      await tester.tap(find.byKey(const Key('segment-play-from-cursor')));
+      expect(listened, [(cursor, 60000)]);
+    });
+
+    testWidgets('en édition, un appui dans le passage pose le curseur', (
+      tester,
+    ) async {
+      int? cursor;
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => SegmentWaveform(
+                envelope: envelope,
+                durationMs: 60000,
+                startMs: 20000,
+                endMs: 30000,
+                selecting: true,
+                preview: true,
+                cursorMs: cursor,
+                onPlaceCursor: (ms) => setState(() => cursor = ms),
+                onBounds: (_, _) {},
+                onListen: (_, _) async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Lire depuis le curseur'), findsNothing);
+      final box = tester.getRect(find.byKey(const Key('waveform')));
+      final mouse = await tester.startGesture(
+        box.center,
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.up();
+      await tester.pump();
+      expect(cursor, isNotNull);
+      expect(cursor, greaterThan(20000));
+      expect(cursor, lessThan(30000));
+      expect(find.text('Lire depuis le curseur'), findsOneWidget);
+    });
+
+    testWidgets('en édition, un appui près d’une borne pose le curseur', (
+      tester,
+    ) async {
+      int? cursor;
+      final listened = <(int, int)>[];
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => SegmentWaveform(
+                envelope: envelope,
+                durationMs: 60000,
+                startMs: 20000,
+                endMs: 30000,
+                selecting: true,
+                preview: true,
+                cursorMs: cursor,
+                onPlaceCursor: (ms) => setState(() => cursor = ms),
+                onBounds: (_, _) {},
+                onListen: (from, to) async => listened.add((from, to)),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final box = tester.getRect(find.byKey(const Key('waveform')));
+      // Vue 18–32 s : le début (20 s) est au septième de la largeur.
+      final nearStart = Offset(box.left + box.width / 7 + 10, box.center.dy);
+      final mouse = await tester.startGesture(
+        nearStart,
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.up();
+      await tester.pump();
+      expect(cursor, isNotNull);
+      expect(cursor, greaterThan(19500));
+      expect(cursor, lessThan(21000));
+      expect(listened, isEmpty);
+      expect(find.text('Lire depuis le curseur'), findsOneWidget);
+    });
+
+    testWidgets('Écouter reste caché tant que la portion n’est pas créée', (
+      tester,
+    ) async {
+      final envelope = Uint8List(60000 ~/ 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SegmentWaveform(
+              envelope: envelope,
+              durationMs: 60000,
+              startMs: 20000,
+              endMs: 30000,
+              preview: false,
+              onBounds: (_, _) {},
+              onListen: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Écouter'), findsNothing);
+    });
+
+    testWidgets('écoute autour de la coupe et la portion', (tester) async {
+      final listened = <(int, int)>[];
       await pump(tester, listened: listened);
       await tester.tap(find.byTooltip('Écouter autour de la coupe').first);
-      await tester.tap(find.text('Lire depuis le curseur'));
+      await tester.tap(find.text('Écouter'));
       expect(listened, [(18000, 22000), (20000, 30000)]);
     });
 
-    testWidgets('la molette zoome sous le pointeur', (tester) async {
+    testWidgets('la molette déplace la vue', (tester) async {
       await pump(tester);
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
-      // Vue 10–40 s. À 75 % de la largeur, le temps est 32,5 s.
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: Offset(box.left + box.width * 0.75, box.center.dy),
+          scrollDelta: const Offset(0, 120),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('0:18.000'), findsNothing);
+      expect(find.text('0:32.000'), findsNothing);
+    });
+
+    testWidgets('ctrl et molette zooment sous le pointeur', (tester) async {
+      await pump(tester);
+      final wave = find.byKey(const Key('waveform'));
+      final box = tester.getRect(wave);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      addTearDown(() async {
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      });
+      // Vue 18–32 s. À 75 % de la largeur, le temps est 28,5 s.
+      // Molette vers le bas : on rapproche, 28,5 s reste sous le pointeur.
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: Offset(box.left + box.width * 0.75, box.center.dy),
+          scrollDelta: const Offset(0, 120),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('0:22.414'), findsOneWidget);
+      expect(find.text('0:30.528'), findsOneWidget);
+
       await tester.sendEventToBinding(
         PointerScrollEvent(
           position: Offset(box.left + box.width * 0.75, box.center.dy),
@@ -748,12 +1301,12 @@ void main() {
         ),
       );
       await tester.pump();
-      // 32,5 s reste sous le pointeur : la fenêtre passe de 10–40 s à ceci.
-      expect(find.text('0:19.460'), findsOneWidget);
-      expect(find.text('0:36.847'), findsOneWidget);
+      expect(find.text('0:18.000'), findsOneWidget);
+      expect(find.text('0:32.000'), findsOneWidget);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     });
 
-    testWidgets('le trackpad zoome sous le pointeur', (tester) async {
+    testWidgets('le trackpad déplace la vue', (tester) async {
       await pump(tester);
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
@@ -762,12 +1315,33 @@ void main() {
         at,
         kind: PointerDeviceKind.trackpad,
       );
-      // Même delta que la molette : deux doigts vers le haut.
       await gesture.panZoomUpdate(at, pan: const Offset(0, -120));
       await gesture.up();
       await tester.pump();
-      expect(find.text('0:19.460'), findsOneWidget);
-      expect(find.text('0:36.847'), findsOneWidget);
+      expect(find.text('0:18.000'), findsNothing);
+      expect(find.text('0:32.000'), findsNothing);
+    });
+
+    testWidgets('ctrl et trackpad zooment sous le pointeur', (tester) async {
+      await pump(tester);
+      final wave = find.byKey(const Key('waveform'));
+      final box = tester.getRect(wave);
+      final at = Offset(box.left + box.width * 0.75, box.center.dy);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      addTearDown(() async {
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      });
+      final gesture = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.trackpad,
+      );
+      // Même sens que la molette vers le bas : on rapproche, 28,5 s reste.
+      await gesture.panZoomUpdate(at, pan: const Offset(0, -120));
+      await tester.pump();
+      expect(find.text('0:22.414'), findsOneWidget);
+      expect(find.text('0:30.528'), findsOneWidget);
+      await gesture.up();
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     });
 
     testWidgets('le pincement du trackpad zoome sous le pointeur', (
@@ -784,42 +1358,48 @@ void main() {
       await gesture.panZoomUpdate(at, scale: 2);
       await gesture.up();
       await tester.pump();
-      // 32,5 s reste sous le pointeur, la fenêtre est deux fois plus courte.
-      expect(find.text('0:21.250'), findsOneWidget);
-      expect(find.text('0:36.250'), findsOneWidget);
+      // 28,5 s reste sous le pointeur, la fenêtre est deux fois plus courte.
+      expect(find.text('0:23.250'), findsOneWidget);
+      expect(find.text('0:30.250'), findsOneWidget);
     });
 
-    testWidgets('zoom, cursor and playhead keep working', (tester) async {
+    testWidgets('zoom and playhead keep working', (tester) async {
       final listened = <(int, int)>[];
       final playhead = ValueNotifier<int?>(12000);
       addTearDown(playhead.dispose);
       final saved = await pump(tester, listened: listened, playhead: playhead);
-      // Durée du passage et début de vue : les deux affichent 0:10.000.
-      expect(find.text('0:10.000'), findsNWidgets(2));
+      // Durée du passage. La vue cadre 18–32 s.
+      expect(find.text('0:10.000'), findsOneWidget);
+      expect(find.text('0:18.000'), findsOneWidget);
+      expect(find.text('0:32.000'), findsOneWidget);
 
       playhead.value = 25000;
       await tester.pump();
       playhead.value = 26000;
       await tester.pump();
-      await tester.tap(find.text('Lire depuis le curseur'));
+      await tester.tap(find.text('Écouter'));
       expect(listened, [(20000, 30000)]);
 
       await tester.tap(find.byTooltip('Zoomer'));
       await tester.pump();
-      // La vue s’est resserrée : seul le libellé de durée reste à 0:10.000.
+      // Zoom sur le milieu : 21,5–28,5 s. La durée du passage reste 0:10.000.
       expect(find.text('0:10.000'), findsOneWidget);
+      expect(find.text('0:21.500'), findsOneWidget);
+      expect(find.text('0:28.500'), findsOneWidget);
 
+      await tester.tap(find.byTooltip('Dézoomer'));
+      await tester.pump();
       final wave = find.byKey(const Key('waveform'));
       final box = tester.getRect(wave);
-      // Après zoom, la vue 17,5–32,5 s place le début (20 s) au sixième.
       await tester.dragFrom(
-        Offset(box.left + box.width / 6, box.center.dy),
+        Offset(box.left + box.width / 7, box.center.dy),
         Offset(box.width / 30, 0),
       );
       await tester.pump();
       await tester.tap(find.text('Enregistrer'));
       await tester.pump();
-      expect(saved.single.$1, greaterThan(20000));
+      expect(saved.single.$1, greaterThan(20400));
+      expect(saved.single.$1, lessThan(20600));
       expect(saved.single.$2, 30000);
     });
   });
@@ -832,11 +1412,13 @@ class _WaveHost extends StatefulWidget {
     required this.onSave,
     this.playhead,
     this.others = const [],
+    this.allowResume = false,
   });
 
   final Uint8List envelope;
   final ValueNotifier<int?>? playhead;
   final List<WaveformSpan> others;
+  final bool allowResume;
   final Future<void> Function(int from, int to) onListen;
   final void Function(int start, int end) onSave;
 
@@ -885,6 +1467,7 @@ class _WaveHostState extends State<_WaveHost> {
             endMs: _end,
             playhead: widget.playhead,
             others: widget.others,
+            allowResume: widget.allowResume,
             onBounds: (start, end) => setState(() {
               _start = start;
               _end = end;

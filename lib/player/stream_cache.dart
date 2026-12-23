@@ -11,8 +11,12 @@ import '../data/playback_file.dart';
 class StreamCache {
   StreamCache(this._downloads);
 
-  final DownloadService _downloads;
+  /// Lu à chaque usage : la base peut être remplacée (import) pendant
+  /// que le lecteur vit encore.
+  final DownloadService Function() _downloads;
   StreamSubscription<double>? _progress;
+  final _pendingRemember = <Future<void>>{};
+  var _retainClosed = false;
 
   /// Zone où just_audio démarre son proxy local, au premier flux distant.
   /// Le serveur garde cette zone : une réponse fermée trop tôt y arrive
@@ -20,7 +24,10 @@ class StreamCache {
   Zone? _proxyZone;
   int? _proxyEpisodeId;
 
-  Zone get _zone => _proxyZone ??= createCacheProxyZone(onAbort: _reportAbort);
+  Zone get _zone => _proxyZone ??= createCacheProxyZone(
+    onAbort: _reportAbort,
+    onFetchFailure: _reportFetchFailure,
+  );
 
   /// Un fichier local est réessayé via une copie au nom simple si le décodeur
   /// refuse le chemin d’origine. Jamais de repli réseau.
@@ -46,21 +53,22 @@ class StreamCache {
     }
     try {
       if (!await finishUnlessInterrupted(
-        player.setAudioSource(AudioSource.uri(uri, headers: headers)),
+        _setSource(player, AudioSource.uri(uri, headers: headers)),
       )) {
         return;
       }
     } catch (error, stack) {
+      if (isPlaybackInterrupted(error)) return;
       final path = uri.scheme == 'file' ? uri.toFilePath() : null;
       if (path == null || isPlaybackCacheFile(path)) {
         debugPrint('Lecture impossible: $error\n$stack');
         rethrow;
       }
       debugPrint('Lecture du fichier, nouvel essai: $error\n$stack');
-      final copy = await _downloads.copyLocalFileForPlayback(path);
+      final copy = await _downloads().copyLocalFileForPlayback(path);
       if (!isUsable() || copy == null) rethrow;
       if (!await finishUnlessInterrupted(
-        player.setAudioSource(AudioSource.file(copy)),
+        _setSource(player, AudioSource.file(copy)),
       )) {
         return;
       }
@@ -80,19 +88,17 @@ class StreamCache {
     await _progress?.cancel();
     _progress = null;
     if (episodeId == null) {
-      await _setSourceInProxyZone(
-        player,
-        AudioSource.uri(uri, headers: headers),
-      );
+      await _setSource(player, AudioSource.uri(uri, headers: headers));
       return;
     }
     try {
-      final file = await _downloads.streamCacheFileFor(
+      final file = await _downloads().streamCacheFileFor(
         episodeId,
         uri.toString(),
       );
       if (await file.exists() && await file.length() > 0) {
-        await _downloads.rememberStreamCache(episodeId, file.path);
+        if (_retainClosed || !isSameEpisode()) return;
+        await _rememberCache(episodeId, file.path);
       }
       if (!isSameEpisode()) return;
       // Le cache de flux est encore marqué expérimental par just_audio.
@@ -107,9 +113,7 @@ class StreamCache {
         unawaited(_remember(episodeId, file, isSameEpisode));
       });
       _proxyEpisodeId = episodeId;
-      if (!await finishUnlessInterrupted(
-        _setSourceInProxyZone(player, source),
-      )) {
+      if (!await finishUnlessInterrupted(_setSource(player, source))) {
         return;
       }
     } catch (error, stack) {
@@ -117,7 +121,7 @@ class StreamCache {
       debugPrint('Cache de lecture indisponible: $error\n$stack');
       if (!isUsable()) return;
       await finishUnlessInterrupted(
-        _setSourceInProxyZone(player, AudioSource.uri(uri, headers: headers)),
+        _setSource(player, AudioSource.uri(uri, headers: headers)),
       );
     }
   }
@@ -125,7 +129,7 @@ class StreamCache {
   /// Le futur de `setAudioSource` naît dans la zone gardée : son résultat
   /// est relayé par un [Completer] de la zone appelante, sinon une erreur
   /// n'atteindrait jamais le `catch` de repli.
-  Future<void> _setSourceInProxyZone(AudioPlayer player, AudioSource source) {
+  Future<void> _setSource(AudioPlayer player, AudioSource source) {
     final completer = Completer<void>();
     _zone.run(() {
       player
@@ -139,29 +143,74 @@ class StreamCache {
     debugPrint('Flux du cache interrompu ($_proxyEpisodeId): $error\n$stack');
   }
 
+  void _reportFetchFailure(Object error, StackTrace stack) {
+    debugPrint('Flux distant injoignable ($_proxyEpisodeId): $error\n$stack');
+  }
+
   Future<void> _remember(
     int episodeId,
     File file,
     bool Function() isSameEpisode,
+  ) {
+    final future = _rememberBody(episodeId, file, isSameEpisode);
+    _pendingRemember.add(future);
+    return future.whenComplete(() => _pendingRemember.remove(future));
+  }
+
+  Future<void> _rememberBody(
+    int episodeId,
+    File file,
+    bool Function() isSameEpisode,
   ) async {
-    for (var attempt = 0; attempt < 10; attempt++) {
-      if (!isSameEpisode()) return;
-      if (await file.exists() && await file.length() > 0) {
-        await _downloads.rememberStreamCache(episodeId, file.path);
-        return;
+    try {
+      for (var attempt = 0; attempt < 10; attempt++) {
+        if (_retainClosed || !isSameEpisode()) return;
+        if (await file.exists() && await file.length() > 0) {
+          if (_retainClosed || !isSameEpisode()) return;
+          await _rememberCache(episodeId, file.path);
+          return;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 100));
       }
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+    } catch (error, stack) {
+      debugPrint('Cache de flux non retenu: $error\n$stack');
     }
   }
 
+  /// La base peut être fermée ou en cours de remplacement pendant l’écriture.
+  Future<void> _rememberCache(int episodeId, String path) async {
+    try {
+      await _downloads().rememberStreamCache(episodeId, path);
+    } catch (error, stack) {
+      debugPrint('Cache de flux non retenu: $error\n$stack');
+    }
+  }
+
+  /// Déclenche la rétention du cache, comme la fin du téléchargement de flux.
+  @visibleForTesting
+  Future<void> rememberCompletedCache(
+    int episodeId,
+    File file,
+    bool Function() isSameEpisode,
+  ) {
+    return _remember(episodeId, file, isSameEpisode);
+  }
+
   Future<void> close() async {
-    await _progress?.cancel();
-    _progress = null;
+    _retainClosed = true;
+    try {
+      await _progress?.cancel();
+      _progress = null;
+      if (_pendingRemember.isNotEmpty) {
+        await Future.wait(_pendingRemember.toList());
+      }
+    } finally {
+      _retainClosed = false;
+    }
   }
 }
 
 /// Un nouveau chargement a annulé celui-ci. Ce n’est pas un plantage.
-@visibleForTesting
 bool isPlaybackInterrupted(Object error) => error is PlayerInterruptedException;
 
 /// Attend [action]. Retourne faux si un autre chargement l’a annulée.
@@ -170,8 +219,9 @@ Future<bool> finishUnlessInterrupted(Future<Object?> action) async {
   try {
     await action;
     return true;
-  } on PlayerInterruptedException {
-    return false;
+  } catch (error) {
+    if (isPlaybackInterrupted(error)) return false;
+    rethrow;
   }
 }
 
@@ -186,17 +236,31 @@ bool isCacheProxyAbort(Object error) {
   return error.message.contains('Content size below specified contentLength');
 }
 
-/// Zone durable qui capte les coupures du proxy de cache et transmet les
-/// autres erreurs à la zone parente, donc au rapport de plantage habituel.
+/// Échec du proxy en allant chercher le flux : nom introuvable, réseau
+/// injoignable, poignée de main coupée. Le lecteur a déjà l’erreur de
+/// source. Ce n’est pas un plantage.
+@visibleForTesting
+bool isProxyFetchFailure(Object error) {
+  return error is SocketException || error is TlsException || error is OSError;
+}
+
+/// Zone durable qui capte les coupures du proxy de cache et les échecs
+/// réseau du flux. Les autres erreurs vont à la zone parente, donc au
+/// rapport de plantage habituel.
 @visibleForTesting
 Zone createCacheProxyZone({
   required void Function(HttpException error, StackTrace stack) onAbort,
+  void Function(Object error, StackTrace stack)? onFetchFailure,
 }) {
   final parent = Zone.current;
   late final Zone zone;
   runZonedGuarded(() => zone = Zone.current, (error, stack) {
     if (error is HttpException && isCacheProxyAbort(error)) {
       onAbort(error, stack);
+      return;
+    }
+    if (isProxyFetchFailure(error)) {
+      onFetchFailure?.call(error, stack);
       return;
     }
     if (isPlaybackInterrupted(error)) return;

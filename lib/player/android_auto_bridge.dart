@@ -13,6 +13,7 @@ import 'playback_order.dart';
 import 'playback_source.dart';
 import 'playback_handler.dart';
 import 'player_controller.dart';
+import 'stream_cache.dart';
 
 /// Jaquettes que la voiture peut charger. Un fichier privé du téléphone
 /// n’est pas lisible par Android Auto.
@@ -198,6 +199,16 @@ class AndroidAutoBridge {
   }
 
   Future<dynamic> _onMethodCall(MethodCall call) async {
+    try {
+      return await _dispatch(call);
+    } catch (error, stack) {
+      if (isPlaybackInterrupted(error)) return null;
+      debugPrint('Android Auto: $error\n$stack');
+      rethrow;
+    }
+  }
+
+  Future<dynamic> _dispatch(MethodCall call) async {
     switch (call.method) {
       case 'getChildren':
         final parentId = call.arguments as String? ?? rootId;

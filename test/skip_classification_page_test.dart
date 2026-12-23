@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +27,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
     final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
     final podcastId = (await database.saveFeed(
       const FeedDraft(
         feedUrl: 'https://example.com/feed.xml',
@@ -225,7 +226,8 @@ void main() {
     final counted = await database.watchEpisodeSegmentCounts(podcastId).first;
     expect(counted[episodeId], {
       SkipSegmentKind.intro: 1,
-      SkipSegmentKind.ad: 2,
+      SkipSegmentKind.ad: 1,
+      SkipSegmentKind.sponsor: 1,
     });
 
     tester.view.physicalSize = const Size(800, 1600);
@@ -249,8 +251,7 @@ void main() {
     }
 
     expect(find.text('Analysé'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
+    expect(find.text('1'), findsNWidgets(3));
     expect(find.text('Générique'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());

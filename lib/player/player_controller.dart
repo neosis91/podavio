@@ -14,6 +14,7 @@ import '../data/feed_service.dart';
 import '../data/http_auth.dart';
 import '../data/online_status.dart';
 import '../data/providers.dart';
+import '../data/segment_edit.dart';
 import '../data/skip_segments.dart';
 import '../settings/global_skip.dart';
 import '../settings/settings_controller.dart';
@@ -257,7 +258,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
       _queue = QueueCursor();
       _sleep = SleepTimer();
       _cast = CastSession();
-      _cache = StreamCache(ref.read(downloadServiceProvider));
+      _cache = StreamCache(() => ref.read(downloadServiceProvider));
       final handler = playbackHandler;
       if (handler != null) {
         handler.skipBack = Duration(seconds: settings.skipBackSeconds);
@@ -580,6 +581,24 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
     }
   }
 
+  /// Arrête la lecture et oublie la fin d’un aperçu de passage.
+  Future<void> stopPlayback() async {
+    _clearPreview();
+    if (!_ui.hasEpisode || !_ui.playing) return;
+    if (_remote) {
+      await toggle();
+      return;
+    }
+    if (_cast.active) {
+      _cast.pause();
+      return;
+    }
+    if (!_player.playing) return;
+    await _player.pause();
+    await persistPosition();
+    await syncPositionToEpisode();
+  }
+
   /// Lecture ou pause, sans inverser l’état s’il est déjà le bon.
   Future<void> setPlaying(bool playing) async {
     if (!_ui.hasEpisode) return;
@@ -702,6 +721,8 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
   Future<void> _closePlayer() async {
     if (_disposed || !ref.mounted) return;
     _sleep.close();
+    _resetSegmentSkip(fromDownload: false);
+    await _cache.close();
     try {
       await _player.stop();
     } catch (error, stack) {
@@ -1372,6 +1393,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
         await _player.play();
       }
     } catch (error, stack) {
+      if (isPlaybackInterrupted(error)) return;
       debugPrint('Lecture impossible: $error\n$stack');
       _emit(
         _ui.copyWith(
@@ -1659,6 +1681,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
           endMs: row.endMs,
           kind: row.kind,
           networkSting: stingSkipsWithAds(row.kind, row.source),
+          slotSting: stingCountsForAdSlot(row),
         ),
     ];
   }

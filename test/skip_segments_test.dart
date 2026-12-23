@@ -52,7 +52,7 @@ void main() {
   test('each kind keeps a SponsorBlock color', () {
     expect(skipKindArgb(SkipSegmentKind.sponsor), 0xFF00D400);
     expect(skipKindArgb(SkipSegmentKind.ad), 0xFF00D400);
-    expect(shownSkipKind(SkipSegmentKind.sponsor), SkipSegmentKind.ad);
+    expect(shownSkipKind(SkipSegmentKind.sponsor), SkipSegmentKind.sponsor);
     expect(shownSkipKind(SkipSegmentKind.intro), SkipSegmentKind.intro);
     expect(skipKindArgb(SkipSegmentKind.selfPromo), 0xFFFFFF00);
     expect(skipKindArgb(SkipSegmentKind.intro), 0xFF00FFFF);
@@ -60,17 +60,27 @@ void main() {
     expect(skipKindArgb(SkipSegmentKind.jingle), 0xFFFF9900);
     expect(skipKindArgb(SkipSegmentKind.sting), 0xFFCC00FF);
     expect(sharesAcrossPodcasts(SkipSegmentKind.sting), isTrue);
-    expect(sharesAcrossPodcasts(SkipSegmentKind.jingle), isTrue);
-    expect(sharesAcrossPodcasts(SkipSegmentKind.other), isTrue);
+    expect(sharesAcrossPodcasts(SkipSegmentKind.jingle), isFalse);
+    expect(sharesAcrossPodcasts(SkipSegmentKind.other), isFalse);
+    expect(sharesAcrossPodcasts(SkipSegmentKind.sponsor), isFalse);
     expect(sharesAcrossPodcasts(SkipSegmentKind.intro), isFalse);
     expect(sharesAcrossPodcasts(SkipSegmentKind.selfPromo), isFalse);
     expect(spreadsToEveryPodcast(SkipSegmentKind.ad), isTrue);
-    expect(spreadsToEveryPodcast(SkipSegmentKind.sponsor), isTrue);
-    expect(spreadsToEveryPodcast(SkipSegmentKind.other), isTrue);
+    expect(spreadsToEveryPodcast(SkipSegmentKind.sponsor), isFalse);
+    expect(spreadsToEveryPodcast(SkipSegmentKind.other), isFalse);
     expect(spreadsToEveryPodcast(SkipSegmentKind.sting), isFalse);
     expect(spreadsWithinNetwork(SkipSegmentKind.sting), isTrue);
-    expect(spreadsWithinNetwork(SkipSegmentKind.jingle), isTrue);
+    expect(spreadsWithinNetwork(SkipSegmentKind.jingle), isFalse);
     expect(spreadsWithinNetwork(SkipSegmentKind.ad), isFalse);
+    expect(skipKindReach(SkipSegmentKind.intro), 'In this show');
+    expect(
+      skipKindReach(SkipSegmentKind.sting),
+      'In this show and on this host',
+    );
+    expect(
+      skipKindReach(SkipSegmentKind.ad),
+      'Several times in this show, on this host, and on other hosts',
+    );
     expect(oncePerEpisode(SkipSegmentKind.intro), isTrue);
     expect(oncePerEpisode(SkipSegmentKind.outro), isTrue);
     expect(oncePerEpisode(SkipSegmentKind.sting), isFalse);
@@ -606,6 +616,62 @@ void main() {
     expect(plain, isNull);
   });
 
+  test('two ads between stings skip as one break', () {
+    const segments = [
+      SkipCandidate(
+        id: 1,
+        startMs: 10000,
+        endMs: 12000,
+        kind: SkipSegmentKind.sting,
+        networkSting: true,
+        slotSting: true,
+      ),
+      SkipCandidate(
+        id: 2,
+        startMs: 15000,
+        endMs: 22000,
+        kind: SkipSegmentKind.ad,
+      ),
+      SkipCandidate(
+        id: 3,
+        startMs: 26000,
+        endMs: 36000,
+        kind: SkipSegmentKind.ad,
+      ),
+      SkipCandidate(
+        id: 4,
+        startMs: 40000,
+        endMs: 42000,
+        kind: SkipSegmentKind.sting,
+        networkSting: true,
+        slotSting: true,
+      ),
+    ];
+    final firstAd = decideSkipSegment(
+      positionMs: 16000,
+      previousMs: 15000,
+      playing: true,
+      fromDownload: true,
+      autoSkipAds: true,
+      autoSkipKinds: const {SkipSegmentKind.ad},
+      segments: segments,
+      heldIds: <int>{},
+    );
+    expect(firstAd?.seekToMs, 42000);
+
+    final gap = decideSkipSegment(
+      positionMs: 24000,
+      previousMs: 23000,
+      playing: true,
+      fromDownload: true,
+      autoSkipAds: true,
+      autoSkipKinds: const {SkipSegmentKind.ad},
+      segments: segments,
+      heldIds: <int>{},
+    );
+    expect(gap?.seekToMs, 42000);
+  });
+
   test('podcast passages keep the episode and the added name', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
@@ -670,6 +736,17 @@ void main() {
     expect(
       rows.map((row) => (row.episodeTitle, row.label)).toList(),
       containsAll([('Un', 'Spot radio'), ('Deux', 'Spot radio')]),
+    );
+
+    await database.setTemplateLabel(templateId, '  Nouveau nom  ');
+    expect(
+      (await database.segmentTemplateById(templateId))?.label,
+      'Nouveau nom',
+    );
+    final renamed = await database.watchPodcastPassages(podcastId).first;
+    expect(
+      renamed.map((row) => (row.episodeTitle, row.label)).toList(),
+      containsAll([('Un', 'Nouveau nom'), ('Deux', 'Nouveau nom')]),
     );
   });
 }

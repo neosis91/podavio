@@ -53,10 +53,11 @@ void traceAnalysis(String message) {
 ///
 /// Rien n’est détecté tout seul : seuls les gabarits rattachés à un passage
 /// manuel sont cherchés (Chromaprint, vote d’offset, enveloppe, bornes).
-/// Une publicité ou un « autre » posé n’importe où est cherché ici.
-/// Une virgule ou un jingle seulement si l’hébergeur est le même.
-/// L’intro et l’outro ne gardent que la meilleure occurrence, dans
-/// leur podcast. L’autopromo n’en sort pas. Sans portion, l’analyse
+/// Une publicité identique posée n’importe où est cherchée ici,
+/// plusieurs fois. Une virgule seulement si l’hébergeur est le même.
+/// L’intro, l’outro, le jingle, l’autopromo, le sponsor et « autre »
+/// restent dans l’émission. L’intro et l’outro ne gardent que la
+/// meilleure occurrence. Sans portion, l’analyse
 /// s’arrête à l’empreinte et à l’enveloppe déjà enregistrées. Un second
 /// appel ne duplique pas les lignes.
 ///

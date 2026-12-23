@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,7 +7,6 @@ import '../../data/audio_analysis.dart';
 import '../../data/download_controller.dart';
 import '../../data/providers.dart';
 import '../../l10n/l10n.dart';
-import '../../player/player_controller.dart';
 import '../../player/player_sheet_controller.dart';
 import '../../settings/settings_controller.dart';
 import '../podcast/passage_creation.dart';
@@ -16,7 +15,7 @@ import '../settings/analysis_status_mark.dart';
 import '../widgets/brand.dart';
 import '../widgets/episode_tile.dart';
 
-/// Ce que le grand lecteur montre à la place des ciseaux.
+/// Ce que le grand lecteur montre à la place du bouton de segmentation.
 sealed class PlayerCutChoice {
   const PlayerCutChoice();
 }
@@ -38,15 +37,15 @@ class PlayerCutAnalysis extends PlayerCutChoice {
   final AnalysisOverviewStatus status;
 }
 
-/// Empreinte terminée : créer une portion.
+/// Empreinte terminée : ouvrir la segmentation de l’épisode.
 class PlayerCutScissors extends PlayerCutChoice {
   const PlayerCutScissors();
 }
 
 /// Sans fichier, le téléchargement. Une analyse en cours ou en file passe
 /// avant l’empreinte : l’enregistrement marque souvent « done » alors que
-/// le rapprochement n’est pas fini. Ensuite, les ciseaux si c’est terminé,
-/// l’indicateur si l’analyse est activée, sinon le logo vert.
+/// le rapprochement n’est pas fini. Ensuite, la segmentation si c’est
+/// terminé, l’indicateur si l’analyse est activée, sinon le logo vert.
 PlayerCutChoice playerCutChoice({
   required bool downloaded,
   required bool analysisEnabled,
@@ -69,7 +68,7 @@ PlayerCutChoice playerCutChoice({
   return const PlayerCutSaved();
 }
 
-/// Bouton du grand lecteur : téléchargement, indicateur, ou ciseaux.
+/// Bouton du grand lecteur : téléchargement, indicateur, ou segmentation.
 class PlayerCutAction extends ConsumerWidget {
   const PlayerCutAction({super.key, required this.episodeId});
 
@@ -194,15 +193,13 @@ class PlayerCutAction extends ConsumerWidget {
         );
       case PlayerCutScissors():
         return IconButton(
-          key: const Key('create-passage-here'),
-          tooltip: context.tr('Create a passage here'),
-          onPressed: () => openPassageCreator(
-            context,
-            ref,
-            id,
-            positionMs: ref.read(playerProvider).position.inMilliseconds,
-          ),
-          icon: const Icon(Icons.content_cut),
+          key: const Key('episode-segmentation'),
+          tooltip: context.tr('Episode segmentation'),
+          onPressed: () {
+            ref.read(playerSheetProvider.notifier).collapse();
+            openPassageCreator(context, ref, id, browse: true);
+          },
+          icon: const Icon(Icons.graphic_eq),
         );
     }
   }
