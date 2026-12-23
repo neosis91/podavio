@@ -152,7 +152,7 @@ class FeedRefreshNotifier extends Notifier<FeedRefreshState> {
     } catch (error, stack) {
       // L’import peut fermer la base pendant l’actualisation.
       debugPrint('Actualisation: $error\n$stack');
-      if (state.isRunning) state = const FeedRefreshState();
+      if (ref.mounted && state.isRunning) state = const FeedRefreshState();
     }
   }
 
