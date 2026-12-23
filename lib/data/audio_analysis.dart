@@ -1027,6 +1027,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     bool stopped() => !ref.mounted || epoch != _epoch;
     final stored = await _withinBudget(job, () => _analyzeBody(job));
     if (!stored || stopped()) return;
+    if (ref.read(databasePhaseProvider) != DatabasePhase.open) return;
     // Le rapprochement attend la file partagée. Il est hors du délai
     // de l’épisode : sinon un passage long tue aussi la diffusion.
     final database = ref.read(databaseProvider);
@@ -1109,6 +1110,7 @@ class AudioAnalysisController extends Notifier<AudioAnalysisProgress> {
     final epoch = _epoch;
     bool live() => epoch == _epoch && ref.mounted;
     if (!live()) return false;
+    if (ref.read(databasePhaseProvider) != DatabasePhase.open) return false;
     final database = ref.read(databaseProvider);
     try {
       final episode = await database.episodeById(job.episodeId);

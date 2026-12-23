@@ -258,7 +258,7 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
       _queue = QueueCursor();
       _sleep = SleepTimer();
       _cast = CastSession();
-      _cache = StreamCache(ref.read(downloadServiceProvider));
+      _cache = StreamCache(() => ref.read(downloadServiceProvider));
       final handler = playbackHandler;
       if (handler != null) {
         handler.skipBack = Duration(seconds: settings.skipBackSeconds);
@@ -721,6 +721,8 @@ class PlayerNotifier extends Notifier<PlayerUiState> {
   Future<void> _closePlayer() async {
     if (_disposed || !ref.mounted) return;
     _sleep.close();
+    _resetSegmentSkip(fromDownload: false);
+    await _cache.close();
     try {
       await _player.stop();
     } catch (error, stack) {
