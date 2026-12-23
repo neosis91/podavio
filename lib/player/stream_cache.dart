@@ -11,7 +11,9 @@ import '../data/playback_file.dart';
 class StreamCache {
   StreamCache(this._downloads);
 
-  final DownloadService _downloads;
+  /// Lu à chaque usage : la base peut être remplacée (import) pendant
+  /// que le lecteur vit encore.
+  final DownloadService Function() _downloads;
   StreamSubscription<double>? _progress;
 
   /// Zone où just_audio démarre son proxy local, au premier flux distant.
@@ -61,7 +63,7 @@ class StreamCache {
         rethrow;
       }
       debugPrint('Lecture du fichier, nouvel essai: $error\n$stack');
-      final copy = await _downloads.copyLocalFileForPlayback(path);
+      final copy = await _downloads().copyLocalFileForPlayback(path);
       if (!isUsable() || copy == null) rethrow;
       if (!await finishUnlessInterrupted(
         _setSource(player, AudioSource.file(copy)),
@@ -88,12 +90,12 @@ class StreamCache {
       return;
     }
     try {
-      final file = await _downloads.streamCacheFileFor(
+      final file = await _downloads().streamCacheFileFor(
         episodeId,
         uri.toString(),
       );
       if (await file.exists() && await file.length() > 0) {
-        await _downloads.rememberStreamCache(episodeId, file.path);
+        await _downloads().rememberStreamCache(episodeId, file.path);
       }
       if (!isSameEpisode()) return;
       // Le cache de flux est encore marqué expérimental par just_audio.
@@ -150,7 +152,8 @@ class StreamCache {
     for (var attempt = 0; attempt < 10; attempt++) {
       if (!isSameEpisode()) return;
       if (await file.exists() && await file.length() > 0) {
-        await _downloads.rememberStreamCache(episodeId, file.path);
+        if (!isSameEpisode()) return;
+        await _downloads().rememberStreamCache(episodeId, file.path);
         return;
       }
       await Future<void>.delayed(const Duration(milliseconds: 100));
