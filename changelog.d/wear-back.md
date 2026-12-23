@@ -1,1 +1,0 @@
-- Wear OS back and swipe-to-dismiss return to the previous screen instead of leaving the app.
