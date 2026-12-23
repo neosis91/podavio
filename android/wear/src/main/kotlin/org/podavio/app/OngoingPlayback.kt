@@ -8,20 +8,19 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.wear.ongoing.OngoingActivity
-import org.podavio.app.wear.WearState
 
 /** Activité en cours sur le cadran pendant la lecture. */
 object OngoingPlayback {
     private const val CHANNEL_ID = "podavio_wear_playback"
-    private const val NOTIFICATION_ID = 42
+    const val NOTIFICATION_ID = 42
 
-    fun show(context: Context, state: WearState) {
+    fun show(context: Context, state: WearPlayback) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Lecture",
+                    context.getString(R.string.playback_channel),
                     NotificationManager.IMPORTANCE_LOW,
                 ),
             )
@@ -36,9 +35,9 @@ object OngoingPlayback {
             )
         val builder =
             NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_status_play)
+                .setSmallIcon(R.drawable.ic_stat_podavio)
                 .setContentTitle(state.title.ifBlank { "Podavio" })
-                .setContentText(state.artist)
+                .setContentText(state.podcast)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setLocalOnly(true)
@@ -47,8 +46,8 @@ object OngoingPlayback {
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         runCatching {
             OngoingActivity.Builder(context, NOTIFICATION_ID, builder)
-                .setStaticIcon(R.drawable.ic_status_play)
-                .setAnimatedIcon(R.drawable.ic_status_play)
+                .setStaticIcon(R.drawable.ic_stat_podavio)
+                .setAnimatedIcon(R.drawable.ic_stat_podavio)
                 .setTouchIntent(open)
                 .build()
                 .apply(context)

@@ -28,7 +28,7 @@
 - Episode downloads, including automatic downloads, for offline listening
 - Skip ads: mark an ad on a downloaded episode, and Podavio finds and skips it in the other downloads of the show
 - Chapters, a light, dark, or system theme, eco mode, and comfortable or compact lists
-- Chromecast, Android Auto, and a Wear OS remote
+- Chromecast, Android Auto, and a standalone Wear OS player
 - Backup and restore of the library, and optional synchronization with gPodder or Nextcloud
 - An update check against the latest GitHub release, and sharing the Android app on the local network
 
@@ -75,7 +75,7 @@ A build compiled without the Sentry address sends nothing. That is the case for 
 
 The [latest release](https://github.com/neosis91/podavio/releases/latest) contains:
 
-- Android: `podavio-*-android-arm64-v8a.apk` for most phones. `universal` when the architecture is unknown. `armeabi-v7a` and `x86_64` are provided as well. Android 8 is the minimum. `podavio-*-android-wear.apk` is the Wear OS remote. It is installed on the watch, not on the phone.
+- Android: `podavio-*-android-arm64-v8a.apk` for most phones. `universal` when the architecture is unknown. `armeabi-v7a` and `x86_64` are provided as well. Android 8 is the minimum. `podavio-*-android-wear.apk` is the Wear OS player. It is installed on the watch, not on the phone. The watch plays on its own, and syncs the library with the phone when both are nearby.
 - Windows: `podavio-*-windows-x64.msi`. Opening it installs Podavio for the current user and adds a Start menu shortcut. `podavio-*-windows-x64.zip` extracts and runs with `podavio.exe`, without a shortcut.
 - Linux: `podavio-*-linux-amd64.deb` for Debian, Ubuntu, and derivatives. `sudo apt install ./podavio-*-linux-amd64.deb`. The `podavio-*-linux-x64.tar.gz` archive remains for a manual extract. The system provides GTK 3, libsecret, libcurl, and libmpv. Analysing a downloaded episode also needs `ffmpeg`. On EndeavourOS and Arch Linux, the AUR package `podavio-bin` is installed with `yay -S podavio-bin`.
 

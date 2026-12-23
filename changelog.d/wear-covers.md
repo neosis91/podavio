@@ -1,0 +1,1 @@
+- Wear OS shows podcast covers on the home screen, subscriptions, episode lists, and the player.
