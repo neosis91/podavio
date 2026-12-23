@@ -5,21 +5,17 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
-import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.CapabilityClient
+import com.google.android.gms.wearable.DataEvent
+import com.google.android.gms.wearable.DataEventBuffer
+import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
-import org.podavio.app.AndroidAutoBridge
-import org.podavio.app.WearPlaybackFanout
-import io.flutter.embedding.engine.FlutterEngineCache
-import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
-/** Démarre le pont au lancement du processus, avant la première commande. */
+/** Démarre la sync au lancement du processus. */
 class WearBridgeProvider : ContentProvider() {
     override fun onCreate(): Boolean {
         context?.let { WearBridge.install(it) }
@@ -48,121 +44,78 @@ class WearBridgeProvider : ContentProvider() {
     ): Int = 0
 }
 
-/** Reçoit les commandes montre et les envoie au canal Android Auto. */
+/** Reçoit les demandes de la montre et pousse la bibliothèque. */
 class PodavioWearListenerService : WearableListenerService() {
     override fun onMessageReceived(event: MessageEvent) {
-        if (event.path != WearPaths.COMMAND) return
-        val command = runCatching { WearCodec.decodeCommand(event.data) }.getOrNull() ?: return
         val app = applicationContext
-        val nodeId = event.sourceNodeId
-        Handler(Looper.getMainLooper()).post {
-            dispatch(app, nodeId, command)
+        when (event.path) {
+            WearPaths.SYNC_REQUEST -> WearBridge.pushLibrary(app)
+            WearPaths.FILE_REQUEST -> {
+                val request = runCatching { WearSyncCodec.decodeFileRequest(event.data) }.getOrNull() ?: return
+                WearBridge.sendFile(app, event.sourceNodeId, request)
+            }
         }
     }
 
-    private fun dispatch(app: Context, nodeId: String, command: WearCommand) {
-        val engine = FlutterEngineCache.getInstance().get(AndroidAutoBridge.ENGINE_ID)
-        if (engine == null) {
-            send(app, nodeId, hint(command.requestId))
-            return
-        }
-        val channel =
-            MethodChannel(
-                engine.dartExecutor.binaryMessenger,
-                AndroidAutoBridge.CHANNEL_TO_DART,
-            )
-        channel.invokeMethod(
-            command.name,
-            argumentOf(command),
-            object : MethodChannel.Result {
-                override fun success(result: Any?) {
-                    val items =
-                        if (command.name == WearCommands.GET_CHILDREN && result is List<*>) {
-                            wearItemsFromMaps(result)
-                        } else {
-                            emptyList()
-                        }
-                    send(app, nodeId, WearReply(command.requestId, ok = true, items = items))
-                }
-
-                override fun error(code: String, message: String?, details: Any?) {
-                    send(app, nodeId, hint(command.requestId))
-                }
-
-                override fun notImplemented() {
-                    send(app, nodeId, hint(command.requestId))
-                }
-            },
-        )
-    }
-
-    private fun argumentOf(command: WearCommand): Any? =
-        when (command.name) {
-            WearCommands.SEEK -> command.argument?.toLongOrNull() ?: 0L
-            WearCommands.GET_CHILDREN -> command.argument ?: WearFolders.ROOT
-            WearCommands.PLAY_FROM_MEDIA_ID -> command.argument.orEmpty()
-            else -> null
-        }
-
-    private fun hint(requestId: String) =
-        WearReply(
-            requestId = requestId,
-            ok = false,
-            items =
-                listOf(
-                    WearItem(
-                        id = WearFolders.HINT_OPEN,
-                        title = "Ouvrez Podavio sur le téléphone",
-                        subtitle = "Puis choisissez un épisode",
-                    ),
-                ),
-        )
-
-    private fun send(app: Context, nodeId: String, reply: WearReply) {
-        runCatching {
-            Wearable.getMessageClient(app).sendMessage(
-                nodeId,
-                WearPaths.REPLY,
-                WearCodec.encodeReply(reply),
-            )
+    override fun onDataChanged(events: DataEventBuffer) {
+        val app = applicationContext
+        for (event in events) {
+            if (event.type != DataEvent.TYPE_CHANGED) continue
+            if (event.dataItem.uri.path != WearPaths.WATCH) continue
+            val payload = DataMapItem.fromDataItem(event.dataItem).dataMap.getByteArray("payload") ?: continue
+            val snapshot = runCatching { WearSyncCodec.decodeWatch(payload) }.getOrNull() ?: continue
+            WearBridge.executor.execute {
+                runCatching { PhoneLibrary.applyWatch(app, snapshot) }
+            }
         }
     }
 }
 
 object WearBridge {
-    private val executor =
+    val executor =
         Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "podavio-wear").apply { isDaemon = true }
         }
 
     fun install(context: Context) {
         val app = context.applicationContext
-        WearPlaybackFanout.dispatch = { state ->
-            executor.execute { runCatching { pushState(app, state) } }
+        executor.execute { runCatching { pushLibrary(app) } }
+        runCatching {
+            Wearable.getCapabilityClient(app).addListener(
+                { info ->
+                    if (info.nodes.isNotEmpty()) {
+                        executor.execute { runCatching { pushLibrary(app) } }
+                    }
+                },
+                Uri.parse("wear://*/${WearPaths.WATCH_CAP}"),
+                CapabilityClient.FILTER_REACHABLE,
+            )
         }
     }
 
-    private fun pushState(context: Context, raw: Map<*, *>) {
-        val payload = WearCodec.encodeState(wearStateFromMap(raw))
-        val capability =
-            Tasks.await(
-                Wearable.getCapabilityClient(context).getCapability(
-                    WearPaths.WATCH,
-                    CapabilityClient.FILTER_REACHABLE,
-                ),
-                4,
-                TimeUnit.SECONDS,
-            )
-        for (node in capability.nodes) {
-            Tasks.await(
-                Wearable.getMessageClient(context).sendMessage(
-                    node.id,
-                    WearPaths.STATE,
-                    payload,
-                ),
-                4,
-                TimeUnit.SECONDS,
-            )
+    fun pushLibrary(context: Context) {
+        val snapshot = PhoneLibrary.snapshot(context)
+        val request = PutDataMapRequest.create(WearPaths.LIBRARY)
+        request.dataMap.putByteArray("payload", WearSyncCodec.encodeLibrary(snapshot))
+        request.dataMap.putLong("sentAt", snapshot.sentAt)
+        Wearable.getDataClient(context).putDataItem(request.asPutDataRequest().setUrgent())
+    }
+
+    fun sendFile(context: Context, nodeId: String, request: WearFileRequest) {
+        executor.execute {
+            val file = PhoneLibrary.downloadFile(context, request.feedUrl, request.guid) ?: return@execute
+            runCatching {
+                val channel =
+                    com.google.android.gms.tasks.Tasks.await(
+                        Wearable.getChannelClient(context).openChannel(nodeId, WearPaths.FILE_CHANNEL),
+                    )
+                Wearable.getChannelClient(context).getOutputStream(channel).continueWith { task ->
+                    task.result.use { output ->
+                        file.inputStream().use { input -> input.copyTo(output) }
+                    }
+                    Wearable.getChannelClient(context).close(channel)
+                }
+            }
         }
     }
 }

@@ -1,8 +1,9 @@
 package org.podavio.app
 
 /**
- * Relais de `updatePlaybackState` vers la montre.
- * Reste nul dans le build F-Droid : le pont n’est compilé qu’avec `-PpodavioWear=true`.
+ * Relais historique de `updatePlaybackState`.
+ * La montre lit désormais toute seule : le pont GitHub ne s’en sert plus.
+ * Reste nul dans le build F-Droid.
  */
 object WearPlaybackFanout {
     @Volatile

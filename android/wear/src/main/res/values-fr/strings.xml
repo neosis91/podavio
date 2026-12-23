@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_channel">Lecture</string>
+    <string name="now_playing">Lecture en cours</string>
+    <string name="nothing_playing">Rien en cours</string>
+    <string name="continue_listening">Reprendre</string>
+    <string name="unread">Non lus</string>
+    <string name="downloads">Téléchargements</string>
+    <string name="subscriptions">Abonnements</string>
+    <string name="add_feed">Ajouter un flux</string>
+    <string name="feed_url">Adresse RSS</string>
+    <string name="play">Lecture</string>
+    <string name="pause">Pause</string>
+    <string name="skip_back">Reculer</string>
+    <string name="skip_forward">Avancer</string>
+    <string name="speed">Vitesse</string>
+    <string name="download">Télécharger</string>
+    <string name="download_from_phone">Copier depuis le téléphone</string>
+    <string name="empty">Aucun épisode</string>
+    <string name="sync">Synchroniser avec le téléphone</string>
+    <string name="sync_done">Bibliothèque à jour</string>
+    <string name="file_requested">Fichier demandé au téléphone</string>
+    <string name="phone_away">Téléphone injoignable</string>
+    <string name="adding_feed">Ajout du flux</string>
+    <string name="feed_failed">Impossible d’ajouter ce flux</string>
+</resources>

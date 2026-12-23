@@ -3,167 +3,128 @@ package org.podavio.app.wear
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class WearMessagesTest {
     @Test
-    fun commandsRoundTrip() {
-        val cases =
-            listOf(
-                WearCommand(WearCommands.PLAY, null, "1"),
-                WearCommand(WearCommands.PAUSE, null, "2"),
-                WearCommand(WearCommands.SKIP_FORWARD, null, "3"),
-                WearCommand(WearCommands.SKIP_BACK, null, "4"),
-                WearCommand(WearCommands.SEEK, "12000", "5"),
-                WearCommand(WearCommands.GET_CHILDREN, WearFolders.ROOT, "6"),
-                WearCommand(WearCommands.PLAY_FROM_MEDIA_ID, "episode:12", "7"),
+    fun librarySnapshotRoundTrips() {
+        val snapshot =
+            WearLibrarySnapshot(
+                sentAt = 10,
+                podcasts =
+                    listOf(
+                        WearPodcastSync(
+                            feedUrl = "https://example.test/feed.xml",
+                            title = "Un \"titre\"",
+                            author = "Autrice",
+                            imageUrl = "https://example.test/cover.jpg",
+                            subscribed = true,
+                            updatedAt = 4,
+                        ),
+                    ),
+                episodes =
+                    listOf(
+                        WearEpisodeSync(
+                            feedUrl = "https://example.test/feed.xml",
+                            guid = "ep-1",
+                            title = "Épisode",
+                            audioUrl = "https://example.test/ep.mp3",
+                            positionMs = 1500,
+                            played = false,
+                            downloadPath = "/tmp/ep.mp3",
+                            updatedAt = 8,
+                        ),
+                    ),
             )
-        for (command in cases) {
-            assertEquals(command, WearCodec.decodeCommand(WearCodec.encodeCommand(command)))
-        }
+        assertEquals(snapshot, WearSyncCodec.decodeLibrary(WearSyncCodec.encodeLibrary(snapshot)))
     }
 
     @Test
-    fun commandNamesMatchTheAutoChannel() {
-        assertEquals(
-            listOf(
-                "play",
-                "pause",
-                "skipForward",
-                "skipBack",
-                "seek",
-                "getChildren",
-                "playFromMediaId",
-            ),
-            WearCommands.all,
-        )
-    }
-
-    @Test
-    fun browseFoldersArePlaylistUnreadDownloads() {
-        assertEquals(listOf("queue", "unread", "downloads"), WearFolders.browse)
-        for (folder in WearFolders.browse) {
-            val command = WearCommand(WearCommands.GET_CHILDREN, folder, "9")
-            assertEquals(folder, WearCodec.decodeCommand(WearCodec.encodeCommand(command)).argument)
-        }
-    }
-
-    @Test
-    fun rootChildrenKeepThePhoneFolderContract() {
-        val rows =
-            listOf(
-                mapOf(
-                    "id" to "queue",
-                    "title" to "Playlist",
-                    "subtitle" to "Épisodes en file",
-                    "playable" to false,
-                ),
-                mapOf(
-                    "id" to "unread",
-                    "title" to "Non lus",
-                    "subtitle" to "Boîte de réception",
-                    "playable" to false,
-                ),
-                mapOf(
-                    "id" to "downloads",
-                    "title" to "Téléchargements",
-                    "subtitle" to "Épisodes hors ligne",
-                    "playable" to false,
-                ),
+    fun watchSnapshotRoundTrips() {
+        val snapshot =
+            WearWatchSnapshot(
+                sentAt = 11,
+                podcasts =
+                    listOf(
+                        WearPodcastSync("https://example.test/other.xml", "Autre"),
+                    ),
+                progress =
+                    listOf(
+                        WearProgressSync(
+                            feedUrl = "https://example.test/feed.xml",
+                            guid = "ep-1",
+                            positionMs = 4000,
+                            played = true,
+                            updatedAt = 20,
+                        ),
+                    ),
             )
-        val items = wearItemsFromMaps(rows)
-        assertEquals(WearFolders.browse, items.map { it.id })
-        assertEquals(listOf(false, false, false), items.map { it.playable })
-        assertEquals("Playlist", items[0].title)
-        assertEquals("Non lus", items[1].title)
-        assertEquals("Téléchargements", items[2].title)
-
-        val reply = WearReply("7", ok = true, items = items)
-        assertEquals(reply, WearCodec.decodeReply(WearCodec.encodeReply(reply)))
+        assertEquals(snapshot, WearSyncCodec.decodeWatch(WearSyncCodec.encodeWatch(snapshot)))
     }
 
     @Test
-    fun episodeRowsStayPlayableAndQuotesRoundTrip() {
-        val rows =
-            listOf(
-                mapOf(
-                    "id" to "episode:12",
-                    "title" to "Un \"titre\"\nligne",
-                    "subtitle" to "Podcast \\ essai",
-                    "playable" to true,
-                    "artworkUri" to "https://example.test/cover.jpg",
-                ),
-            )
-        val items = wearItemsFromMaps(rows)
-        assertEquals(true, items.single().playable)
-        val reply = WearReply("8", ok = true, items = items)
-        val decoded = WearCodec.decodeReply(WearCodec.encodeReply(reply))
-        assertEquals(items, decoded.items)
-        assertEquals("episode:12", decoded.items.single().id)
+    fun newerRemoteProgressWins() {
+        val local = WearProgressSync("https://example.test/feed.xml", "ep-1", 1000, false, 5)
+        val remote = WearProgressSync("https://example.test/feed.xml", "ep-1", 8000, true, 9)
+        assertEquals(remote, mergeProgress(local, remote))
+        assertEquals(local, mergeProgress(local, remote.copy(updatedAt = 5)))
+        assertEquals(remote, mergeProgress(null, remote))
+        assertTrue(newerProgress(5, 9))
     }
 
     @Test
-    fun playbackStateUsesTheAutoFields() {
-        val raw =
-            mapOf(
-                "hasEpisode" to true,
-                "playing" to true,
-                "title" to "Épisode",
-                "artist" to "Le podcast",
-                "artworkUri" to "https://example.test/cover.jpg",
-                "positionMs" to 1500,
-                "durationMs" to 90_000,
-            )
-        val state = wearStateFromMap(raw)
-        assertEquals(true, state.hasEpisode)
-        assertEquals(true, state.playing)
-        assertEquals("Épisode", state.title)
-        assertEquals("Le podcast", state.artist)
-        assertEquals(1500L, state.positionMs)
-        assertEquals(90_000L, state.durationMs)
-        assertEquals(state, WearCodec.decodeState(WearCodec.encodeState(state)))
+    fun fileRequestRoundTrips() {
+        val request = WearFileRequest("https://example.test/feed.xml", "ep-1")
+        assertEquals(request, WearSyncCodec.decodeFileRequest(WearSyncCodec.encodeFileRequest(request)))
     }
 
     @Test
-    fun idleStateRoundTrips() {
-        val state =
-            WearState(
-                hasEpisode = false,
-                playing = false,
-                title = "",
-                artist = "",
-                positionMs = 0,
-                durationMs = 0,
-            )
-        assertEquals(state, WearCodec.decodeState(WearCodec.encodeState(state)))
+    fun rssParserReadsChannelAndEnclosure() {
+        val xml =
+            """
+            <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+              <channel>
+                <title>Le podcast</title>
+                <itunes:author>Camille</itunes:author>
+                <itunes:image href="https://example.test/cover.jpg"/>
+                <item>
+                  <title>Premier</title>
+                  <guid>g-1</guid>
+                  <enclosure url="https://example.test/1.mp3" type="audio/mpeg"/>
+                </item>
+                <item>
+                  <title>Sans audio</title>
+                  <guid>skip</guid>
+                </item>
+              </channel>
+            </rss>
+            """.trimIndent().encodeToByteArray()
+        val feed = RssParser.parse(xml)
+        assertEquals("Le podcast", feed.title)
+        assertEquals("Camille", feed.author)
+        assertEquals("https://example.test/cover.jpg", feed.imageUrl)
+        assertEquals(1, feed.episodes.size)
+        assertEquals("g-1", feed.episodes.single().guid)
+        assertEquals("https://example.test/1.mp3", feed.episodes.single().audioUrl)
     }
 
     @Test
     fun brokenPayloadsAreRejected() {
         assertFailsWith<IllegalArgumentException> {
-            WearCodec.decodeCommand("{}".encodeToByteArray())
+            WearSyncCodec.decodeLibrary("[]".encodeToByteArray())
         }
-        assertFailsWith<IllegalArgumentException> {
-            WearCodec.decodeCommand("".encodeToByteArray())
+        assertFailsWith<Exception> {
+            RssParser.parse("<rss></rss>".encodeToByteArray())
         }
-        assertFailsWith<IllegalArgumentException> {
-            WearCodec.decodeState("[]".encodeToByteArray())
-        }
-    }
-
-    @Test
-    fun commandWithoutArgumentStaysNull() {
-        val decoded = WearCodec.decodeCommand(WearCodec.encodeCommand(WearCommand("pause", null, "1")))
-        assertNull(decoded.argument)
     }
 
     @Test
     fun pathsStayOnThePodavioPrefix() {
-        assertEquals("/podavio/command", WearPaths.COMMAND)
-        assertEquals("/podavio/reply", WearPaths.REPLY)
-        assertEquals("/podavio/state", WearPaths.STATE)
+        assertEquals("/podavio/library", WearPaths.LIBRARY)
+        assertEquals("/podavio/watch", WearPaths.WATCH)
+        assertEquals("/podavio/sync", WearPaths.SYNC_REQUEST)
+        assertEquals("/podavio/file", WearPaths.FILE_REQUEST)
         assertEquals("podavio_phone", WearPaths.PHONE)
-        assertEquals("podavio_watch", WearPaths.WATCH)
-        assertEquals("hint:open", WearFolders.HINT_OPEN)
+        assertEquals("podavio_watch", WearPaths.WATCH_CAP)
     }
 }

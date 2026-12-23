@@ -1,0 +1,1 @@
+- The Wear OS app uses the Podavio waveform icon and the same green on black as the phone.
