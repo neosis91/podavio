@@ -10,6 +10,10 @@ L’action GitHub « Beta », lancée à la main, compile une cible de `develop`
 Une pull request vers `develop` sans fragment porte `[skip changelog]`
 dans son titre, ou l’étiquette `skip-changelog`.
 
+## 2026.12.4
+
+- The Linux release is a single x86_64 AppImage, `podavio-*-x86_64.AppImage`. The Debian package and the tar.gz archive are no longer published.
+
 ## 2026.12.3
 
 - Cancel appears while creating a passage or after a change, and restores the waveform. The other actions show up only when they apply.
