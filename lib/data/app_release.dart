@@ -17,7 +17,7 @@ const _githubAssetSuffixes = {
   'android-armeabi-v7a': '-android-armeabi-v7a.apk',
   'android-x86_64': '-android-x86_64.apk',
   'android-universal': '-android-universal.apk',
-  'linux-x64': '-linux-x64.tar.gz',
+  'linux-x64': '-x86_64.AppImage',
   'windows-x64': '-windows-x64.msi',
 };
 

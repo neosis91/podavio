@@ -271,12 +271,8 @@ EOF
     # shellcheck disable=SC2046
     flutter build linux --release $(defines)
     mkdir -p dist/linux
-    bundle="dist/linux/podavio-${VERSION}-linux-x64"
-    cp -a build/linux/x64/release/bundle "${bundle}"
-    tar -C dist/linux -czf "${bundle}.tar.gz" "$(basename "${bundle}")"
-    tool/linux/package_deb.sh "${VERSION}" "${bundle}" \
-      "dist/linux/podavio-${VERSION}-linux-amd64.deb"
-    rm -rf "${bundle}"
+    tool/linux/package_appimage.sh "${VERSION}" build/linux/x64/release/bundle \
+      "dist/linux/podavio-${VERSION}-x86_64.AppImage"
     upload_symbols
     ;;
 
@@ -343,8 +339,7 @@ EOF
         "dist/android/podavio-${VERSION}-android-arm64-v8a.apk#APK arm64-v8a" \
         "dist/android/podavio-${VERSION}-android-x86_64.apk#APK x86_64" \
         "dist/android/podavio-${VERSION}-android-wear.apk#APK Wear OS" \
-        "dist/linux/podavio-${VERSION}-linux-x64.tar.gz#Linux x64 (.tar.gz)" \
-        "dist/linux/podavio-${VERSION}-linux-amd64.deb#Linux amd64 (.deb)" \
+        "dist/linux/podavio-${VERSION}-x86_64.AppImage#Linux x86_64 (.AppImage)" \
         "dist/windows/podavio-${VERSION}-windows-x64.msi#Windows x64 (.msi)" \
         "dist/windows/podavio-${VERSION}-windows-x64.zip#Windows x64 (.zip)"
       do

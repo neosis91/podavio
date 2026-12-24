@@ -28,7 +28,7 @@ void main() {
   "notes": ["Fichiers Android et Linux disponibles sur podavio.org."],
   "files": {
     "android-universal": "releases/2026.10.11/podavio-2026.10.11-android-universal.apk",
-    "linux-x64": "releases/2026.10.11/podavio-2026.10.11-linux-x64.tar.gz"
+    "linux-x64": "releases/2026.10.11/podavio-2026.10.11-x86_64.AppImage"
   }
 }
 ''');
@@ -56,8 +56,8 @@ void main() {
       "browser_download_url": "https://github.com/neosis91/podavio/releases/download/2026.10.11/podavio-2026.10.11-android-universal.apk"
     },
     {
-      "name": "podavio-2026.10.11-linux-x64.tar.gz",
-      "browser_download_url": "https://github.com/neosis91/podavio/releases/download/2026.10.11/podavio-2026.10.11-linux-x64.tar.gz"
+      "name": "podavio-2026.10.11-x86_64.AppImage",
+      "browser_download_url": "https://github.com/neosis91/podavio/releases/download/2026.10.11/podavio-2026.10.11-x86_64.AppImage"
     },
     {
       "name": "podavio-2026.10.11-windows-x64.msi",
@@ -74,7 +74,7 @@ void main() {
     );
     expect(
       release?.fileUri('linux-x64')?.toString(),
-      'https://github.com/neosis91/podavio/releases/download/2026.10.11/podavio-2026.10.11-linux-x64.tar.gz',
+      'https://github.com/neosis91/podavio/releases/download/2026.10.11/podavio-2026.10.11-x86_64.AppImage',
     );
     expect(
       release?.fileUri('windows-x64')?.toString(),
