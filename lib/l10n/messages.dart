@@ -125,6 +125,7 @@ const _fr = <String, String>{
       'L’export automatique de la base est activé',
   'Automatic deletion': 'Suppression automatique',
   'Automatic download': 'Téléchargement automatique',
+  'Automatic downloads': 'Téléchargements auto',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'Le téléchargement automatique attend le Wi-Fi. Le lancer sur les données mobiles demande d’abord confirmation.',
   'Automotive': 'Automobile',
   'Aviation': 'Aviation',
@@ -205,6 +206,7 @@ const _fr = <String, String>{
       'Impossible de démarrer le partage à proximité',
   'Could not start the session.': 'Impossible d’ouvrir la session.',
   'Counter': 'Compteur',
+  'Counter > 0': 'Compteur > 0',
   'Courses': 'Cours',
   'Cover tint': 'Teinte de la pochette',
   'Crafts': 'Artisanat',
@@ -377,6 +379,7 @@ const _fr = <String, String>{
   'Keep at most': 'Conserver au plus',
   'Keep screen on': 'Écran allumé',
   'Keep this show updated': 'Maintenir à jour',
+  'Kept up to date': 'Maintenu à jour',
   'Kids & Family': 'Enfants et famille',
   'Kind': 'Type',
   'Kinds to skip': 'Types à sauter',
@@ -445,6 +448,7 @@ const _fr = <String, String>{
   'Nextcloud with the gPodder Sync app.':
       'Nextcloud avec l’application gPodder Sync.',
   'No Cast receiver': 'Aucun récepteur Cast',
+  'No automatic downloads': 'Sans téléchargements auto',
   'No counter': 'Aucun compteur',
   'No device on this account yet.':
       'Aucun appareil sur ce compte pour le moment.',
@@ -471,6 +475,7 @@ const _fr = <String, String>{
   'Not checked yet': 'Aucune vérification',
   'Not downloaded': 'Non téléchargé',
   'Not in the playlist': 'Hors de la playlist',
+  'Not kept up to date': 'Non maintenu à jour',
   'Not synchronized yet': 'Pas encore synchronisé',
   'Notes': 'Notes',
   'Nothing new in this category': 'Rien de nouveau dans cette catégorie',
@@ -726,6 +731,7 @@ const _fr = <String, String>{
       'Les épisodes suivants apparaîtront ici.',
   'The player and the top of the home follow the cover':
       'Le lecteur et le haut de l’accueil suivent la pochette',
+  'The podcast': 'Le podcast',
   'The podcast is not kept up to date.':
       'Ce podcast n’est pas maintenu à jour.',
   'The queue is empty': 'La file d’attente est vide',

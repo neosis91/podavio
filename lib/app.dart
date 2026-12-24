@@ -30,6 +30,7 @@ class PodavioApp extends ConsumerWidget {
     Intl.defaultLocale = locale.languageCode;
     return MaterialApp.router(
       title: 'Podavio',
+      debugShowCheckedModeBanner: false,
       theme: fromWallpaper == null
           ? buildLightTheme()
           : themeFromScheme(fromWallpaper.light),
