@@ -35,9 +35,13 @@
 ## Screenshots
 
 <p align="center">
-  <img src="store/play/phone-home-fr.png" alt="Home" width="240">
-  <img src="store/play/phone-subscriptions-fr.png" alt="Subscriptions" width="240">
-  <img src="store/play/phone-library-fr.png" alt="Library" width="240">
+  <img src="assets/screenshots/01-home.png" alt="Home" width="200" />
+  <img src="assets/screenshots/02-subscriptions.png" alt="Subscriptions" width="200" />
+  <img src="assets/screenshots/03-library.png" alt="Library" width="200" />
+  <img src="assets/screenshots/04-ad-skip.png" alt="Player and ad skip" width="200" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/05-desktop.png" alt="Desktop" width="800" />
 </p>
 
 ## Skipping ads

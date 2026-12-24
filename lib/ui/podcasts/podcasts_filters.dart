@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_database.dart';
+import '../../l10n/l10n.dart';
 import '../../settings/settings_controller.dart';
 import '../widgets/selection_chip.dart';
 
@@ -24,33 +25,33 @@ class PodcastFilterChips extends StatelessWidget
   Widget build(BuildContext context) {
     final chips = <(String, bool, PodcastFilters)>[
       (
-        'Compteur > 0',
+        context.tr('Counter > 0'),
         filters.counterAboveZero,
         filters.copyWith(counterAboveZero: !filters.counterAboveZero),
       ),
       (
-        'Téléchargements auto',
+        context.tr('Automatic downloads'),
         filters.autoDownload == true,
         filters.autoDownload == true
             ? filters.copyWith(clearAutoDownload: true)
             : filters.copyWith(autoDownload: true),
       ),
       (
-        'Sans téléchargements auto',
+        context.tr('No automatic downloads'),
         filters.autoDownload == false,
         filters.autoDownload == false
             ? filters.copyWith(clearAutoDownload: true)
             : filters.copyWith(autoDownload: false),
       ),
       (
-        'Maintenu à jour',
+        context.tr('Kept up to date'),
         filters.keepUpdated == true,
         filters.keepUpdated == true
             ? filters.copyWith(clearKeepUpdated: true)
             : filters.copyWith(keepUpdated: true),
       ),
       (
-        'Non maintenu à jour',
+        context.tr('Not kept up to date'),
         filters.keepUpdated == false,
         filters.keepUpdated == false
             ? filters.copyWith(clearKeepUpdated: true)
