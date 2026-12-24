@@ -14,6 +14,9 @@ dans son titre, ou l’étiquette `skip-changelog`.
 
 - The Linux release is a single x86_64 AppImage, `podavio-*-x86_64.AppImage`. The Debian package and the tar.gz archive are no longer published.
 
+- The readme shows current Podavio screens: home, subscriptions, library, and ad marking on the waveform, plus the desktop app.
+
+
 ## 2026.12.3
 
 - Cancel appears while creating a passage or after a change, and restores the waveform. The other actions show up only when they apply.
