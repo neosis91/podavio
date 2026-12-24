@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Composite raw Podavio captures into SimpMusic-style README cards."""
+"""Composite raw Podavio captures into README showcase cards."""
 
 from __future__ import annotations
 
@@ -227,7 +227,7 @@ def compose_desktop() -> None:
     )
 
     screen = Image.open(RAW / "desktop.png").convert("RGBA")
-    # Leave the headline fully visible above the window, matching SimpMusic.
+    # Leave the headline fully visible above the window.
     top_reserve = 188
     bottom_margin = 28
     bar_h = 44
