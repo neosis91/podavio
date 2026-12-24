@@ -1,1 +1,0 @@
-- The readme shows current Podavio screens: home, subscriptions, library, and ad marking on the waveform, plus the desktop app.
