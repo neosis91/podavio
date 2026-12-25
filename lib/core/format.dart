@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import 'description_cleaner.dart';
+
 String formatClock(Duration duration) {
   final safe = duration < Duration.zero ? Duration.zero : duration;
   final hours = safe.inHours;
@@ -458,6 +460,7 @@ String sanitizeFileName(String value) {
 String plainText(String html) {
   const lineBreak = '\u0000';
   const paragraphBreak = '\u0001';
+  html = stripHostingFooter(html);
   if (!html.contains('<')) return _plainLines(_decodeEntities(html));
 
   final marked = html
@@ -493,6 +496,8 @@ class ShowNotesSpan {
 
 /// Conserve les liens `<a href>` et les URLs nues, le reste comme [plainText].
 List<ShowNotesSpan> showNotesSpans(String html) {
+  if (html.trim().isEmpty) return const [];
+  html = stripHostingFooter(html);
   if (html.trim().isEmpty) return const [];
 
   // Marqueurs hors plage utilisée par [plainText] (\u0000 / \u0001).
