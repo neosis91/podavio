@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Composite raw Podavio captures into README showcase cards."""
+"""Composite Podavio screenshots into README showcase cards."""
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
+REAL = Path(os.environ.get("PODAVIO_REAL_SCREENSHOTS", "/cursor/stores/bot/real-screenshots"))
 RAW = Path("/tmp/podavio-raw")
 OUT = ROOT / "assets" / "screenshots"
 
@@ -23,28 +25,76 @@ SUBTITLE = (46, 90, 70)
 
 MOBILE = [
     (
-        "home",
+        "01-home.png",
         "01-home.png",
         "Pick up where you left off",
-        "Continue listening and the latest episodes",
+        "Continue listening, latest episodes, and favorites",
     ),
     (
-        "subscriptions",
-        "02-subscriptions.png",
+        "02-player.png",
+        "02-player.png",
+        "Immersive player",
+        "Artwork-tinted player with speed, chapters, and effects",
+    ),
+    (
+        "03-subscriptions.png",
+        "03-subscriptions.png",
         "All your podcasts",
-        "A grid of the shows you subscribe to",
+        "Filter subscriptions and automatic downloads",
     ),
     (
-        "library",
-        "03-library.png",
-        "Your offline library",
-        "Queue, downloads, favorites, and history",
+        "04-podcast.png",
+        "04-podcast.png",
+        "Every episode at a glance",
+        "Track progress, downloads, and playback status",
     ),
     (
-        "ad-skip",
-        "04-ad-skip.png",
+        "05-ad-skip.png",
+        "05-ad-skip.png",
         "Skip ads on the waveform",
-        "Mark an ad on a downloaded episode",
+        "Mark an ad once on a downloaded episode",
+    ),
+    (
+        "06-analysis.png",
+        "06-analysis.png",
+        "Automatic matching",
+        "Find marked ads and jingles across downloads",
+    ),
+    (
+        "07-library.png",
+        "07-library.png",
+        "Your offline library",
+        "Favorites, downloads, playlists, and recent plays",
+    ),
+    (
+        "08-stats.png",
+        "08-stats.png",
+        "Listening statistics",
+        "Track listening time, streaks, and yearly activity",
+    ),
+    (
+        "09-explore.png",
+        "09-explore.png",
+        "Discover podcasts",
+        "Browse charts by category or add any RSS feed",
+    ),
+    (
+        "10-episode.png",
+        "10-episode.png",
+        "Episode notes and actions",
+        "Stream, download, queue, or read show notes",
+    ),
+    (
+        "11-eco-mode.png",
+        "11-eco-mode.png",
+        "Built-in eco mode",
+        "Pure black theme with fewer network requests",
+    ),
+    (
+        "12-downloads.png",
+        "12-downloads.png",
+        "Offline downloads",
+        "Listen anywhere without an internet connection",
     ),
 ]
 
@@ -132,11 +182,6 @@ def phone_bezel(screen: Image.Image) -> Image.Image:
     inner.paste(screen, (0, 0))
     inner.putalpha(rounded_mask((sw, sh), 28))
     frame.paste(inner, (bezel, bezel), inner)
-
-    # Speaker / camera pill.
-    pill_w, pill_h = 118, 18
-    px = (frame_w - pill_w) // 2
-    draw.rounded_rectangle((px, 16, px + pill_w, 16 + pill_h), radius=9, fill=(8, 8, 10, 230))
     return frame
 
 
@@ -150,23 +195,7 @@ def shadow(image: Image.Image, blur: int = 28, offset: tuple[int, int] = (0, 18)
     return canvas
 
 
-def draw_status_bar(screen: Image.Image) -> Image.Image:
-    image = screen.convert("RGBA")
-    draw = ImageDraw.Draw(image)
-    face = font(FONT_MED, 28)
-    draw.text((42, 22), "9:41", font=face, fill=(236, 236, 236, 255))
-    # Simple signal / battery marks on the right.
-    right = image.width - 42
-    draw.rounded_rectangle((right - 46, 30, right, 48), radius=4, outline=(236, 236, 236, 255), width=2)
-    draw.rectangle((right - 42, 34, right - 12, 44), fill=(236, 236, 236, 255))
-    draw.rectangle((right + 2, 35, right + 6, 43), fill=(236, 236, 236, 255))
-    for i, height in enumerate((8, 12, 16, 20)):
-        x = right - 92 + i * 8
-        draw.rectangle((x, 48 - height, x + 5, 48), fill=(236, 236, 236, 255))
-    return image
-
-
-def compose_mobile(raw_name: str, out_name: str, headline: str, subtitle: str) -> None:
+def compose_mobile(source: Path, out_name: str, headline: str, subtitle: str) -> None:
     canvas_w, canvas_h = 607, 1080
     canvas = gradient((canvas_w, canvas_h)).convert("RGBA")
     draw = ImageDraw.Draw(canvas)
@@ -184,7 +213,7 @@ def compose_mobile(raw_name: str, out_name: str, headline: str, subtitle: str) -
         42,
     )
     y += 4
-    draw_centered_lines(
+    text_bottom = draw_centered_lines(
         draw,
         wrap(draw, subtitle, sub_face, canvas_w - 56),
         sub_face,
@@ -194,8 +223,8 @@ def compose_mobile(raw_name: str, out_name: str, headline: str, subtitle: str) -
         26,
     )
 
-    screen = Image.open(RAW / f"{raw_name}.png")
-    screen = draw_status_bar(screen)
+    # Real phone captures already include the Android status bar.
+    screen = Image.open(source).convert("RGBA")
     # Keep the whole phone on the card so bottom controls stay readable.
     target_h = 800
     scale = target_h / screen.height
@@ -203,8 +232,9 @@ def compose_mobile(raw_name: str, out_name: str, headline: str, subtitle: str) -
     framed = shadow(phone_bezel(screen), blur=22, offset=(0, 14), opacity=80)
     x = (canvas_w - framed.width) // 2
     y_phone = canvas_h - framed.height - 12
-    if y_phone < 128:
-        y_phone = 128
+    min_top = max(128, text_bottom + 12)
+    if y_phone < min_top:
+        y_phone = min_top
     canvas.alpha_composite(framed, (x, y_phone))
     canvas.convert("RGB").save(OUT / out_name, "PNG", optimize=True)
 
@@ -264,14 +294,26 @@ def compose_desktop() -> None:
     if y < top_reserve - 40:
         y = top_reserve - 40
     canvas.alpha_composite(framed, (x, y))
-    canvas.convert("RGB").save(OUT / "05-desktop.png", "PNG", optimize=True)
+    canvas.convert("RGB").save(OUT / "13-desktop.png", "PNG", optimize=True)
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for raw_name, out_name, headline, subtitle in MOBILE:
-        compose_mobile(raw_name, out_name, headline, subtitle)
-    compose_desktop()
+    desktop_card = OUT / "13-desktop.png"
+    previous_desktop = OUT / "05-desktop.png"
+    kept_desktop = None
+    if desktop_card.exists():
+        kept_desktop = Image.open(desktop_card).copy()
+    elif previous_desktop.exists():
+        kept_desktop = Image.open(previous_desktop).copy()
+    for stale in OUT.glob("*.png"):
+        stale.unlink()
+    for source_name, out_name, headline, subtitle in MOBILE:
+        compose_mobile(REAL / source_name, out_name, headline, subtitle)
+    if kept_desktop is not None:
+        kept_desktop.save(OUT / "13-desktop.png", "PNG", optimize=True)
+    elif (RAW / "desktop.png").exists():
+        compose_desktop()
     print(f"wrote cards to {OUT}")
 
 

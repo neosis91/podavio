@@ -36,12 +36,24 @@
 
 <p align="center">
   <img src="assets/screenshots/01-home.png" alt="Home" width="200" />
-  <img src="assets/screenshots/02-subscriptions.png" alt="Subscriptions" width="200" />
-  <img src="assets/screenshots/03-library.png" alt="Library" width="200" />
-  <img src="assets/screenshots/04-ad-skip.png" alt="Player and ad skip" width="200" />
+  <img src="assets/screenshots/02-player.png" alt="Player" width="200" />
+  <img src="assets/screenshots/03-subscriptions.png" alt="Subscriptions" width="200" />
+  <img src="assets/screenshots/04-podcast.png" alt="Podcast" width="200" />
 </p>
 <p align="center">
-  <img src="assets/screenshots/05-desktop.png" alt="Desktop" width="800" />
+  <img src="assets/screenshots/05-ad-skip.png" alt="Ad skip" width="200" />
+  <img src="assets/screenshots/06-analysis.png" alt="Analysis" width="200" />
+  <img src="assets/screenshots/07-library.png" alt="Library" width="200" />
+  <img src="assets/screenshots/08-stats.png" alt="Statistics" width="200" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/09-explore.png" alt="Explore" width="200" />
+  <img src="assets/screenshots/10-episode.png" alt="Episode" width="200" />
+  <img src="assets/screenshots/11-eco-mode.png" alt="Eco mode" width="200" />
+  <img src="assets/screenshots/12-downloads.png" alt="Downloads" width="200" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/13-desktop.png" alt="Desktop" width="800" />
 </p>
 
 ## Skipping ads
