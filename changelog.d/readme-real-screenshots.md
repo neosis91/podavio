@@ -1,0 +1,1 @@
+- The readme shows twelve phone screens from the app, plus the desktop window.
