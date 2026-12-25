@@ -35,9 +35,25 @@
 ## Screenshots
 
 <p align="center">
-  <img src="store/play/phone-home-fr.png" alt="Home" width="240">
-  <img src="store/play/phone-subscriptions-fr.png" alt="Subscriptions" width="240">
-  <img src="store/play/phone-library-fr.png" alt="Library" width="240">
+  <img src="assets/screenshots/01-home.png" alt="Home" width="200" />
+  <img src="assets/screenshots/02-player.png" alt="Player" width="200" />
+  <img src="assets/screenshots/03-subscriptions.png" alt="Subscriptions" width="200" />
+  <img src="assets/screenshots/04-podcast.png" alt="Podcast" width="200" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/05-ad-skip.png" alt="Ad skip" width="200" />
+  <img src="assets/screenshots/06-analysis.png" alt="Analysis" width="200" />
+  <img src="assets/screenshots/07-library.png" alt="Library" width="200" />
+  <img src="assets/screenshots/08-stats.png" alt="Statistics" width="200" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/09-explore.png" alt="Explore" width="200" />
+  <img src="assets/screenshots/10-episode.png" alt="Episode" width="200" />
+  <img src="assets/screenshots/11-eco-mode.png" alt="Eco mode" width="200" />
+  <img src="assets/screenshots/12-downloads.png" alt="Downloads" width="200" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/13-desktop.png" alt="Desktop" width="800" />
 </p>
 
 ## Skipping ads
@@ -77,7 +93,7 @@ The [latest release](https://github.com/neosis91/podavio/releases/latest) contai
 
 - Android: `podavio-*-android-arm64-v8a.apk` for most phones. `universal` when the architecture is unknown. `armeabi-v7a` and `x86_64` are provided as well. Android 8 is the minimum. `podavio-*-android-wear.apk` is the Wear OS player. It is installed on the watch, not on the phone. The watch plays on its own, and syncs the library with the phone when both are nearby.
 - Windows: `podavio-*-windows-x64.msi`. Opening it installs Podavio for the current user and adds a Start menu shortcut. `podavio-*-windows-x64.zip` extracts and runs with `podavio.exe`, without a shortcut.
-- Linux: `podavio-*-linux-amd64.deb` for Debian, Ubuntu, and derivatives. `sudo apt install ./podavio-*-linux-amd64.deb`. The `podavio-*-linux-x64.tar.gz` archive remains for a manual extract. The system provides GTK 3, libsecret, libcurl, and libmpv. Analysing a downloaded episode also needs `ffmpeg`. On EndeavourOS and Arch Linux, the AUR package `podavio-bin` is installed with `yay -S podavio-bin`.
+- Linux: `podavio-*-x86_64.AppImage`. `chmod +x podavio-*-x86_64.AppImage` then run it. The AppImage bundles libmpv and its codecs. The system still provides GTK 3. Analysing a downloaded episode also needs `ffmpeg`. On EndeavourOS and Arch Linux, the AUR package `podavio-bin` is installed with `yay -S podavio-bin`.
 
 The page [podavio.org/download](https://podavio.org/download) points to the same files. When the app offers an update, it opens that page.
 

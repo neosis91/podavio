@@ -101,19 +101,19 @@ jobs:
   linux:
     needs: gate
     if: github.event_name == 'push' && needs.gate.outputs.release == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v5
       - name: Dépendances
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev libsecret-1-dev libcurl4-openssl-dev zlib1g-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev libsecret-1-dev libcurl4-openssl-dev zlib1g-dev binutils curl file
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - name: Archive Linux
+      - name: AppImage Linux
         env:
           PODAVIO_RELEASE_VERSION: ${{ needs.gate.outputs.version }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
@@ -122,9 +122,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: linux
-          path: |
-            dist/linux/*.tar.gz
-            dist/linux/*.deb
+          path: dist/linux/*.AppImage
           if-no-files-found: error
 
   windows:

@@ -222,10 +222,6 @@ class BetaVersionTest(unittest.TestCase):
         self.assertLess(installed, beta)
         self.assertLess(beta, (26, 12, 0))
 
-    def test_debian_orders_the_beta_before_the_stable_version(self):
-        self.assertEqual(changelog.debian_version("2026.12.0-beta.1"), "2026.12.0~beta.1")
-        self.assertEqual(changelog.debian_version("2026.12.0"), "2026.12.0")
-
     def test_beta_tags_follow_the_ones_already_published(self):
         releases = [("2026.11.21", ["Shipped."])]
         today = dt.date(2026, 12, 14)

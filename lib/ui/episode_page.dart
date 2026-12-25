@@ -345,7 +345,7 @@ class _EpisodePodcastShelf extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
           child: Text(
-            'Le podcast',
+            context.tr('The podcast'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: coverTextStyle(theme.textTheme.headlineSmall, surface),

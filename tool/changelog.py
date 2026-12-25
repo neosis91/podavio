@@ -144,14 +144,6 @@ def android_version_code(base, beta=0):
     return stable - 100 + beta
 
 
-def debian_version(version):
-    """Le tilde Debian place `1.0~beta.1` avant `1.0`."""
-    base, beta = split_release(version)
-    if beta == 0:
-        return base
-    return f"{base}~beta.{beta}"
-
-
 def _windows_floor(patch):
     scaled = patch * 10
     if scaled <= 255:
@@ -450,9 +442,6 @@ def main():
     ids = sub.add_parser("build-ids")
     ids.add_argument("version")
 
-    deb = sub.add_parser("debian-version")
-    deb.add_argument("version")
-
     args = parser.parse_args()
     if args.command == "check":
         notes_for(args.version)
@@ -506,9 +495,6 @@ def main():
             previous = previous_version(load(), base)
         print(android_version_code(base, beta_number))
         print(windows_product_version(base, beta_number, previous))
-        return
-    if args.command == "debian-version":
-        print(debian_version(args.version))
         return
     check_release()
 
