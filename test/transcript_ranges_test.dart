@@ -1,0 +1,84 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podavio/data/asr_models.dart';
+import 'package:podavio/data/transcript_ranges.dart';
+
+void main() {
+  test('progressive chunks last 20 seconds', () {
+    expect(transcriptChunkMs, 20000);
+  });
+
+  test('merges overlapping and adjacent ranges from the same producer', () {
+    final merged = mergeCoveredRanges(const [
+      CoveredRange(startMs: 0, endMs: 20000, modelId: 'a', source: 'local'),
+      CoveredRange(startMs: 20000, endMs: 35000, modelId: 'a', source: 'local'),
+      CoveredRange(startMs: 34000, endMs: 40000, modelId: 'a', source: 'local'),
+    ]);
+    expect(merged, hasLength(1));
+    expect(merged.single.startMs, 0);
+    expect(merged.single.endMs, 40000);
+  });
+
+  test('keeps ranges from two models separate while covering the timeline', () {
+    final merged = mergeCoveredRanges(const [
+      CoveredRange(startMs: 0, endMs: 20000, modelId: 'a', source: 'local'),
+      CoveredRange(startMs: 10000, endMs: 30000, modelId: 'b', source: 'local'),
+    ]);
+    expect(merged, hasLength(2));
+    final gaps = uncoveredGaps(durationMs: 40000, covered: merged);
+    expect(gaps, hasLength(1));
+    expect(gaps.single.startMs, 30000);
+    expect(gaps.single.endMs, 40000);
+  });
+
+  test('schedules the current position, then ahead, then earlier gaps', () {
+    final chunks = scheduleTranscriptGaps(
+      durationMs: 90000,
+      positionMs: 45000,
+      covered: const [CoveredRange(startMs: 20000, endMs: 40000, modelId: 'a')],
+    );
+    expect(chunks.map((chunk) => chunk.startMs).toList(), [
+      40000,
+      60000,
+      80000,
+      0,
+    ]);
+    expect(
+      chunks.every((chunk) => chunk.endMs - chunk.startMs <= 20000),
+      isTrue,
+    );
+    expect(chunks.first.endMs, 60000);
+  });
+
+  test('skips chunks the speech mask marks as music', () {
+    final speech = Uint8List(90);
+    for (var i = 0; i < 90; i++) {
+      speech[i] = i < 20 ? 0 : 255;
+    }
+    final chunks = scheduleTranscriptGaps(
+      durationMs: 90000,
+      positionMs: 0,
+      covered: const [],
+      speech: speech,
+    );
+    expect(chunks.first.startMs, 20000);
+    final skipped = nonspeechChunks(
+      durationMs: 90000,
+      covered: const [],
+      speech: speech,
+    );
+    expect(skipped, isNotEmpty);
+    expect(skipped.first.startMs, 0);
+    expect(skipped.first.endMs, 20000);
+  });
+
+  test('Parakeet is the only downloadable model and covers its languages', () {
+    expect(asrCatalog, hasLength(1));
+    expect(asrCatalog.single.id, parakeetModelId);
+    expect(asrCatalog.single.license, 'CC-BY-4.0');
+    expect(localTranscriptionSupportsLanguage('fr-FR'), isTrue);
+    expect(localTranscriptionSupportsLanguage('ja'), isFalse);
+    expect(localTranscriptionSupportsLanguage(null), isTrue);
+  });
+}

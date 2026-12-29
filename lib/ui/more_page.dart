@@ -377,6 +377,16 @@ class PreferencesPage extends ConsumerWidget {
             onTap: () => context.push(AppRoutes.analysisSettings),
           ),
           ListTile(
+            leading: const Icon(Icons.subject),
+            title: Text(context.tr('Transcription models')),
+            subtitle: Text(
+              context.tr(
+                'Local transcription runs on this device. Download the model once.',
+              ),
+            ),
+            onTap: () => context.push(AppRoutes.transcriptionSettings),
+          ),
+          ListTile(
             leading: const Icon(Icons.wifi),
             title: Text(context.tr('Network')),
             trailing: const Icon(Icons.chevron_right),

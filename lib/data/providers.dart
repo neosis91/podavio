@@ -5,7 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../player/chapter_merge.dart';
 import 'app_database.dart';
+import 'asr_models.dart';
 import 'cover_service.dart';
+import 'local_transcription.dart';
+import 'model_store.dart';
+import 'pcm_decoder.dart';
 import 'download_notifications.dart';
 import 'status_notifications.dart';
 import 'download_service.dart';
@@ -120,6 +124,31 @@ final chaptersProvider = StreamProvider.family<List<EpisodeChapter>, int>((
   unawaited(ref.watch(feedServiceProvider).ensureChapters(id));
   return ref.watch(databaseProvider).watchChapters(id);
 });
+
+final localTranscriptionProvider = Provider<LocalTranscription>((ref) {
+  return LocalTranscription(
+    database: ref.watch(databaseProvider),
+    decoder: const PlatformPcmDecoder(),
+  );
+});
+
+final transcriptCuesProvider =
+    StreamProvider.family<List<EpisodeTranscriptCue>, int>((ref, id) {
+      return ref.watch(databaseProvider).watchTranscriptCues(id);
+    });
+
+final transcriptMetaProvider = StreamProvider.family<EpisodeTranscript?, int>((
+  ref,
+  id,
+) {
+  return ref.watch(databaseProvider).watchTranscriptMeta(id);
+});
+
+final downloadedAsrModelsProvider = FutureProvider<List<String>>((ref) {
+  return downloadedAsrModelIds();
+});
+
+final asrCatalogProvider = Provider<List<AsrModelSpec>>((ref) => asrCatalog);
 
 /// Passages posés à la main, ou retrouvés à partir d’un de ces passages.
 final activeSkipSegmentsProvider =

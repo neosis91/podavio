@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../core/build_info.dart';
 import '../core/licenses.dart';
+import '../data/asr_models.dart';
 import 'widgets/brand.dart';
 import 'widgets/frosted_header.dart';
 
@@ -74,7 +75,40 @@ class _LicensesPageState extends State<LicensesPage> {
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 16),
+                      for (final model in asrCatalog) ...[
+                        Text(
+                          context.tr(model.titleKey),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          context.tr('Size: {size}', {
+                            'size': formatModelSize(
+                              model.bytes + sileroVadFile.bytes,
+                            ),
+                          }),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        Text(
+                          context.tr('License: {license}', {
+                            'license': model.license,
+                          }),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          context.tr(model.attribution),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                     ],
                   ),
                 );

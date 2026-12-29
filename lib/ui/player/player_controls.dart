@@ -15,6 +15,7 @@ import 'player_cut_slot.dart';
 import 'player_panel.dart';
 import 'player_sheets.dart';
 import 'segment_bar.dart';
+import 'transcript_panel.dart';
 
 class PlayerTransport extends ConsumerWidget {
   const PlayerTransport({super.key});
@@ -246,6 +247,7 @@ class PlayerTransport extends ConsumerWidget {
                         ),
                   icon: const Icon(Icons.list_alt),
                 ),
+              TranscriptAction(episodeId: episodeId),
               const _QueueAction(),
             ],
           ),

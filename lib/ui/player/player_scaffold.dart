@@ -16,6 +16,7 @@ import 'queue_sheet_drag.dart';
 import 'player_now_playing.dart';
 import 'player_panel.dart';
 import 'player_sheets.dart';
+import 'transcript_panel.dart';
 
 class _CoverToneKey {
   const _CoverToneKey(this.path, this.url, this.username, this.password);
@@ -165,9 +166,8 @@ class PlayerPage extends ConsumerWidget {
             ],
     );
 
-    final showPlaylist =
-        ref.watch(playerPanelProvider) == PlayerPanel.playlist && !carMode;
-    final blockBack = showPlaylist || (embedded && expanded);
+    final panel = ref.watch(playerPanelProvider);
+    final blockBack = panel != PlayerPanel.cover || (embedded && expanded);
     return _CoverBackdrop(
       tone: tone,
       fallback: fallback,
@@ -663,9 +663,13 @@ class _PlayerStage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final carMode = ref.watch(playerProvider.select((state) => state.carMode));
+    final showTranscript =
+        ref.watch(playerPanelProvider) == PlayerPanel.transcript && !carMode;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
-      child: PlayerNowPlaying(episodeId: episodeId, carMode: carMode),
+      child: showTranscript
+          ? PlayerTranscriptView(episodeId: episodeId)
+          : PlayerNowPlaying(episodeId: episodeId, carMode: carMode),
     );
   }
 }

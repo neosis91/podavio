@@ -440,4 +440,39 @@ void main() {
     expect(dismissed.single.kind, SkipSegmentKind.ad);
     expect(await _userVersion(reopened), reopened.schemaVersion);
   });
+
+  test('upgrades a v28 file to transcript tables', () async {
+    final dir = await Directory.systemTemp.createTemp('podavio-migration-v28');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/podavio.sqlite');
+
+    final created = AppDatabase(NativeDatabase(file));
+    await created.customSelect('SELECT 1').get();
+    await created.customStatement('PRAGMA foreign_keys = OFF');
+    await created.customStatement('DROP TABLE episode_transcript_cues');
+    await created.customStatement('DROP TABLE episode_transcript_ranges');
+    await created.customStatement('DROP TABLE episode_transcripts');
+    await created.customStatement('ALTER TABLE podcasts DROP COLUMN language');
+    await created.customStatement(
+      'ALTER TABLE episodes DROP COLUMN transcripts_json',
+    );
+    await created.customStatement(
+      'ALTER TABLE episodes DROP COLUMN transcript_fetched',
+    );
+    await created.customStatement('PRAGMA user_version = 28');
+    await created.close();
+
+    final reopened = AppDatabase(NativeDatabase(file));
+    addTearDown(reopened.close);
+    await reopened.customSelect('SELECT language FROM podcasts').get();
+    await reopened
+        .customSelect(
+          'SELECT transcripts_json, transcript_fetched FROM episodes',
+        )
+        .get();
+    await reopened
+        .customSelect('SELECT episode_id FROM episode_transcripts')
+        .get();
+    expect(await _userVersion(reopened), reopened.schemaVersion);
+  });
 }

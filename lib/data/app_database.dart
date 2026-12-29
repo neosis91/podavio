@@ -11,6 +11,8 @@ import 'listening_activity.dart';
 import 'models.dart';
 import 'segment_match.dart';
 import 'skip_segments.dart';
+import 'transcript_feed.dart';
+import 'transcript_ranges.dart';
 
 part 'app_database.g.dart';
 part 'db/chapter_queries.dart';
@@ -20,6 +22,7 @@ part 'db/playlist_queries.dart';
 part 'db/podcast_queries.dart';
 part 'db/skip_segment_queries.dart';
 part 'db/stats_queries.dart';
+part 'db/transcript_queries.dart';
 
 class Podcasts extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -79,6 +82,9 @@ class Podcasts extends Table {
 
   /// JSON : noms de [SkipSegmentKind] sautés quand [autoSkipAds] est actif.
   TextColumn get autoSkipKinds => text().withDefault(const Constant('[]'))();
+
+  /// Langue du flux (`<language>`), pour la transcription locale.
+  TextColumn get language => text().nullable()();
 }
 
 @TableIndex(name: 'episodes_podcast_id', columns: {#podcastId})
@@ -118,10 +124,54 @@ class Episodes extends Table {
   BoolColumn get chaptersFetched =>
       boolean().withDefault(const Constant(false))();
 
+  /// Pistes `<podcast:transcript>` du flux, JSON.
+  TextColumn get transcriptsJson => text().nullable()();
+  BoolColumn get transcriptFetched =>
+      boolean().withDefault(const Constant(false))();
+
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
     {podcastId, guid},
   ];
+}
+
+/// Métadonnées de transcription d’un épisode.
+class EpisodeTranscripts extends Table {
+  IntColumn get episodeId =>
+      integer().references(Episodes, #id, onDelete: KeyAction.cascade)();
+  TextColumn get source => text()();
+  TextColumn get status => text()();
+  TextColumn get language => text().nullable()();
+  TextColumn get modelId => text().nullable()();
+  IntColumn get progressPermille => integer().withDefault(const Constant(0))();
+  TextColumn get error => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {episodeId};
+}
+
+@TableIndex(name: 'episode_transcript_cues_episode_id', columns: {#episodeId})
+class EpisodeTranscriptCues extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get episodeId =>
+      integer().references(Episodes, #id, onDelete: KeyAction.cascade)();
+  IntColumn get startMs => integer()();
+  IntColumn get endMs => integer()();
+  TextColumn get body => text()();
+  IntColumn get sortIndex => integer().withDefault(const Constant(0))();
+  BoolColumn get timed => boolean().withDefault(const Constant(true))();
+}
+
+@TableIndex(name: 'episode_transcript_ranges_episode_id', columns: {#episodeId})
+class EpisodeTranscriptRanges extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get episodeId =>
+      integer().references(Episodes, #id, onDelete: KeyAction.cascade)();
+  IntColumn get startMs => integer()();
+  IntColumn get endMs => integer()();
+  TextColumn get source => text()();
+  TextColumn get modelId => text().nullable()();
 }
 
 /// Chapitres Podcast Index (JSON) liés à un épisode.
@@ -345,6 +395,9 @@ class EpisodeEntry {
     PendingSegmentDrops,
     EpisodeLogMels,
     LearnedNetworkStings,
+    EpisodeTranscripts,
+    EpisodeTranscriptCues,
+    EpisodeTranscriptRanges,
   ],
 )
 class AppDatabase extends _$AppDatabase
@@ -355,13 +408,14 @@ class AppDatabase extends _$AppDatabase
         _EpisodeQueries,
         _PlaylistQueries,
         _PodcastQueries,
-        _StatsQueries {
+        _StatsQueries,
+        _TranscriptQueries {
   AppDatabase(super.executor);
 
   AppDatabase.defaults() : super(driftDatabase(name: 'podavio'));
 
   @override
-  int get schemaVersion => 28;
+  int get schemaVersion => 29;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -508,6 +562,18 @@ class AppDatabase extends _$AppDatabase
           'WHERE t.id = dismissed_skip_spans.template_id) '
           'WHERE kind IS NULL AND template_id IS NOT NULL',
         );
+      }
+      if (from < 29) {
+        await _addColumnIfMissing(migrator, podcasts, podcasts.language);
+        await _addColumnIfMissing(migrator, episodes, episodes.transcriptsJson);
+        await _addColumnIfMissing(
+          migrator,
+          episodes,
+          episodes.transcriptFetched,
+        );
+        await _createTableIfMissing(migrator, episodeTranscripts);
+        await _createTableIfMissing(migrator, episodeTranscriptCues);
+        await _createTableIfMissing(migrator, episodeTranscriptRanges);
       }
     },
     beforeOpen: (details) async {

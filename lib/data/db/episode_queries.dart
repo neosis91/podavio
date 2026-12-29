@@ -278,6 +278,8 @@ mixin _EpisodeQueries on _$AppDatabase, _SkipSegmentQueries {
         episodes.downloadedAt,
         episodes.chaptersUrl,
         episodes.chaptersFetched,
+        episodes.transcriptsJson,
+        episodes.transcriptFetched,
         podcasts.id,
         podcasts.feedUrl,
         podcasts.title,
@@ -299,6 +301,7 @@ mixin _EpisodeQueries on _$AppDatabase, _SkipSegmentQueries {
         podcasts.authPassword,
         podcasts.autoSkipAds,
         podcasts.autoSkipKinds,
+        podcasts.language,
       ])
       ..join([innerJoin(podcasts, podcasts.id.equalsExp(episodes.podcastId))]);
     if (playlistId != null) {
@@ -482,6 +485,8 @@ mixin _EpisodeQueries on _$AppDatabase, _SkipSegmentQueries {
           downloadedAt: row.read(episodes.downloadedAt),
           chaptersUrl: row.read(episodes.chaptersUrl),
           chaptersFetched: row.read(episodes.chaptersFetched) ?? false,
+          transcriptsJson: row.read(episodes.transcriptsJson),
+          transcriptFetched: row.read(episodes.transcriptFetched) ?? false,
         ),
         podcast: Podcast(
           id: row.read(podcasts.id)!,
@@ -509,6 +514,7 @@ mixin _EpisodeQueries on _$AppDatabase, _SkipSegmentQueries {
           fundingJson: '[]',
           autoSkipAds: row.read(podcasts.autoSkipAds)!,
           autoSkipKinds: row.read(podcasts.autoSkipKinds)!,
+          language: row.read(podcasts.language),
         ),
       ),
     );

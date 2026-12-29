@@ -245,6 +245,7 @@ mixin _PodcastQueries on _$AppDatabase, _ChapterQueries {
             personsJson: Value(encodePodcastPersons(draft.persons)),
             fundingJson: Value(encodePodcastFunding(draft.funding)),
             categoriesJson: Value(encodePodcastCategories(draft.categories)),
+            language: Value(draft.language),
             subscribedAt: DateTime.now(),
             refreshedAt: Value(DateTime.now()),
             subscribed: Value(subscribed ?? true),
@@ -269,6 +270,7 @@ mixin _PodcastQueries on _$AppDatabase, _ChapterQueries {
             personsJson: Value(encodePodcastPersons(draft.persons)),
             fundingJson: Value(encodePodcastFunding(draft.funding)),
             categoriesJson: Value(encodePodcastCategories(draft.categories)),
+            language: Value(draft.language),
             refreshedAt: Value(DateTime.now()),
             subscribed: subscribed == null
                 ? const Value.absent()
@@ -293,6 +295,7 @@ mixin _PodcastQueries on _$AppDatabase, _ChapterQueries {
                   episodes.publishedAt,
                   episodes.imageUrl,
                   episodes.chaptersUrl,
+                  episodes.transcriptsJson,
                 ])
                 ..where(episodes.podcastId.equals(podcastId)))
               .get();
@@ -309,6 +312,7 @@ mixin _PodcastQueries on _$AppDatabase, _ChapterQueries {
               DateTime? publishedAt,
               String? imageUrl,
               String? chaptersUrl,
+              String? transcriptsJson,
             })
           >{
             for (final row in known)
@@ -322,11 +326,20 @@ mixin _PodcastQueries on _$AppDatabase, _ChapterQueries {
                 publishedAt: row.read(episodes.publishedAt),
                 imageUrl: row.read(episodes.imageUrl),
                 chaptersUrl: row.read(episodes.chaptersUrl),
+                transcriptsJson: row.read(episodes.transcriptsJson),
               ),
           };
       final fresh = <EpisodesCompanion>[];
       final freshGuids = <String>[];
-      final changed = <({int id, EpisodeDraft episode, bool imageChanged})>[];
+      final changed =
+          <
+            ({
+              int id,
+              EpisodeDraft episode,
+              bool imageChanged,
+              bool transcriptsChanged,
+            })
+          >[];
       final chapterUrlChangedIds = <int>[];
       final seen = <String>{};
       for (final episode in draft.episodes) {
@@ -348,11 +361,21 @@ mixin _PodcastQueries on _$AppDatabase, _ChapterQueries {
               imageUrl: Value(episode.imageUrl),
               chaptersUrl: Value(episode.chaptersUrl),
               chaptersFetched: Value(episode.chapters.isNotEmpty),
+              transcriptsJson: Value(
+                episode.transcripts.isEmpty
+                    ? null
+                    : encodeFeedTranscripts(episode.transcripts),
+              ),
             ),
           );
         } else {
           final chaptersUrlChanged =
               (existing.chaptersUrl ?? '') != (episode.chaptersUrl ?? '');
+          final transcriptsJson = episode.transcripts.isEmpty
+              ? null
+              : encodeFeedTranscripts(episode.transcripts);
+          final transcriptsChanged =
+              (existing.transcriptsJson ?? '') != (transcriptsJson ?? '');
           if (chaptersUrlChanged) {
             chapterUrlChangedIds.add(existing.id);
           }
@@ -370,12 +393,14 @@ mixin _PodcastQueries on _$AppDatabase, _ChapterQueries {
               existing.durationSeconds != episode.durationSeconds ||
               publishedChanged ||
               imageChanged ||
-              chaptersUrlChanged;
+              chaptersUrlChanged ||
+              transcriptsChanged;
           if (!dirty) continue;
           changed.add((
             id: existing.id,
             episode: episode,
             imageChanged: imageChanged,
+            transcriptsChanged: transcriptsChanged,
           ));
         }
       }
@@ -406,6 +431,14 @@ mixin _PodcastQueries on _$AppDatabase, _ChapterQueries {
                     : (chaptersChanged
                           ? const Value(false)
                           : const Value.absent()),
+                transcriptsJson: Value(
+                  item.episode.transcripts.isEmpty
+                      ? null
+                      : encodeFeedTranscripts(item.episode.transcripts),
+                ),
+                transcriptFetched: item.transcriptsChanged
+                    ? const Value(false)
+                    : const Value.absent(),
               ),
               where: (table) => table.id.equals(item.id),
             );

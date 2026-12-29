@@ -1,0 +1,1 @@
+- The full-screen player shows a synced transcript: feed transcripts when the show publishes them, otherwise local transcription of a downloaded episode after the user downloads NVIDIA Parakeet TDT 0.6B v3 (int8, CC-BY-4.0).

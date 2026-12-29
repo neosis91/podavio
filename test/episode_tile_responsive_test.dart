@@ -342,6 +342,7 @@ EpisodeEntry _entry({
       downloadPath: downloadPath,
       queueIndex: queueIndex,
       chaptersFetched: false,
+      transcriptFetched: false,
     ),
     podcast: Podcast(
       id: 1,
