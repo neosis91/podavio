@@ -17,6 +17,7 @@ import '../../data/asr_models.dart';
 import '../../data/feed_service.dart';
 import '../../data/providers.dart';
 import '../../data/transcript_feed.dart';
+import '../../data/transcript_inline_parts.dart';
 import '../../data/transcript_parser.dart';
 import '../../data/transcript_sync.dart';
 import '../../data/transcript_vtt.dart';
@@ -29,6 +30,7 @@ import '../widgets/brand.dart';
 import '../widgets/cover.dart';
 import '../widgets/messages.dart';
 import 'player_panel.dart';
+import 'transcript_inline_fit.dart';
 import 'transcript_lines.dart';
 import 'transcript_offset.dart';
 
@@ -77,34 +79,98 @@ class TranscriptInlineLine extends ConsumerWidget {
     final cues = transcriptCuesOf(
       ref.watch(transcriptCuesProvider(episodeId)).value ?? const [],
     );
-    if (!transcriptIsSynced(cues)) return const SizedBox.shrink();
     final offset = ref.watch(transcriptOffsetProvider(episodeId));
+    final synced = transcriptIsSynced(cues);
     return TranscriptPlayhead(
       builder: (context, positionMs) {
-        final index = transcriptActiveIndex(
-          cues,
-          transcriptHeardMs(positionMs, offset),
-        );
-        final text = index < 0 ? '' : cues[index].text;
-        return Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: InkWell(
-            key: const ValueKey('transcript-inline'),
-            onTap: () =>
-                ref.read(playerPanelProvider.notifier).toggleTranscript(),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: Text(
-                text,
-                key: ValueKey(text),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-            ),
-          ),
+        final heardMs = transcriptHeardMs(positionMs, offset);
+        final index = synced ? transcriptActiveIndex(cues, heardMs) : -1;
+        final cue = index < 0 ? null : cues[index];
+        return TranscriptInlineBanner(
+          text: cue?.text ?? '',
+          startMs: cue?.startMs ?? 0,
+          endMs: cue?.endMs ?? 0,
+          heardMs: heardMs,
+          onTap: () =>
+              ref.read(playerPanelProvider.notifier).toggleTranscript(),
         );
       },
+    );
+  }
+}
+
+/// Zone de hauteur fixe : le texte entier reste visible, sans ellipse.
+class TranscriptInlineBanner extends StatelessWidget {
+  const TranscriptInlineBanner({
+    super.key,
+    required this.text,
+    required this.startMs,
+    required this.endMs,
+    required this.heardMs,
+    this.onTap,
+  });
+
+  final String text;
+  final int startMs;
+  final int endMs;
+  final int heardMs;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelLarge ?? const TextStyle();
+    final scaler = MediaQuery.textScalerOf(context);
+    final height = transcriptInlineBoxHeight(style, scaler);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: SizedBox(
+        key: const ValueKey('transcript-inline-box'),
+        height: height,
+        width: double.infinity,
+        child: ClipRect(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final fit = fitTranscriptInline(
+                text: text,
+                style: style,
+                maxWidth: constraints.maxWidth,
+                maxHeight: height,
+                textScaler: scaler,
+                startMs: startMs,
+                endMs: endMs,
+              );
+              final part = fit.parts.isEmpty
+                  ? TranscriptInlinePart(
+                      text: text,
+                      startMs: startMs,
+                      endMs: endMs,
+                    )
+                  : transcriptInlinePartAt(fit.parts, heardMs);
+              return Semantics(
+                button: true,
+                label: text,
+                excludeSemantics: true,
+                child: InkWell(
+                  key: const ValueKey('transcript-inline'),
+                  onTap: onTap,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      child: Text(
+                        part.text,
+                        key: ValueKey('${part.startMs}:${part.text}'),
+                        softWrap: true,
+                        style: style.copyWith(fontSize: fit.fontSize),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

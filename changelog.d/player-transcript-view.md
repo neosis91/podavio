@@ -2,3 +2,4 @@
 - Local transcript timestamps stay aligned with the episode audio, and a local transcript is saved as a WebVTT file that can be exported from the transcript view.
 - The Android APK compresses native libraries again, so the sherpa-onnx libraries no longer double the download size.
 - The full-screen player keeps the episode in view: the current transcript line sits under the title, and the transcript card sits below the player controls, visible after scrolling down. Show opens a fullscreen transcript. The spoken line stays centered while playback follows, dragging the list pauses that follow, tapping a line seeks, and a timed transcript can be shifted by 100 ms.
+- The current transcript line under the title shows its full text in a fixed-height area. A long line shrinks, and a line that still does not fit is shown in consecutive parts, so the seek bar and controls stay in place.

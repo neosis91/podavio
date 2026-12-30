@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podavio/data/transcript_parser.dart';
 import 'package:podavio/l10n/l10n.dart';
 import 'package:podavio/ui/player/player_scaffold.dart';
+import 'package:podavio/ui/player/transcript_panel.dart';
 import 'package:podavio/ui/player/transcript_lines.dart';
 
 void main() {
@@ -224,5 +225,92 @@ void main() {
     await tester.pumpAndSettle();
     expect(collapseDeltas, isNotEmpty);
     expect(collapseDeltas.reduce((a, b) => a + b), greaterThan(0));
+  });
+
+  Future<double> pumpInline(
+    WidgetTester tester, {
+    required Size size,
+    required String text,
+    double textScale = 1,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(
+            size: size,
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: Scaffold(
+            body: TranscriptInlineBanner(
+              text: text,
+              startMs: 0,
+              endMs: 4000,
+              heardMs: 0,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final box = tester.getSize(
+      find.byKey(const ValueKey('transcript-inline-box')),
+    );
+    final texts = tester.widgetList<Text>(find.byType(Text));
+    for (final widget in texts) {
+      expect(widget.overflow, isNot(TextOverflow.ellipsis));
+      expect(widget.maxLines, isNull);
+    }
+    if (text.isNotEmpty) {
+      final visible = texts.map((widget) => widget.data ?? '').join();
+      expect(text.contains(visible.trim()) || visible.contains(text), isTrue);
+    }
+    final render = tester.renderObject<RenderBox>(
+      find.byKey(const ValueKey('transcript-inline-box')),
+    );
+    expect(render.size.height, box.height);
+    return box.height;
+  }
+
+  testWidgets('inline line height stays fixed on a phone', (tester) async {
+    const size = Size(390, 844);
+    final empty = await pumpInline(tester, size: size, text: '');
+    final short = await pumpInline(tester, size: size, text: 'Short line');
+    final long = await pumpInline(
+      tester,
+      size: size,
+      text: List.filled(48, 'spoken').join(' '),
+    );
+    expect(short, empty);
+    expect(long, empty);
+  });
+
+  testWidgets('inline line height stays fixed on desktop with larger text', (
+    tester,
+  ) async {
+    const size = Size(1280, 800);
+    final empty = await pumpInline(
+      tester,
+      size: size,
+      text: '',
+      textScale: 1.6,
+    );
+    final short = await pumpInline(
+      tester,
+      size: size,
+      text: 'Short line',
+      textScale: 1.6,
+    );
+    final long = await pumpInline(
+      tester,
+      size: size,
+      text: List.filled(60, 'spoken').join(' '),
+      textScale: 1.6,
+    );
+    expect(short, empty);
+    expect(long, empty);
   });
 }
