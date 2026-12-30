@@ -1,1 +1,0 @@
-- The manual Beta workflow can compile a chosen branch, tag, or commit. Leaving the ref empty still builds develop.

@@ -14,6 +14,9 @@ dans son titre, ou l’étiquette `skip-changelog`.
 
 - Podcast and episode descriptions hide hosting-platform footers such as “Hosted on Acast” in every language, without changing the stored feed text.
 
+- The manual Beta workflow can compile a chosen branch, tag, or commit. Leaving the ref empty still builds develop.
+
+
 ## 2026.12.4
 
 - The Linux release is a single x86_64 AppImage, `podavio-*-x86_64.AppImage`. The Debian package and the tar.gz archive are no longer published.
