@@ -16,6 +16,7 @@ import '../skip_kind_mark.dart';
 import '../widgets/brand.dart';
 import '../widgets/cover.dart';
 import 'player_controls.dart';
+import 'transcript_panel.dart';
 
 class PlayerNowPlaying extends ConsumerWidget {
   const PlayerNowPlaying({
@@ -209,6 +210,7 @@ class PlayerNowPlaying extends ConsumerWidget {
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ],
+          if (!carMode && !compact) TranscriptInlineLine(episodeId: episodeId),
         ],
       );
     }

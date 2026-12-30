@@ -238,6 +238,7 @@ class PlayerPage extends ConsumerWidget {
             ),
             if (!carMode)
               _QueueSheet(background: tone?.background, themed: !tintFromCover),
+            if (!carMode) TranscriptFullscreenHost(episodeId: episodeId),
           ],
         ),
       ),
@@ -663,13 +664,21 @@ class _PlayerStage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final carMode = ref.watch(playerProvider.select((state) => state.carMode));
-    final showTranscript =
-        ref.watch(playerPanelProvider) == PlayerPanel.transcript && !carMode;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
-      child: showTranscript
-          ? PlayerTranscriptView(episodeId: episodeId)
-          : PlayerNowPlaying(episodeId: episodeId, carMode: carMode),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final showCard = !carMode && constraints.maxHeight >= 360;
+          return Column(
+            children: [
+              Expanded(
+                child: PlayerNowPlaying(episodeId: episodeId, carMode: carMode),
+              ),
+              if (showCard) TranscriptPreviewCard(episodeId: episodeId),
+            ],
+          );
+        },
+      ),
     );
   }
 }
