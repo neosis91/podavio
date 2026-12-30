@@ -1,12 +1,12 @@
 name: Beta
 
-run-name: ${{ inputs.target }}
+run-name: ${{ inputs.target }} · ${{ inputs.ref }}
 
 on:
   workflow_dispatch:
     inputs:
       target:
-        description: Cible à compiler depuis develop
+        description: Cible à compiler
         required: true
         type: choice
         default: android-arm64
@@ -18,6 +18,11 @@ on:
           - android-wear
           - linux
           - windows
+      ref:
+        description: Branche, tag ou commit à compiler
+        required: false
+        type: string
+        default: develop
 
 permissions:
   contents: read
@@ -40,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: develop
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
       - name: Version bêta
         id: decide
