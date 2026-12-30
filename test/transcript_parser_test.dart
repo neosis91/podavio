@@ -76,6 +76,25 @@ Later
     );
   });
 
+  test('writes WebVTT that the parser reads back', () {
+    const cues = [
+      TranscriptCue(startMs: 1000, endMs: 3000, text: 'Intro'),
+      TranscriptCue(startMs: 60000, endMs: 62500, text: 'Later'),
+    ];
+    final body = writeVtt(cues);
+    expect(body.startsWith('WEBVTT\n'), isTrue);
+    expect(body, contains('00:00:01.000 --> 00:00:03.000'));
+    expect(body, contains('00:01:00.000 --> 00:01:02.500'));
+    final parsed = parseVtt(body);
+    expect(parsed, hasLength(2));
+    expect(parsed.first.startMs, 1000);
+    expect(parsed.first.endMs, 3000);
+    expect(parsed.first.text, 'Intro');
+    expect(parsed.last.startMs, 60000);
+    expect(parsed.last.endMs, 62500);
+    expect(parsed.last.text, 'Later');
+  });
+
   test('active cue is the last timed line covering the position', () {
     const cues = [
       TranscriptCue(startMs: 0, endMs: 2000, text: 'A'),

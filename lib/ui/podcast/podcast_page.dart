@@ -13,6 +13,7 @@ import '../../data/download_controller.dart';
 import '../../data/app_database.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/transcript_vtt.dart';
 import '../../data/status_notifications.dart';
 import '../../player/playback_source.dart';
 import '../../player/player_controller.dart';
@@ -930,10 +931,14 @@ class _PodcastPageState extends ConsumerState<PodcastPage> {
     );
     if (confirmed != true || !context.mounted) return;
     final database = ref.read(databaseProvider);
-    final episodeIds = [
-      for (final episode in await database.episodesForPodcast(item.id))
-        episode.id,
-    ];
+    final episodes = await database.episodesForPodcast(item.id);
+    final episodeIds = [for (final episode in episodes) episode.id];
+    for (final episode in episodes) {
+      await deleteEpisodeVtt(
+        episodeId: episode.id,
+        downloadPath: episode.downloadPath,
+      );
+    }
     final paths = await database.deletePodcast(item.id);
     final downloads = ref.read(downloadServiceProvider);
     await downloads.deleteFiles(paths);

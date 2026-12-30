@@ -145,6 +145,64 @@ List<TranscriptCue> parseTranscript({
   }
 }
 
+/// Horodatage WebVTT `HH:MM:SS.mmm`.
+String formatVttTimestamp(int ms) {
+  final value = ms < 0 ? 0 : ms;
+  final hours = value ~/ 3600000;
+  final minutes = (value % 3600000) ~/ 60000;
+  final seconds = (value % 60000) ~/ 1000;
+  final millis = value % 1000;
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(hours)}:${two(minutes)}:${two(seconds)}.${millis.toString().padLeft(3, '0')}';
+}
+
+/// Lignes triées, sans chevauchement, prêtes pour un fichier WebVTT.
+List<TranscriptCue> cuesForVtt(Iterable<TranscriptCue> cues) {
+  final sorted =
+      [
+        for (final cue in cues)
+          if (cue.text.trim().isNotEmpty) cue,
+      ]..sort((a, b) {
+        final byStart = a.startMs.compareTo(b.startMs);
+        if (byStart != 0) return byStart;
+        return a.endMs.compareTo(b.endMs);
+      });
+  final out = <TranscriptCue>[];
+  for (final cue in sorted) {
+    var startMs = cue.startMs < 0 ? 0 : cue.startMs;
+    var endMs = cue.endMs;
+    if (out.isNotEmpty && startMs < out.last.endMs) {
+      startMs = out.last.endMs;
+    }
+    if (endMs < startMs) endMs = startMs;
+    if (cue.timed && endMs <= startMs) continue;
+    out.add(
+      TranscriptCue(
+        startMs: startMs,
+        endMs: endMs,
+        text: cue.text.trim(),
+        timed: cue.timed,
+      ),
+    );
+  }
+  return out;
+}
+
+/// Fichier WebVTT UTF-8 : en-tête `WEBVTT` et cues `HH:MM:SS.mmm`.
+String writeVtt(Iterable<TranscriptCue> cues) {
+  final buffer = StringBuffer('WEBVTT\n');
+  for (final cue in cuesForVtt(cues)) {
+    final text = cue.text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    buffer
+      ..writeln()
+      ..writeln(
+        '${formatVttTimestamp(cue.startMs)} --> ${formatVttTimestamp(cue.endMs)}',
+      )
+      ..writeln(text);
+  }
+  return buffer.toString();
+}
+
 /// Dernière ligne dont [startMs] est ≤ [positionMs] et [endMs] > [positionMs].
 /// Les lignes non horodatées ne sont jamais actives.
 TranscriptCue? activeCueAt(List<TranscriptCue> cues, int positionMs) {

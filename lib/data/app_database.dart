@@ -415,7 +415,7 @@ class AppDatabase extends _$AppDatabase
   AppDatabase.defaults() : super(driftDatabase(name: 'podavio'));
 
   @override
-  int get schemaVersion => 29;
+  int get schemaVersion => 30;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -574,6 +574,9 @@ class AppDatabase extends _$AppDatabase
         await _createTableIfMissing(migrator, episodeTranscripts);
         await _createTableIfMissing(migrator, episodeTranscriptCues);
         await _createTableIfMissing(migrator, episodeTranscriptRanges);
+      }
+      if (from < 30) {
+        await discardDriftedLocalTranscripts();
       }
     },
     beforeOpen: (details) async {

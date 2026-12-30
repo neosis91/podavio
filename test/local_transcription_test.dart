@@ -10,6 +10,7 @@ import 'package:podavio/data/local_transcription.dart';
 import 'package:podavio/data/models.dart';
 import 'package:podavio/data/pcm_decoder.dart';
 import 'package:podavio/data/transcript_parser.dart';
+import 'package:podavio/data/transcript_vtt.dart';
 
 class _FakeDecoder extends PcmDecoder {
   _FakeDecoder(this.bytes);
@@ -57,6 +58,8 @@ class _FakeEngine implements AsrEngine {
     required Float32List samples,
     required int sampleRate,
     required int offsetMs,
+    int? chunkEndMs,
+    int? durationMs,
   }) async {
     offsets.add(offsetMs);
     lengths.add(samples.length);
@@ -254,4 +257,96 @@ void main() {
     expect(ranges.first.startMs, 0);
     expect(ranges.last.endMs, 40000);
   });
+
+  test('cumulative VAD starts stay inside each chunk', () {
+    const rate = asrSampleRate;
+    const durationMs = 45000;
+    var fed = 0;
+    TranscriptCue? last;
+    for (final chunkStart in [0, 20000, 40000]) {
+      final chunkEnd = chunkStart + 20000 > durationMs
+          ? durationMs
+          : chunkStart + 20000;
+      final chunkSamples = (chunkEnd - chunkStart) * rate ~/ 1000;
+      final cue = cueFromVadSegment(
+        segmentStart: fed + rate,
+        segmentSamples: rate * 3,
+        samplesBeforeChunk: fed,
+        sampleRate: rate,
+        chunkStartMs: chunkStart,
+        chunkEndMs: chunkEnd,
+        durationMs: durationMs,
+        text: 'line $chunkStart',
+      );
+      expect(cue, isNotNull);
+      expect(cue!.startMs, chunkStart + 1000);
+      expect(cue.startMs, greaterThanOrEqualTo(chunkStart));
+      expect(cue.endMs, lessThanOrEqualTo(chunkEnd));
+      expect(cue.endMs, lessThanOrEqualTo(durationMs));
+      last = cue;
+      fed += chunkSamples;
+    }
+    expect(last!.endMs, lessThanOrEqualTo(durationMs));
+
+    final resetCue = cueFromVadSegment(
+      segmentStart: rate,
+      segmentSamples: rate,
+      samplesBeforeChunk: 20000 * rate ~/ 1000,
+      sampleRate: rate,
+      chunkStartMs: 20000,
+      chunkEndMs: 40000,
+      durationMs: durationMs,
+      text: 'reset',
+    );
+    expect(resetCue!.startMs, 21000);
+    expect(resetCue.endMs, 22000);
+  });
+
+  test('chunk byte offsets follow 16 kHz mono s16le', () {
+    expect(pcmChunkByteOffset(0), 0);
+    expect(pcmChunkByteOffset(20000), 20000 * asrSampleRate ~/ 1000 * 2);
+    expect(pcmChunkByteOffset(1000), 32000);
+  });
+
+  test(
+    'writes a sibling vtt and removes it with the transcript file',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('podavio-vtt');
+      addTearDown(() => dir.delete(recursive: true));
+      final audio = File('${dir.path}/episode.mp3');
+      await audio.writeAsBytes(const [0, 1, 2]);
+      final setup = await _episode(
+        language: 'en',
+        durationSeconds: 20,
+        downloadPath: audio.path,
+      );
+      addTearDown(setup.db.close);
+      final runner = LocalTranscription(
+        database: setup.db,
+        decoder: _FakeDecoder(_silencePcm(20000)),
+        engineFactory: _FakeEngine.new,
+        downloadedIds: () async => [parakeetModelId],
+        modelDirectory: (_) async => '/tmp/model',
+        vadPath: () async => '/tmp/vad.onnx',
+        transcriptDirectory: Directory('${dir.path}/transcripts'),
+      );
+
+      await runner.ensure(episodeId: setup.episodeId, positionMs: 0);
+
+      final vtt = File('${dir.path}/episode.vtt');
+      expect(await vtt.exists(), isTrue);
+      final parsed = parseVtt(await vtt.readAsString());
+      expect(parsed, isNotEmpty);
+      expect(parsed.first.text, 'chunk 0');
+      expect(parsed.last.endMs, lessThanOrEqualTo(20000));
+
+      await setup.db.deleteEpisodeTranscript(setup.episodeId);
+      await deleteEpisodeVtt(
+        episodeId: setup.episodeId,
+        downloadPath: audio.path,
+        fallbackDirectory: Directory('${dir.path}/transcripts'),
+      );
+      expect(await vtt.exists(), isFalse);
+    },
+  );
 }

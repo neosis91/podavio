@@ -197,6 +197,7 @@ const _fr = <String, String>{
   'Copy link': 'Copier le lien',
   'Could not download a shareable APK. Check your connection and try again.': 'Impossible de télécharger un APK partageable. Vérifiez la connexion et réessayez.',
   'Could not export the database': 'Impossible d’exporter la base de données',
+  'Could not export the transcript.': 'Impossible d’exporter la transcription.',
   'Could not find the installed APK on this device.':
       'Impossible de trouver l’APK installé sur cet appareil.',
   'Could not find this session.': 'Cette session est introuvable.',
@@ -297,6 +298,7 @@ const _fr = <String, String>{
   'Explore': 'Explorer',
   'Explore needs an internet connection.':
       'Explorer a besoin d’une connexion internet.',
+  'Export .vtt': 'Exporter le .vtt',
   'Export database': 'Exporter la base de données',
   'Export favorites': 'Exporter les favoris',
   'Export favorites (HTML)': 'Exporter les favoris (HTML)',
@@ -1055,6 +1057,8 @@ const _de = <String, String>{
   'Could not download a shareable APK. Check your connection and try again.': 'Eine teilbare APK konnte nicht heruntergeladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
   'Could not export the database':
       'Die Datenbank konnte nicht exportiert werden',
+  'Could not export the transcript.':
+      'Die Transkription konnte nicht exportiert werden.',
   'Could not find the installed APK on this device.':
       'Die installierte APK wurde auf diesem Gerät nicht gefunden.',
   'Could not find this session.': 'Diese Sitzung wurde nicht gefunden.',
@@ -1158,6 +1162,7 @@ const _de = <String, String>{
   'Explore': 'Entdecken',
   'Explore needs an internet connection.':
       'Entdecken braucht eine Internetverbindung.',
+  'Export .vtt': '.vtt exportieren',
   'Export database': 'Datenbank exportieren',
   'Export favorites': 'Favoriten exportieren',
   'Export favorites (HTML)': 'Favoriten exportieren (HTML)',
@@ -1902,6 +1907,7 @@ const _es = <String, String>{
   'Copy link': 'Copiar el enlace',
   'Could not download a shareable APK. Check your connection and try again.': 'No se ha podido descargar un APK para compartir. Compruebe la conexión e inténtelo de nuevo.',
   'Could not export the database': 'No se ha podido exportar la base de datos',
+  'Could not export the transcript.': 'No se pudo exportar la transcripción.',
   'Could not find the installed APK on this device.':
       'No se ha encontrado el APK instalado en este dispositivo.',
   'Could not find this session.': 'No se encuentra esta sesión.',
@@ -2003,6 +2009,7 @@ const _es = <String, String>{
   'Explore': 'Explorar',
   'Explore needs an internet connection.':
       'Explorar necesita una conexión a internet.',
+  'Export .vtt': 'Exportar .vtt',
   'Export database': 'Exportar la base de datos',
   'Export favorites': 'Exportar favoritos',
   'Export favorites (HTML)': 'Exportar favoritos (HTML)',
@@ -2752,6 +2759,7 @@ const _it = <String, String>{
   'Copy link': 'Copia il link',
   'Could not download a shareable APK. Check your connection and try again.': 'Impossibile scaricare un APK condivisibile. Controlla la connessione e riprova.',
   'Could not export the database': 'Impossibile esportare il database',
+  'Could not export the transcript.': 'Impossibile esportare la trascrizione.',
   'Could not find the installed APK on this device.':
       'Impossibile trovare l’APK installato su questo dispositivo.',
   'Could not find this session.': 'Questa sessione non si trova.',
@@ -2852,6 +2860,7 @@ const _it = <String, String>{
   'Explore': 'Esplora',
   'Explore needs an internet connection.':
       'Esplora ha bisogno di una connessione internet.',
+  'Export .vtt': 'Esporta .vtt',
   'Export database': 'Esporta il database',
   'Export favorites': 'Esporta i preferiti',
   'Export favorites (HTML)': 'Esporta i preferiti (HTML)',
@@ -3597,6 +3606,8 @@ const _pt = <String, String>{
   'Copy link': 'Copiar a ligação',
   'Could not download a shareable APK. Check your connection and try again.': 'Não foi possível transferir um APK partilhável. Verifique a ligação e tente novamente.',
   'Could not export the database': 'Não foi possível exportar a base de dados',
+  'Could not export the transcript.':
+      'Não foi possível exportar a transcrição.',
   'Could not find the installed APK on this device.':
       'Não foi possível encontrar o APK instalado neste dispositivo.',
   'Could not find this session.': 'Esta sessão não foi encontrada.',
@@ -3698,6 +3709,7 @@ const _pt = <String, String>{
   'Explore': 'Explorar',
   'Explore needs an internet connection.':
       'Explorar precisa de uma ligação à internet.',
+  'Export .vtt': 'Exportar .vtt',
   'Export database': 'Exportar a base de dados',
   'Export favorites': 'Exportar os favoritos',
   'Export favorites (HTML)': 'Exportar os favoritos (HTML)',
@@ -4448,6 +4460,8 @@ const _nl = <String, String>{
   'Copy link': 'Link kopiëren',
   'Could not download a shareable APK. Check your connection and try again.': 'Een deelbare APK kon niet worden gedownload. Controleer de verbinding en probeer het opnieuw.',
   'Could not export the database': 'De database kon niet worden geëxporteerd',
+  'Could not export the transcript.':
+      'Het transcript kon niet worden geëxporteerd.',
   'Could not find the installed APK on this device.':
       'De geïnstalleerde APK is op dit apparaat niet gevonden.',
   'Could not find this session.': 'Deze sessie is niet gevonden.',
@@ -4548,6 +4562,7 @@ const _nl = <String, String>{
   'Explore': 'Ontdekken',
   'Explore needs an internet connection.':
       'Ontdekken heeft een internetverbinding nodig.',
+  'Export .vtt': '.vtt exporteren',
   'Export database': 'Database exporteren',
   'Export favorites': 'Favorieten exporteren',
   'Export favorites (HTML)': 'Favorieten exporteren (HTML)',
@@ -5278,6 +5293,7 @@ const _zh = <String, String>{
   'Could not download a shareable APK. Check your connection and try again.':
       '无法下载可分享的 APK。请检查网络后重试。',
   'Could not export the database': '无法导出数据库',
+  'Could not export the transcript.': '无法导出文字稿。',
   'Could not find the installed APK on this device.': '在此设备上找不到已安装的 APK。',
   'Could not find this session.': '找不到这个会话。',
   'Could not import the database': '无法导入数据库',
@@ -5373,6 +5389,7 @@ const _zh = <String, String>{
   'Exit car mode': '退出车载模式',
   'Explore': '发现',
   'Explore needs an internet connection.': '发现需要网络连接。',
+  'Export .vtt': '导出 .vtt',
   'Export database': '导出数据库',
   'Export favorites': '导出收藏',
   'Export favorites (HTML)': '导出收藏（HTML）',
@@ -6101,6 +6118,7 @@ const _hi = <String, String>{
   'Copy link': 'लिंक कॉपी करें',
   'Could not download a shareable APK. Check your connection and try again.': 'साझा करने योग्य APK डाउनलोड नहीं हो सका। कनेक्शन जाँचें और फिर कोशिश करें।',
   'Could not export the database': 'डेटाबेस निर्यात नहीं हो सका',
+  'Could not export the transcript.': 'प्रतिलेख निर्यात नहीं हो सका।',
   'Could not find the installed APK on this device.':
       'इस डिवाइस पर स्थापित APK नहीं मिला।',
   'Could not find this session.': 'यह सत्र नहीं मिला।',
@@ -6202,6 +6220,7 @@ const _hi = <String, String>{
   'Explore': 'खोजें',
   'Explore needs an internet connection.':
       'खोजें के लिए इंटरनेट कनेक्शन चाहिए।',
+  'Export .vtt': '.vtt निर्यात करें',
   'Export database': 'डेटाबेस निर्यात करें',
   'Export favorites': 'पसंदीदा निर्यात करें',
   'Export favorites (HTML)': 'पसंदीदा निर्यात करें (HTML)',
@@ -6944,6 +6963,7 @@ const _id = <String, String>{
   'Copy link': 'Salin tautan',
   'Could not download a shareable APK. Check your connection and try again.': 'Tidak dapat mengunduh APK yang dapat dibagikan. Periksa koneksi dan coba lagi.',
   'Could not export the database': 'Tidak dapat mengekspor basis data',
+  'Could not export the transcript.': 'Transkrip tidak dapat diekspor.',
   'Could not find the installed APK on this device.':
       'Tidak dapat menemukan APK yang terpasang di perangkat ini.',
   'Could not find this session.': 'Sesi ini tidak ditemukan.',
@@ -7045,6 +7065,7 @@ const _id = <String, String>{
   'Explore': 'Jelajahi',
   'Explore needs an internet connection.':
       'Jelajahi memerlukan koneksi internet.',
+  'Export .vtt': 'Ekspor .vtt',
   'Export database': 'Ekspor basis data',
   'Export favorites': 'Ekspor favorit',
   'Export favorites (HTML)': 'Ekspor favorit (HTML)',
@@ -7786,6 +7807,7 @@ const _ja = <String, String>{
   'Could not download a shareable APK. Check your connection and try again.':
       '共有できる APK をダウンロードできませんでした。接続を確認して、もう一度試してください。',
   'Could not export the database': 'データベースを書き出せませんでした',
+  'Could not export the transcript.': '文字起こしを書き出せませんでした。',
   'Could not find the installed APK on this device.':
       'このデバイスにインストールされた APK が見つかりません。',
   'Could not find this session.': 'このセッションは見つかりません。',
@@ -7882,6 +7904,7 @@ const _ja = <String, String>{
   'Exit car mode': '車載モードを終了',
   'Explore': '探す',
   'Explore needs an internet connection.': '探すにはインターネット接続が必要です。',
+  'Export .vtt': '.vtt を書き出す',
   'Export database': 'データベースを書き出す',
   'Export favorites': 'お気に入りを書き出す',
   'Export favorites (HTML)': 'お気に入りを書き出す（HTML）',
@@ -8612,6 +8635,7 @@ const _ko = <String, String>{
   'Could not download a shareable APK. Check your connection and try again.':
       '공유할 수 있는 APK를 다운로드하지 못했습니다. 연결을 확인하고 다시 시도하세요.',
   'Could not export the database': '데이터베이스를 내보내지 못했습니다',
+  'Could not export the transcript.': '스크립트를 내보내지 못했습니다.',
   'Could not find the installed APK on this device.':
       '이 기기에서 설치된 APK를 찾지 못했습니다.',
   'Could not find this session.': '이 세션을 찾을 수 없습니다.',
@@ -8707,6 +8731,7 @@ const _ko = <String, String>{
   'Exit car mode': '운전 모드 종료',
   'Explore': '탐색',
   'Explore needs an internet connection.': '탐색에는 인터넷 연결이 필요합니다.',
+  'Export .vtt': '.vtt 내보내기',
   'Export database': '데이터베이스 내보내기',
   'Export favorites': '즐겨찾기 내보내기',
   'Export favorites (HTML)': '즐겨찾기 내보내기 (HTML)',
@@ -9444,6 +9469,7 @@ const _ru = <String, String>{
   'Copy link': 'Копировать ссылку',
   'Could not download a shareable APK. Check your connection and try again.': 'Не удалось загрузить APK для передачи. Проверьте соединение и повторите попытку.',
   'Could not export the database': 'Не удалось экспортировать базу данных',
+  'Could not export the transcript.': 'Не удалось экспортировать расшифровку.',
   'Could not find the installed APK on this device.':
       'Не удалось найти установленный APK на этом устройстве.',
   'Could not find this session.': 'Эта сессия не найдена.',
@@ -9545,6 +9571,7 @@ const _ru = <String, String>{
   'Explore': 'Обзор',
   'Explore needs an internet connection.':
       'Для обзора нужно подключение к интернету.',
+  'Export .vtt': 'Экспорт .vtt',
   'Export database': 'Экспортировать базу данных',
   'Export favorites': 'Экспортировать избранное',
   'Export favorites (HTML)': 'Экспортировать избранное (HTML)',
@@ -10289,6 +10316,7 @@ const _tr = <String, String>{
   'Copy link': 'Bağlantıyı kopyala',
   'Could not download a shareable APK. Check your connection and try again.': 'Paylaşılabilir bir APK indirilemedi. Bağlantınızı kontrol edip yeniden deneyin.',
   'Could not export the database': 'Veritabanı dışa aktarılamadı',
+  'Could not export the transcript.': 'Döküm dışa aktarılamadı.',
   'Could not find the installed APK on this device.':
       'Yüklü APK bu cihazda bulunamadı.',
   'Could not find this session.': 'Bu oturum bulunamadı.',
@@ -10390,6 +10418,7 @@ const _tr = <String, String>{
   'Explore': 'Keşfet',
   'Explore needs an internet connection.':
       'Keşfet için internet bağlantısı gerekir.',
+  'Export .vtt': '.vtt dışa aktar',
   'Export database': 'Veritabanını dışa aktar',
   'Export favorites': 'Favorileri dışa aktar',
   'Export favorites (HTML)': 'Favorileri dışa aktar (HTML)',
@@ -11128,6 +11157,7 @@ const _ar = <String, String>{
   'Could not download a shareable APK. Check your connection and try again.':
       'تعذّر تنزيل ملف APK قابل للمشاركة. تحقق من الاتصال وحاول مرة أخرى.',
   'Could not export the database': 'تعذّر تصدير قاعدة البيانات',
+  'Could not export the transcript.': 'تعذر تصدير النص.',
   'Could not find the installed APK on this device.':
       'تعذّر العثور على ملف APK المثبّت على هذا الجهاز.',
   'Could not find this session.': 'تعذر العثور على هذه الجلسة.',
@@ -11227,6 +11257,7 @@ const _ar = <String, String>{
   'Explore': 'استكشاف',
   'Explore needs an internet connection.':
       'الاستكشاف يحتاج إلى اتصال بالإنترنت.',
+  'Export .vtt': 'تصدير .vtt',
   'Export database': 'تصدير قاعدة البيانات',
   'Export favorites': 'تصدير المفضلة',
   'Export favorites (HTML)': 'تصدير المفضلة (HTML)',
@@ -11971,6 +12002,8 @@ const _pl = <String, String>{
   'Copy link': 'Kopiuj link',
   'Could not download a shareable APK. Check your connection and try again.': 'Nie udało się pobrać udostępnialnego pliku APK. Sprawdź połączenie i spróbuj ponownie.',
   'Could not export the database': 'Nie udało się wyeksportować bazy danych',
+  'Could not export the transcript.':
+      'Nie udało się wyeksportować transkrypcji.',
   'Could not find the installed APK on this device.':
       'Nie znaleziono zainstalowanego pliku APK na tym urządzeniu.',
   'Could not find this session.': 'Nie znaleziono tej sesji.',
@@ -12073,6 +12106,7 @@ const _pl = <String, String>{
   'Explore': 'Odkrywaj',
   'Explore needs an internet connection.':
       'Odkrywanie wymaga połączenia z internetem.',
+  'Export .vtt': 'Eksportuj .vtt',
   'Export database': 'Eksportuj bazę danych',
   'Export favorites': 'Eksportuj ulubione',
   'Export favorites (HTML)': 'Eksportuj ulubione (HTML)',

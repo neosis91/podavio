@@ -6,6 +6,84 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 import 'asr_models.dart';
 import 'transcript_parser.dart';
 
+/// Échantillon du segment dans le chunk courant.
+///
+/// sherpa-onnx compte [segmentStart] depuis la création du détecteur.
+/// [samplesBeforeChunk] est le nombre d’échantillons déjà acceptés.
+/// Après `reset()`, le compteur peut aussi être déjà relatif au chunk.
+int vadSampleInChunk({
+  required int segmentStart,
+  required int samplesBeforeChunk,
+  required int chunkSamples,
+}) {
+  final limit = chunkSamples < 0 ? 0 : chunkSamples;
+  final shifted = segmentStart - samplesBeforeChunk;
+  if (shifted >= 0 && shifted <= limit) return shifted;
+  if (segmentStart >= 0 && segmentStart <= limit) return segmentStart;
+  if (shifted > limit || segmentStart > limit) return limit;
+  return segmentStart < 0 ? 0 : segmentStart;
+}
+
+/// Place un segment VAD sur la timeline de l’épisode.
+///
+/// Le début est `chunkStartMs` plus la position dans le chunk.
+/// La fin est bornée à la fin du chunk et à la durée de l’épisode.
+TranscriptCue? cueFromVadSegment({
+  required int segmentStart,
+  required int segmentSamples,
+  required int samplesBeforeChunk,
+  required int sampleRate,
+  required int chunkStartMs,
+  required int chunkEndMs,
+  required int durationMs,
+  required String text,
+}) {
+  if (text.isEmpty || sampleRate <= 0 || segmentSamples <= 0) return null;
+  final spanMs = chunkEndMs - chunkStartMs;
+  final chunkSamples = spanMs <= 0 ? 0 : (spanMs * sampleRate / 1000).round();
+  final within = vadSampleInChunk(
+    segmentStart: segmentStart,
+    samplesBeforeChunk: samplesBeforeChunk,
+    chunkSamples: chunkSamples,
+  );
+  return clampTranscriptCue(
+    TranscriptCue(
+      startMs: chunkStartMs + (within * 1000 / sampleRate).round(),
+      endMs:
+          chunkStartMs +
+          ((within + segmentSamples) * 1000 / sampleRate).round(),
+      text: text,
+    ),
+    chunkStartMs: chunkStartMs,
+    chunkEndMs: chunkEndMs,
+    durationMs: durationMs,
+  );
+}
+
+/// Borne une ligne à `[chunkStartMs, chunkEndMs]` et à la durée.
+TranscriptCue? clampTranscriptCue(
+  TranscriptCue cue, {
+  required int chunkStartMs,
+  required int chunkEndMs,
+  required int durationMs,
+}) {
+  var limit = chunkEndMs;
+  if (durationMs > 0 && durationMs < limit) limit = durationMs;
+  var startMs = cue.startMs;
+  var endMs = cue.endMs;
+  if (startMs < chunkStartMs) startMs = chunkStartMs;
+  if (startMs >= limit) return null;
+  if (endMs > limit) endMs = limit;
+  if (endMs < startMs) endMs = startMs;
+  if (cue.text.isEmpty) return null;
+  return TranscriptCue(
+    startMs: startMs,
+    endMs: endMs,
+    text: cue.text,
+    timed: cue.timed,
+  );
+}
+
 /// Moteur local. Les tests fournissent une implémentation factice.
 abstract class AsrEngine {
   Future<void> open({
@@ -20,6 +98,8 @@ abstract class AsrEngine {
     required Float32List samples,
     required int sampleRate,
     required int offsetMs,
+    int? chunkEndMs,
+    int? durationMs,
   });
 
   Future<void> close();
@@ -30,6 +110,9 @@ class SherpaAsrEngine implements AsrEngine {
   sherpa.OfflineRecognizer? _recognizer;
   sherpa.VoiceActivityDetector? _vad;
   var _ready = false;
+
+  /// Échantillons déjà passés au détecteur avant le chunk courant.
+  var _samplesBeforeChunk = 0;
 
   @override
   Future<void> open({
@@ -86,12 +169,22 @@ class SherpaAsrEngine implements AsrEngine {
     required Float32List samples,
     required int sampleRate,
     required int offsetMs,
+    int? chunkEndMs,
+    int? durationMs,
   }) async {
     final recognizer = _recognizer;
     final vad = _vad;
     if (!_ready || recognizer == null || vad == null) {
       return const [];
     }
+    final chunkEnd =
+        chunkEndMs ?? offsetMs + (samples.length * 1000 / sampleRate).round();
+    final episodeMs = durationMs ?? chunkEnd;
+    // Le compteur de `segment.start` est cumulatif. On remet le détecteur
+    // à zéro et on garde le total accepté avant ce chunk, pour retrancher
+    // si le compteur continue de monter.
+    vad.reset();
+    final samplesBefore = _samplesBeforeChunk;
     final cues = <TranscriptCue>[];
     final window = 512;
     var cursor = 0;
@@ -99,25 +192,46 @@ class SherpaAsrEngine implements AsrEngine {
       vad.acceptWaveform(
         Float32List.sublistView(samples, cursor, cursor + window),
       );
-      _drain(vad, recognizer, sampleRate, offsetMs, cues);
+      _drain(
+        vad,
+        recognizer,
+        sampleRate,
+        offsetMs,
+        chunkEnd,
+        episodeMs,
+        samplesBefore,
+        cues,
+      );
       cursor += window;
     }
     if (cursor < samples.length) {
       vad.acceptWaveform(Float32List.sublistView(samples, cursor));
     }
     vad.flush();
-    _drain(vad, recognizer, sampleRate, offsetMs, cues);
+    _drain(
+      vad,
+      recognizer,
+      sampleRate,
+      offsetMs,
+      chunkEnd,
+      episodeMs,
+      samplesBefore,
+      cues,
+    );
+    _samplesBeforeChunk += samples.length;
     if (cues.isEmpty && samples.length > sampleRate ~/ 2) {
       final text = _decode(recognizer, samples, sampleRate);
-      if (text.isNotEmpty) {
-        cues.add(
-          TranscriptCue(
-            startMs: offsetMs,
-            endMs: offsetMs + (samples.length * 1000 / sampleRate).round(),
-            text: text,
-          ),
-        );
-      }
+      final fallback = cueFromVadSegment(
+        segmentStart: 0,
+        segmentSamples: samples.length,
+        samplesBeforeChunk: 0,
+        sampleRate: sampleRate,
+        chunkStartMs: offsetMs,
+        chunkEndMs: chunkEnd,
+        durationMs: episodeMs,
+        text: text,
+      );
+      if (fallback != null) cues.add(fallback);
     }
     return cues;
   }
@@ -129,6 +243,7 @@ class SherpaAsrEngine implements AsrEngine {
     _vad = null;
     _recognizer = null;
     _ready = false;
+    _samplesBeforeChunk = 0;
   }
 
   void _drain(
@@ -136,17 +251,25 @@ class SherpaAsrEngine implements AsrEngine {
     sherpa.OfflineRecognizer recognizer,
     int sampleRate,
     int offsetMs,
+    int chunkEndMs,
+    int durationMs,
+    int samplesBeforeChunk,
     List<TranscriptCue> cues,
   ) {
     while (!vad.isEmpty()) {
       final segment = vad.front();
       final text = _decode(recognizer, segment.samples, sampleRate);
-      final startMs = offsetMs + (segment.start * 1000 / sampleRate).round();
-      final endMs =
-          startMs + (segment.samples.length * 1000 / sampleRate).round();
-      if (text.isNotEmpty) {
-        cues.add(TranscriptCue(startMs: startMs, endMs: endMs, text: text));
-      }
+      final cue = cueFromVadSegment(
+        segmentStart: segment.start,
+        segmentSamples: segment.samples.length,
+        samplesBeforeChunk: samplesBeforeChunk,
+        sampleRate: sampleRate,
+        chunkStartMs: offsetMs,
+        chunkEndMs: chunkEndMs,
+        durationMs: durationMs,
+        text: text,
+      );
+      if (cue != null) cues.add(cue);
       vad.pop();
     }
   }

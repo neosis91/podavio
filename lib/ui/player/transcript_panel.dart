@@ -1,8 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/cover_tone.dart';
 import '../../core/format.dart';
@@ -11,9 +17,12 @@ import '../../data/asr_models.dart';
 import '../../data/providers.dart';
 import '../../data/transcript_feed.dart';
 import '../../data/transcript_parser.dart';
+import '../../data/transcript_vtt.dart';
 import '../../l10n/l10n.dart';
 import '../../player/player_controller.dart';
 import '../router.dart';
+import '../widgets/app_bottom_sheet.dart';
+import '../widgets/messages.dart';
 import 'player_panel.dart';
 
 class TranscriptAction extends ConsumerWidget {
@@ -128,11 +137,21 @@ class _PlayerTranscriptViewState extends ConsumerState<PlayerTranscriptView> {
                   ),
                 if (cues.isNotEmpty)
                   IconButton(
+                    tooltip: context.tr('Export .vtt'),
+                    onPressed: () => _exportVtt(context, cues, entry),
+                    icon: const Icon(Icons.ios_share),
+                  ),
+                if (cues.isNotEmpty)
+                  IconButton(
                     tooltip: context.tr('Delete transcript'),
                     onPressed: () async {
-                      await ref
-                          .read(databaseProvider)
-                          .deleteEpisodeTranscript(episodeId);
+                      final database = ref.read(databaseProvider);
+                      final episode = await database.episodeById(episodeId);
+                      await database.deleteEpisodeTranscript(episodeId);
+                      await deleteEpisodeVtt(
+                        episodeId: episodeId,
+                        downloadPath: episode?.downloadPath,
+                      );
                     },
                     icon: const Icon(Icons.delete_outline),
                   ),
@@ -280,6 +299,74 @@ class _PlayerTranscriptViewState extends ConsumerState<PlayerTranscriptView> {
         ),
       ),
     );
+  }
+
+  Future<void> _exportVtt(
+    BuildContext context,
+    List<EpisodeTranscriptCue> cues,
+    EpisodeEntry? entry,
+  ) async {
+    final body = writeVtt([
+      for (final cue in cues)
+        TranscriptCue(
+          startMs: cue.startMs,
+          endMs: cue.endMs,
+          text: cue.body,
+          timed: cue.timed,
+        ),
+    ]);
+    final audioName =
+        entry?.episode.downloadPath ?? entry?.episode.title ?? 'transcript';
+    final fileName = vttFileName(
+      audioName.startsWith('content://')
+          ? '${entry?.episode.title ?? 'transcript'}.mp3'
+          : audioName,
+    );
+    final choice = await showAppModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.share),
+              title: Text(context.tr('Share')),
+              onTap: () => Navigator.pop(context, 'share'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.save_alt),
+              title: Text(context.tr('Save')),
+              onTap: () => Navigator.pop(context, 'save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    try {
+      if (choice == 'save') {
+        await FilePicker.saveFile(
+          dialogTitle: context.tr('Export .vtt'),
+          fileName: fileName,
+          bytes: Uint8List.fromList(utf8.encode(body)),
+          mimeType: 'text/vtt',
+        );
+        return;
+      }
+      final file = File(p.join(Directory.systemTemp.path, fileName));
+      await file.writeAsString(body, encoding: utf8, flush: true);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'text/vtt', name: fileName)],
+          title: fileName,
+        ),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        showMessage(context, context.tr('Could not export the transcript.'));
+      }
+    }
   }
 
   Future<void> _ensure(int episodeId, int positionMs) async {

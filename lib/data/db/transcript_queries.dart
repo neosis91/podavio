@@ -142,6 +142,39 @@ mixin _TranscriptQueries on _$AppDatabase {
         .write(const EpisodesCompanion(transcriptFetched: Value(true)));
   }
 
+  /// Les cues locales produites avant la correction des horodatages VAD
+  /// sont fausses. Les transcriptions du flux restent.
+  Future<void> discardDriftedLocalTranscripts() async {
+    final tables = await customSelect(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+      "AND name = 'episode_transcripts'",
+    ).get();
+    if (tables.isEmpty) return;
+    final local = await (select(
+      episodeTranscripts,
+    )..where((row) => row.source.equals('local'))).get();
+    for (final row in local) {
+      await (delete(
+        episodeTranscriptCues,
+      )..where((cue) => cue.episodeId.equals(row.episodeId))).go();
+      await (delete(episodeTranscriptRanges)..where(
+            (range) =>
+                range.episodeId.equals(row.episodeId) &
+                range.source.equals('local'),
+          ))
+          .go();
+      await (update(
+        episodeTranscripts,
+      )..where((meta) => meta.episodeId.equals(row.episodeId))).write(
+        const EpisodeTranscriptsCompanion(
+          status: Value('idle'),
+          progressPermille: Value(0),
+          error: Value(null),
+        ),
+      );
+    }
+  }
+
   Future<void> deleteEpisodeTranscript(int episodeId) {
     return transaction(() async {
       await (delete(

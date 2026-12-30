@@ -14,8 +14,14 @@ import 'playback_file.dart';
 import 'transcript_feed.dart';
 import 'transcript_parser.dart';
 import 'transcript_ranges.dart';
+import 'transcript_vtt.dart';
 
 const asrSampleRate = 16000;
+
+/// Octet de départ d’un chunk dans un PCM 16 bits mono.
+int pcmChunkByteOffset(int startMs, {int sampleRate = asrSampleRate}) {
+  return (startMs * sampleRate ~/ 1000) * 2;
+}
 
 /// Transcription locale progressive d’un épisode téléchargé.
 class LocalTranscription {
@@ -26,6 +32,7 @@ class LocalTranscription {
     Future<List<String>> Function()? downloadedIds,
     Future<String> Function(String modelId)? modelDirectory,
     Future<String> Function()? vadPath,
+    this.transcriptDirectory,
   }) : engineFactory = engineFactory ?? SherpaAsrEngine.new,
        downloadedIds = downloadedIds ?? downloadedAsrModelIds,
        modelDirectory =
@@ -38,6 +45,7 @@ class LocalTranscription {
   final Future<List<String>> Function() downloadedIds;
   final Future<String> Function(String modelId) modelDirectory;
   final Future<String> Function() vadPath;
+  final Directory? transcriptDirectory;
 
   final _inflight = <int, Future<void>>{};
   final _positionMs = <int, int>{};
@@ -206,11 +214,22 @@ class LocalTranscription {
       while (pending.isNotEmpty && !_cancel) {
         final chunk = pending.first;
         final samples = await _readChunk(pcmPath, chunk);
-        final cues = await worker.transcribe(
+        final rawCues = await worker.transcribe(
           samples: samples,
           sampleRate: asrSampleRate,
           offsetMs: chunk.startMs,
+          chunkEndMs: chunk.endMs,
+          durationMs: durationMs,
         );
+        final cues = [
+          for (final cue in rawCues)
+            ?clampTranscriptCue(
+              cue,
+              chunkStartMs: chunk.startMs,
+              chunkEndMs: chunk.endMs,
+              durationMs: durationMs,
+            ),
+        ];
         await database.appendLocalTranscript(
           episodeId: episodeId,
           cues: [
@@ -228,6 +247,9 @@ class LocalTranscription {
           endMs: chunk.endMs,
           modelId: modelId,
         );
+        if (cues.isNotEmpty) {
+          await _writeVtt(episodeId, download);
+        }
         covered = mergeCoveredRanges([
           for (final row in await database.transcriptRanges(episodeId))
             CoveredRange(
@@ -281,6 +303,24 @@ class LocalTranscription {
     }
   }
 
+  Future<void> _writeVtt(int episodeId, String downloadPath) async {
+    final rows = await database.transcriptCues(episodeId);
+    await writeLocalTranscriptVtt(
+      episodeId: episodeId,
+      downloadPath: downloadPath,
+      fallbackDirectory: transcriptDirectory,
+      cues: [
+        for (final row in rows)
+          TranscriptCue(
+            startMs: row.startMs,
+            endMs: row.endMs,
+            text: row.body,
+            timed: row.timed,
+          ),
+      ],
+    );
+  }
+
   Future<String?> _decode(String downloadPath, int durationMs) async {
     final path = downloadPath.startsWith('content:')
         ? downloadPath
@@ -296,10 +336,9 @@ class LocalTranscription {
 
   Future<Float32List> _readChunk(String pcmPath, TranscriptChunk chunk) async {
     final file = File(pcmPath);
-    final startSample = chunk.startMs * asrSampleRate ~/ 1000;
-    final endSample = chunk.endMs * asrSampleRate ~/ 1000;
-    final startByte = startSample * 2;
-    final length = (endSample - startSample) * 2;
+    final startByte = pcmChunkByteOffset(chunk.startMs);
+    final endByte = pcmChunkByteOffset(chunk.endMs);
+    final length = endByte - startByte;
     if (length <= 0) return Float32List(0);
     final raf = await file.open();
     try {
@@ -405,6 +444,8 @@ class _AsrWorker {
     required Float32List samples,
     required int sampleRate,
     required int offsetMs,
+    required int chunkEndMs,
+    required int durationMs,
   }) async {
     final local = _local;
     if (local != null) {
@@ -412,6 +453,8 @@ class _AsrWorker {
         samples: samples,
         sampleRate: sampleRate,
         offsetMs: offsetMs,
+        chunkEndMs: chunkEndMs,
+        durationMs: durationMs,
       );
     }
     final reply = ReceivePort();
@@ -421,6 +464,8 @@ class _AsrWorker {
       'samples': samples,
       'sampleRate': sampleRate,
       'offsetMs': offsetMs,
+      'chunkEndMs': chunkEndMs,
+      'durationMs': durationMs,
     });
     final result = await reply.first;
     reply.close();
@@ -487,6 +532,8 @@ Future<void> _isolateMain(SendPort ready) async {
             samples: raw['samples'] as Float32List,
             sampleRate: raw['sampleRate'] as int,
             offsetMs: raw['offsetMs'] as int,
+            chunkEndMs: raw['chunkEndMs'] as int?,
+            durationMs: raw['durationMs'] as int?,
           );
           reply.send({
             'ok': true,
