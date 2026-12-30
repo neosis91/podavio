@@ -5,7 +5,7 @@ une puce en anglais, une ou deux phrases. Le nom du fichier, en minuscules
 et avec des tirets, fixe l’ordre. Quand la pull request est fusionnée dans
 `develop`, ces fichiers sont rassemblés sous un titre `## AAAA.M.N`.
 La fusion de `develop` dans `main` publie cette version.
-L’action GitHub « Beta », lancée à la main, compile une cible de `develop`. Le fichier se télécharge sur le run et n’est pas publié.
+L’action GitHub « Beta », lancée à la main, compile une cible d’une ref (develop par défaut). Le fichier se télécharge sur le run et n’est pas publié.
 `python3 tool/changelog.py collect` fait le même rassemblement.
 Une pull request vers `develop` sans fragment porte `[skip changelog]`
 dans son titre, ou l’étiquette `skip-changelog`.
@@ -13,6 +13,9 @@ dans son titre, ou l’étiquette `skip-changelog`.
 ## 2026.12.5
 
 - Podcast and episode descriptions hide hosting-platform footers such as “Hosted on Acast” in every language, without changing the stored feed text.
+
+- The manual Beta workflow can compile a chosen branch, tag, or commit. Leaving the ref empty still builds develop.
+
 
 ## 2026.12.4
 

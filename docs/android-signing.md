@@ -30,7 +30,7 @@ la même identité de signature (désinstall / réinstall obligatoire).
 
 La fusion d’une pull request dans `develop` rassemble les fragments du journal. La fusion de `develop` dans `main` compile Android, Windows et Linux, puis les joint à la release GitHub.
 
-L’action **Beta** se lance à la main depuis l’onglet Actions. Le formulaire choisit une cible : Android arm64, armeabi-v7a, x86_64, l’APK universel, Wear OS, Linux ou Windows. Elle compile cette cible sur `develop`. Le fichier se télécharge dans les artefacts du run, pendant 90 jours, et n’apparaît pas dans les releases. Linux joint l’archive et le paquet Debian, Windows l’installateur et le zip. L’application installée ne propose que la release stable. La version stable suivante remplace la bêta.
+L’action **Beta** se lance à la main depuis l’onglet Actions. Le formulaire choisit une cible : Android arm64, armeabi-v7a, x86_64, l’APK universel, Wear OS, Linux ou Windows, et une ref (branche, tag ou commit ; `develop` par défaut). Elle compile cette cible sur la ref choisie. Le fichier se télécharge dans les artefacts du run, pendant 90 jours, et n’apparaît pas dans les releases. Linux joint l’archive et le paquet Debian, Windows l’installateur et le zip. L’application installée ne propose que la release stable. La version stable suivante remplace la bêta.
 
 ## Migration depuis les APK debug
 

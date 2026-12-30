@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
 # Release lancée par .github/workflows/release.yml
 # quand develop est fusionné dans main par un commit de merge.
-# Une bêta (.github/workflows/beta.yml) compile develop et publie une préversion.
+# Une bêta (.github/workflows/beta.yml) compile la ref choisie (develop par défaut)
+# et dépose l'artefact sur le run, sans publier de release.
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)"
@@ -121,6 +122,7 @@ case "${1:-}" in
     ;;
 
   beta)
+    # HEAD est la ref cochée par le job gate (develop si l'entrée est laissée vide).
     SHA_FULL="$(git rev-parse HEAD)"
     SHA="$(printf '%s' "${SHA_FULL}" | cut -c1-7)"
     top="$(python3 tool/changelog.py top)"
@@ -136,6 +138,7 @@ case "${1:-}" in
     esac
     # L'API ne permet pas de renommer le run : PATCH répond 404.
     # Le numéro se lit sur les artefacts déjà déposés, podavio-AAAA.M.N-beta.K-cible.
+    # displayTitle vaut « cible · ref » : beta-tag n'y cherche que AAAA.M.N-beta.K.
     titles="$(gh run list --workflow beta.yml --limit 100 --json displayTitle --jq '.[].displayTitle' 2>/dev/null || true)"
     artifacts=""
     if [ -n "${GITHUB_REPOSITORY:-}" ]; then

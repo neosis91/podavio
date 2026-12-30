@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podavio/player/stream_quality.dart';
 
 void main() {
-  test('labels bitrate and sample rate like SimpMusic', () {
+  test('labels bitrate and sample rate as kbps and kHz', () {
     expect(
       streamQualityLabel(bitrateBps: 154000, sampleRateHz: 48000),
       '154 kbps · 48 kHz',

@@ -19,7 +19,7 @@ const playlistActiveColor = Color(0xff1565C0);
 const preferredStarColor = Color(0xFFFFC107);
 
 /// Boutons sombres posés sur la jaquette (retour, étoile, cœur, menu).
-/// Gris `surfaceContainerHighest` du thème sombre de SimpMusic, à 80 %.
+/// Gris `surfaceContainerHighest` du thème sombre, à 80 %.
 const coverControlColor = Color(0xCC303538);
 
 class PodavioLogo extends StatelessWidget {
