@@ -96,7 +96,7 @@ android {
         applicationId = "org.podavio.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // Sentry Flutter 10 exige l'API 26, le même plancher que SimpMusic.
+        // Sentry Flutter 10 exige l'API 26.
         minSdk = maxOf(flutter.minSdkVersion, 26)
         targetSdk = flutter.targetSdkVersion
         // versionName = tag CalVer, mois sans zéro (2026.9.12).

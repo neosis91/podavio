@@ -217,7 +217,7 @@ String? _firstPodcastCover(List<Podcast>? podcasts) {
 /// Hauteur de la barre (hors encoche), identique à l’ancien toolbar.
 const _headerBrand = 72.0;
 
-/// Rangée de pastilles, sous le logo, comme l’en-tête de SimpMusic.
+/// Rangée de pastilles, sous le logo.
 const _headerChips = 48.0;
 
 const _headerToolbar = _headerBrand + _headerChips;

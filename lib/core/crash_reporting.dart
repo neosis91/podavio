@@ -15,8 +15,7 @@ bool ignoreInterruptedPlaybackCrash(SentryEvent event) {
 }
 
 /// Transactions d'ouverture, les seules remontées en release.
-/// SimpMusic ne trace que `app.open` ; le SDK Flutter nomme ce démarrage
-/// `app.start` ou `ui.load`.
+/// Le SDK Flutter nomme ce démarrage `app.start` ou `ui.load`.
 const _startupTransactions = {'app.start', 'ui.load'};
 
 /// Démarre Sentry avant le reste de l'application.
