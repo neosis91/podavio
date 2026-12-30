@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('phone and desktop keep the SimpMusic destinations', (
+  testWidgets('phone and desktop keep Accueil, Abonnements and Bibliothèque', (
     tester,
   ) async {
     final database = await _pumpShell(tester, const Size(400, 700));

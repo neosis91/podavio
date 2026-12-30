@@ -7,7 +7,7 @@ import 'package:http/http.dart' as http;
 import '../data/http_auth.dart';
 
 /// « 154 kbps · 48 kHz » : les chiffres du flux en cours, comme la ligne
-/// qualité du grand lecteur SimpMusic. Un chiffre absent est omis. `null`
+/// qualité du grand lecteur. Un chiffre absent est omis. `null`
 /// quand aucun des deux n’est connu.
 String? streamQualityLabel({int? bitrateBps, int? sampleRateHz}) {
   final parts = <String>[];
