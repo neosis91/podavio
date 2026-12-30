@@ -239,27 +239,14 @@ class PlatformPcmDecoder extends PcmDecoder {
     // standard. Rien de tout ça ne passe dans le flux PCM.
     // Sur Linux, nice laisse le processeur au téléchargement. Sans ça,
     // ffmpeg prend tous les cœurs et l’épisode suivant avance au ralenti.
-    final process = await _startFfmpeg(binary, [
-      '-y',
-      '-nostdin',
-      '-hide_banner',
-      '-nostats',
-      '-v',
-      'info',
-      '-progress',
-      'pipe:1',
-      '-i',
-      path,
-      '-ac',
-      '1',
-      '-ar',
-      '$sampleRate',
-      '-f',
-      's16le',
-      '-acodec',
-      'pcm_s16le',
-      out.path,
-    ]);
+    final process = await _startFfmpeg(
+      binary,
+      ffmpegPcmDecodeArgs(
+        inputPath: path,
+        outputPath: out.path,
+        sampleRate: sampleRate,
+      ),
+    );
     final reader = FfmpegProgressReader();
     final stderrText = StringBuffer();
     int? durationUs;
@@ -369,6 +356,35 @@ class PlatformPcmDecoder extends PcmDecoder {
       durationMs: samples * 1000 ~/ sampleRate,
     );
   }
+}
+
+/// Décode vers du PCM mono 16 bits little-endian, à [sampleRate].
+List<String> ffmpegPcmDecodeArgs({
+  required String inputPath,
+  required String outputPath,
+  required int sampleRate,
+}) {
+  return [
+    '-y',
+    '-nostdin',
+    '-hide_banner',
+    '-nostats',
+    '-v',
+    'info',
+    '-progress',
+    'pipe:1',
+    '-i',
+    inputPath,
+    '-ac',
+    '1',
+    '-ar',
+    '$sampleRate',
+    '-f',
+    's16le',
+    '-acodec',
+    'pcm_s16le',
+    outputPath,
+  ];
 }
 
 /// Démarre ffmpeg. Sur Linux il passe après le téléchargement si le
