@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podavio/data/transcript_parser.dart';
 import 'package:podavio/l10n/l10n.dart';
+import 'package:podavio/ui/player/player_scaffold.dart';
 import 'package:podavio/ui/player/transcript_lines.dart';
 
 void main() {
@@ -113,5 +114,115 @@ void main() {
     expect(other.data, 'Fifth line');
     expect(currentStyle.color!.a, greaterThan(otherStyle.color!.a));
     expect(currentStyle.fontWeight, FontWeight.w700);
+  });
+
+  Future<void> pumpPlayerScroll(
+    WidgetTester tester, {
+    required Size size,
+    required List<double> collapseDeltas,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PlayerTranscriptScroll(
+            player: const ColoredBox(
+              color: Color(0xFF222222),
+              child: Center(child: Text('player-page')),
+            ),
+            card: const SizedBox(
+              key: ValueKey('transcript-card'),
+              height: 220,
+              child: Text('transcript-card'),
+            ),
+            onDragUpdate: (details) {
+              collapseDeltas.add(details.primaryDelta ?? 0);
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('phone player keeps the transcript card below the first screen', (
+    tester,
+  ) async {
+    final collapseDeltas = <double>[];
+    await pumpPlayerScroll(
+      tester,
+      size: const Size(390, 844),
+      collapseDeltas: collapseDeltas,
+    );
+
+    final viewport = tester.getRect(
+      find.byKey(const ValueKey('player-transcript-scroll')),
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('transcript-card'))).dy,
+      greaterThanOrEqualTo(viewport.bottom - 1),
+    );
+
+    await tester.drag(
+      find.byKey(const ValueKey('player-transcript-scroll')),
+      const Offset(0, -280),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('transcript-card'))).dy,
+      lessThan(viewport.bottom),
+    );
+    expect(collapseDeltas, isEmpty);
+  });
+
+  testWidgets('desktop player reveals the transcript card after scrolling', (
+    tester,
+  ) async {
+    final collapseDeltas = <double>[];
+    await pumpPlayerScroll(
+      tester,
+      size: const Size(1280, 800),
+      collapseDeltas: collapseDeltas,
+    );
+
+    final viewport = tester.getRect(
+      find.byKey(const ValueKey('player-transcript-scroll')),
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('transcript-card'))).dy,
+      greaterThanOrEqualTo(viewport.bottom - 1),
+    );
+
+    await tester.drag(
+      find.byKey(const ValueKey('player-transcript-scroll')),
+      const Offset(0, -280),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('transcript-card'))).dy,
+      lessThan(viewport.bottom),
+    );
+  });
+
+  testWidgets('dragging down at the top of the player still collapses it', (
+    tester,
+  ) async {
+    final collapseDeltas = <double>[];
+    await pumpPlayerScroll(
+      tester,
+      size: const Size(390, 844),
+      collapseDeltas: collapseDeltas,
+    );
+
+    await tester.drag(
+      find.byKey(const ValueKey('player-transcript-scroll')),
+      const Offset(0, 120),
+    );
+    await tester.pumpAndSettle();
+    expect(collapseDeltas, isNotEmpty);
+    expect(collapseDeltas.reduce((a, b) => a + b), greaterThan(0));
   });
 }

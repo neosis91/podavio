@@ -147,105 +147,103 @@ class _TranscriptPreviewCardState extends ConsumerState<TranscriptPreviewCard> {
       });
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Material(
-        color: scheme.surface.withValues(alpha: 0.28),
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: SizedBox(
-          height: 220,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 4, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        context.tr('Transcript'),
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
+    return Material(
+      key: const ValueKey('transcript-card'),
+      color: scheme.surface.withValues(alpha: 0.28),
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        height: 220,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 4, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.tr('Transcript'),
+                      style: Theme.of(context).textTheme.labelLarge,
                     ),
-                    if (!_following && parsed.isNotEmpty)
-                      TranscriptResumeButton(
-                        onPressed: () {
-                          setState(() => _following = true);
-                          _lines.currentState?.centerActive();
-                        },
-                      ),
-                    if (synced)
-                      IconButton(
-                        tooltip: context.tr('Transcript offset'),
-                        onPressed: () =>
-                            setState(() => _showOffset = !_showOffset),
-                        icon: const Icon(Icons.av_timer, size: 20),
-                      ),
-                    if (cues.isNotEmpty)
-                      IconButton(
-                        tooltip: context.tr('Export .vtt'),
-                        onPressed: () => exportTranscriptVtt(
-                          context,
-                          cues: cues,
-                          entry: entry,
-                        ),
-                        icon: const Icon(Icons.ios_share, size: 20),
-                      ),
-                    TextButton(
-                      key: const ValueKey('transcript-show'),
-                      onPressed: () => ref
-                          .read(playerPanelProvider.notifier)
-                          .toggleTranscript(),
-                      child: Text(context.tr('Show')),
-                    ),
-                  ],
-                ),
-              ),
-              if (_showOffset && synced)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 8, bottom: 4),
-                    child: TranscriptOffsetBar(episodeId: episodeId),
                   ),
-                ),
-              if (meta?.status == 'generating')
-                LinearProgressIndicator(
-                  value: (meta!.progressPermille / 1000).clamp(0, 1),
-                ),
-              Expanded(
-                child: parsed.isEmpty
-                    ? TranscriptStatusBody(
-                        episodeId: episodeId,
-                        meta: meta,
+                  if (!_following && parsed.isNotEmpty)
+                    TranscriptResumeButton(
+                      onPressed: () {
+                        setState(() => _following = true);
+                        _lines.currentState?.centerActive();
+                      },
+                    ),
+                  if (synced)
+                    IconButton(
+                      tooltip: context.tr('Transcript offset'),
+                      onPressed: () =>
+                          setState(() => _showOffset = !_showOffset),
+                      icon: const Icon(Icons.av_timer, size: 20),
+                    ),
+                  if (cues.isNotEmpty)
+                    IconButton(
+                      tooltip: context.tr('Export .vtt'),
+                      onPressed: () => exportTranscriptVtt(
+                        context,
+                        cues: cues,
                         entry: entry,
-                      )
-                    : TranscriptPlayhead(
-                        builder: (context, positionMs) {
-                          ref
-                              .read(localTranscriptionProvider)
-                              .notePosition(episodeId, positionMs);
-                          return TranscriptLines(
-                            key: _lines,
-                            cues: parsed,
-                            heardMs: transcriptHeardMs(positionMs, offset),
-                            following: _following,
-                            onFollowingChanged: (following) {
-                              if (_following == following) return;
-                              setState(() => _following = following);
-                            },
-                            onSeek: (startMs) => ref
-                                .read(playerProvider.notifier)
-                                .seek(Duration(milliseconds: startMs)),
-                            showTimes: false,
-                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                          );
-                        },
                       ),
+                      icon: const Icon(Icons.ios_share, size: 20),
+                    ),
+                  TextButton(
+                    key: const ValueKey('transcript-show'),
+                    onPressed: () => ref
+                        .read(playerPanelProvider.notifier)
+                        .toggleTranscript(),
+                    child: Text(context.tr('Show')),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            if (_showOffset && synced)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8, bottom: 4),
+                  child: TranscriptOffsetBar(episodeId: episodeId),
+                ),
+              ),
+            if (meta?.status == 'generating')
+              LinearProgressIndicator(
+                value: (meta!.progressPermille / 1000).clamp(0, 1),
+              ),
+            Expanded(
+              child: parsed.isEmpty
+                  ? TranscriptStatusBody(
+                      episodeId: episodeId,
+                      meta: meta,
+                      entry: entry,
+                    )
+                  : TranscriptPlayhead(
+                      builder: (context, positionMs) {
+                        ref
+                            .read(localTranscriptionProvider)
+                            .notePosition(episodeId, positionMs);
+                        return TranscriptLines(
+                          key: _lines,
+                          cues: parsed,
+                          heardMs: transcriptHeardMs(positionMs, offset),
+                          following: _following,
+                          onFollowingChanged: (following) {
+                            if (_following == following) return;
+                            setState(() => _following = following);
+                          },
+                          onSeek: (startMs) => ref
+                              .read(playerProvider.notifier)
+                              .seek(Duration(milliseconds: startMs)),
+                          showTimes: false,
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        );
+                      },
+                    ),
+            ),
+          ],
         ),
       ),
     );

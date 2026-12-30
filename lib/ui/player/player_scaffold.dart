@@ -197,15 +197,22 @@ class PlayerPage extends ConsumerWidget {
                 builder: (context, constraints) {
                   // Pendant l’expansion, la hauteur est trop faible pour la barre transport.
                   final showTransport = constraints.maxHeight >= 200;
-                  return Column(
+                  final scrollTranscript = !carMode && showTransport;
+                  final player = Column(
                     children: [
                       Expanded(
                         child: _PageCollapseDrag(
-                          immediate: true,
-                          onDragStart: onHeaderDragStart,
-                          onDragUpdate: onHeaderDragUpdate,
-                          onDragEnd: onHeaderDragEnd,
-                          onDragCancel: onHeaderDragCancel,
+                          immediate: !scrollTranscript,
+                          onDragStart: scrollTranscript
+                              ? null
+                              : onHeaderDragStart,
+                          onDragUpdate: scrollTranscript
+                              ? null
+                              : onHeaderDragUpdate,
+                          onDragEnd: scrollTranscript ? null : onHeaderDragEnd,
+                          onDragCancel: scrollTranscript
+                              ? null
+                              : onHeaderDragCancel,
                           child: Align(
                             alignment: Alignment.topCenter,
                             child: ConstrainedBox(
@@ -232,6 +239,15 @@ class PlayerPage extends ConsumerWidget {
                           ),
                         ),
                     ],
+                  );
+                  if (!scrollTranscript) return player;
+                  return PlayerTranscriptScroll(
+                    player: player,
+                    card: TranscriptPreviewCard(episodeId: episodeId),
+                    onDragStart: onHeaderDragStart,
+                    onDragUpdate: onHeaderDragUpdate,
+                    onDragEnd: onHeaderDragEnd,
+                    onDragCancel: onHeaderDragCancel,
                   );
                 },
               ),
@@ -656,6 +672,110 @@ class _CollapseButton extends StatelessWidget {
   }
 }
 
+/// Première page du grand lecteur, puis la carte de transcription.
+///
+/// La carte n’apparaît qu’après un défilement. En haut du défilement, un
+/// glissement vers le bas réduit encore le lecteur.
+class PlayerTranscriptScroll extends StatefulWidget {
+  const PlayerTranscriptScroll({
+    super.key,
+    required this.player,
+    required this.card,
+    this.onDragStart,
+    this.onDragUpdate,
+    this.onDragEnd,
+    this.onDragCancel,
+  });
+
+  final Widget player;
+  final Widget card;
+  final GestureDragStartCallback? onDragStart;
+  final GestureDragUpdateCallback? onDragUpdate;
+  final GestureDragEndCallback? onDragEnd;
+  final GestureDragCancelCallback? onDragCancel;
+
+  @override
+  State<PlayerTranscriptScroll> createState() => _PlayerTranscriptScrollState();
+}
+
+class _PlayerTranscriptScrollState extends State<PlayerTranscriptScroll> {
+  final _scroll = ScrollController();
+  var _collapsing = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth != 0 || widget.onDragUpdate == null) return false;
+    if (notification is OverscrollNotification &&
+        notification.dragDetails != null &&
+        notification.metrics.extentBefore <= 0 &&
+        notification.overscroll < 0) {
+      final details = notification.dragDetails!;
+      if (!_collapsing) {
+        _collapsing = true;
+        widget.onDragStart?.call(
+          DragStartDetails(
+            globalPosition: details.globalPosition,
+            localPosition: details.localPosition,
+          ),
+        );
+      }
+      widget.onDragUpdate?.call(details);
+    }
+    if (notification is ScrollEndNotification && _collapsing) {
+      _collapsing = false;
+      widget.onDragEnd?.call(
+        DragEndDetails(
+          velocity: notification.dragDetails?.velocity ?? Velocity.zero,
+          primaryVelocity:
+              notification.dragDetails?.primaryVelocity ??
+              notification.dragDetails?.velocity.pixelsPerSecond.dy,
+        ),
+      );
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: SingleChildScrollView(
+            key: const ValueKey('player-transcript-scroll'),
+            controller: _scroll,
+            physics: const ClampingScrollPhysics(),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: constraints.maxHeight,
+                  width: constraints.maxWidth,
+                  child: widget.player,
+                ),
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: widget.card,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _PlayerStage extends ConsumerWidget {
   const _PlayerStage({required this.episodeId});
 
@@ -666,19 +786,7 @@ class _PlayerStage extends ConsumerWidget {
     final carMode = ref.watch(playerProvider.select((state) => state.carMode));
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final showCard = !carMode && constraints.maxHeight >= 360;
-          return Column(
-            children: [
-              Expanded(
-                child: PlayerNowPlaying(episodeId: episodeId, carMode: carMode),
-              ),
-              if (showCard) TranscriptPreviewCard(episodeId: episodeId),
-            ],
-          );
-        },
-      ),
+      child: PlayerNowPlaying(episodeId: episodeId, carMode: carMode),
     );
   }
 }

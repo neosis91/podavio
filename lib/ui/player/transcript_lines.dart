@@ -186,6 +186,7 @@ class TranscriptLinesState extends State<TranscriptLines> {
       },
       child: ListView.builder(
         controller: _scroll,
+        primary: false,
         padding: widget.padding,
         itemCount: widget.cues.length,
         itemBuilder: (context, index) {
