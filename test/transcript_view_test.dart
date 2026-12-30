@@ -121,6 +121,7 @@ void main() {
     WidgetTester tester, {
     required Size size,
     required List<double> collapseDeltas,
+    double textScale = 1,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -128,20 +129,31 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: PlayerTranscriptScroll(
-            player: const ColoredBox(
-              color: Color(0xFF222222),
-              child: Center(child: Text('player-page')),
+        home: MediaQuery(
+          data: MediaQueryData(
+            size: size,
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: Scaffold(
+            body: Builder(
+              builder: (context) {
+                return PlayerTranscriptScroll(
+                  player: const ColoredBox(
+                    key: ValueKey('player-page'),
+                    color: Color(0xFF222222),
+                    child: Center(child: Text('player-page')),
+                  ),
+                  card: SizedBox(
+                    key: const ValueKey('transcript-card'),
+                    height: transcriptPreviewCardHeight(context),
+                    child: const Text('transcript-card'),
+                  ),
+                  onDragUpdate: (details) {
+                    collapseDeltas.add(details.primaryDelta ?? 0);
+                  },
+                );
+              },
             ),
-            card: const SizedBox(
-              key: ValueKey('transcript-card'),
-              height: 220,
-              child: Text('transcript-card'),
-            ),
-            onDragUpdate: (details) {
-              collapseDeltas.add(details.primaryDelta ?? 0);
-            },
           ),
         ),
       ),
@@ -149,7 +161,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('phone player keeps the transcript card below the first screen', (
+  void expectCardPeek(WidgetTester tester) {
+    final viewport = tester.getRect(
+      find.byKey(const ValueKey('player-transcript-scroll')),
+    );
+    final player = tester.getRect(find.byKey(const ValueKey('player-page')));
+    final card = tester.getRect(find.byKey(const ValueKey('transcript-card')));
+    final peek = viewport.bottom - card.top;
+    expect(peek, inInclusiveRange(48, 96));
+    expect(card.top, greaterThan(player.bottom));
+    expect(player.bottom, lessThan(viewport.bottom));
+    expect(tester.takeException(), isNull);
+  }
+
+  testWidgets('phone player peeks the transcript card on the first screen', (
     tester,
   ) async {
     final collapseDeltas = <double>[];
@@ -159,24 +184,34 @@ void main() {
       collapseDeltas: collapseDeltas,
     );
 
-    final viewport = tester.getRect(
-      find.byKey(const ValueKey('player-transcript-scroll')),
-    );
-    expect(
-      tester.getTopLeft(find.byKey(const ValueKey('transcript-card'))).dy,
-      greaterThanOrEqualTo(viewport.bottom - 1),
-    );
+    expectCardPeek(tester);
 
     await tester.drag(
       find.byKey(const ValueKey('player-transcript-scroll')),
       const Offset(0, -280),
     );
     await tester.pumpAndSettle();
+    final viewport = tester.getRect(
+      find.byKey(const ValueKey('player-transcript-scroll')),
+    );
     expect(
       tester.getTopLeft(find.byKey(const ValueKey('transcript-card'))).dy,
-      lessThan(viewport.bottom),
+      lessThan(viewport.bottom - 96),
     );
     expect(collapseDeltas, isEmpty);
+  });
+
+  testWidgets('phone player still peeks the card with larger text', (
+    tester,
+  ) async {
+    final collapseDeltas = <double>[];
+    await pumpPlayerScroll(
+      tester,
+      size: const Size(390, 844),
+      collapseDeltas: collapseDeltas,
+      textScale: 1.6,
+    );
+    expectCardPeek(tester);
   });
 
   testWidgets('desktop player reveals the transcript card after scrolling', (
@@ -189,23 +224,82 @@ void main() {
       collapseDeltas: collapseDeltas,
     );
 
-    final viewport = tester.getRect(
-      find.byKey(const ValueKey('player-transcript-scroll')),
-    );
-    expect(
-      tester.getTopLeft(find.byKey(const ValueKey('transcript-card'))).dy,
-      greaterThanOrEqualTo(viewport.bottom - 1),
-    );
+    expectCardPeek(tester);
 
     await tester.drag(
       find.byKey(const ValueKey('player-transcript-scroll')),
       const Offset(0, -280),
     );
     await tester.pumpAndSettle();
+    final viewport = tester.getRect(
+      find.byKey(const ValueKey('player-transcript-scroll')),
+    );
     expect(
       tester.getTopLeft(find.byKey(const ValueKey('transcript-card'))).dy,
-      lessThan(viewport.bottom),
+      lessThan(viewport.bottom - 96),
     );
+  });
+
+  testWidgets('transcript card is tall enough for several lines', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    late double height;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              height = transcriptPreviewCardHeight(context);
+              final style = Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(height: 1.25, fontWeight: FontWeight.w700);
+              return Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  key: const ValueKey('transcript-card'),
+                  width: 358,
+                  height: height,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 56, child: Text('Transcript')),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var i = 0; i < 7; i++)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  child: Text('Line $i', style: style),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(height, greaterThan(320));
+    expect(
+      tester.getSize(find.byKey(const ValueKey('transcript-card'))).height,
+      height,
+    );
+    expect(find.text('Line 6'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('dragging down at the top of the player still collapses it', (

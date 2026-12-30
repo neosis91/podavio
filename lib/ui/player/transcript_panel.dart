@@ -175,6 +175,23 @@ class TranscriptInlineBanner extends StatelessWidget {
   }
 }
 
+/// Sept lignes du style actif, plus l’en-tête, selon l’échelle du texte.
+double transcriptPreviewCardHeight(BuildContext context) {
+  final style =
+      Theme.of(context).textTheme.headlineSmall ??
+      const TextStyle(fontSize: 24, height: 1.25);
+  final scaler = MediaQuery.textScalerOf(context);
+  final painter = TextPainter(
+    text: TextSpan(text: 'Ag', style: style.copyWith(height: 1.25)),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    maxLines: 1,
+  )..layout();
+  final row = painter.height + 16;
+  final header = scaler.scale(60);
+  return header + row * 7 + 24;
+}
+
 /// Carte de transcription sous le lecteur, avant la page plein écran.
 class TranscriptPreviewCard extends ConsumerStatefulWidget {
   const TranscriptPreviewCard({super.key, required this.episodeId});
@@ -219,12 +236,12 @@ class _TranscriptPreviewCardState extends ConsumerState<TranscriptPreviewCard> {
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
-        height: 220,
+        height: transcriptPreviewCardHeight(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 4, 0),
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
               child: Row(
                 children: [
                   Expanded(
@@ -304,7 +321,7 @@ class _TranscriptPreviewCardState extends ConsumerState<TranscriptPreviewCard> {
                               .read(playerProvider.notifier)
                               .seek(Duration(milliseconds: startMs)),
                           showTimes: false,
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                         );
                       },
                     ),

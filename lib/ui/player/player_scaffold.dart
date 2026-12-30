@@ -672,15 +672,21 @@ class _CollapseButton extends StatelessWidget {
   }
 }
 
+/// Haut de la carte visible sans défiler : l’en-tête et un peu de la première ligne.
+double transcriptCardPeek(TextScaler textScaler) {
+  return textScaler.scale(72).clamp(48.0, 96.0);
+}
+
 /// Première page du grand lecteur, puis la carte de transcription.
 ///
-/// La carte n’apparaît qu’après un défilement. En haut du défilement, un
-/// glissement vers le bas réduit encore le lecteur.
+/// Le lecteur laisse [peek] pour le haut de la carte. En haut du défilement,
+/// un glissement vers le bas réduit encore le lecteur.
 class PlayerTranscriptScroll extends StatefulWidget {
   const PlayerTranscriptScroll({
     super.key,
     required this.player,
     required this.card,
+    this.peek,
     this.onDragStart,
     this.onDragUpdate,
     this.onDragEnd,
@@ -689,6 +695,9 @@ class PlayerTranscriptScroll extends StatefulWidget {
 
   final Widget player;
   final Widget card;
+
+  /// Espace laissé sous les commandes. Absent : calculé selon l’échelle du texte.
+  final double? peek;
   final GestureDragStartCallback? onDragStart;
   final GestureDragUpdateCallback? onDragUpdate;
   final GestureDragEndCallback? onDragEnd;
@@ -744,6 +753,9 @@ class _PlayerTranscriptScrollState extends State<PlayerTranscriptScroll> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final wanted =
+            widget.peek ?? transcriptCardPeek(MediaQuery.textScalerOf(context));
+        final peek = constraints.maxHeight >= wanted + 240 ? wanted : 0.0;
         return NotificationListener<ScrollNotification>(
           onNotification: _onScroll,
           child: SingleChildScrollView(
@@ -753,7 +765,7 @@ class _PlayerTranscriptScrollState extends State<PlayerTranscriptScroll> {
             child: Column(
               children: [
                 SizedBox(
-                  height: constraints.maxHeight,
+                  height: constraints.maxHeight - peek,
                   width: constraints.maxWidth,
                   child: widget.player,
                 ),
