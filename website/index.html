@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Podavio — podcast player</title>
+  <meta name="description" content="Podavio plays your podcasts from any RSS feed. No account and no ads. For Android, Wear OS, Linux, and Windows.">
+  <link rel="canonical" href="https://podavio.org/">
+  <link rel="alternate" hreflang="en" href="https://podavio.org/">
+  <link rel="alternate" hreflang="fr" href="https://podavio.org/fr/">
+  <link rel="alternate" hreflang="de" href="https://podavio.org/de/">
+  <link rel="alternate" hreflang="es" href="https://podavio.org/es/">
+  <link rel="alternate" hreflang="it" href="https://podavio.org/it/">
+  <link rel="alternate" hreflang="pt" href="https://podavio.org/pt/">
+  <link rel="alternate" hreflang="nl" href="https://podavio.org/nl/">
+  <link rel="alternate" hreflang="zh" href="https://podavio.org/zh/">
+  <link rel="alternate" hreflang="hi" href="https://podavio.org/hi/">
+  <link rel="alternate" hreflang="id" href="https://podavio.org/id/">
+  <link rel="alternate" hreflang="ja" href="https://podavio.org/ja/">
+  <link rel="alternate" hreflang="ko" href="https://podavio.org/ko/">
+  <link rel="alternate" hreflang="ru" href="https://podavio.org/ru/">
+  <link rel="alternate" hreflang="tr" href="https://podavio.org/tr/">
+  <link rel="alternate" hreflang="ar" href="https://podavio.org/ar/">
+  <link rel="alternate" hreflang="pl" href="https://podavio.org/pl/">
+  <link rel="alternate" hreflang="x-default" href="https://podavio.org/">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="it_IT">
+  <meta property="og:locale:alternate" content="pt_PT">
+  <meta property="og:locale:alternate" content="nl_NL">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="hi_IN">
+  <meta property="og:locale:alternate" content="id_ID">
+  <meta property="og:locale:alternate" content="ja_JP">
+  <meta property="og:locale:alternate" content="ko_KR">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="tr_TR">
+  <meta property="og:locale:alternate" content="ar_SA">
+  <meta property="og:locale:alternate" content="pl_PL">
+  <meta property="og:title" content="Podavio — podcast player">
+  <meta property="og:description" content="Subscribe to any RSS feed. No account, no ads.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://podavio.org/">
+  <meta property="og:locale" content="en_US">
+  <link rel="icon" href="/assets/icon.png" type="image/png">
+  <link rel="stylesheet" href="/css/site.css">
+  <script>
+  (function () {
+    var supported = ["fr","de","es","it","pt","nl","zh","hi","id","ja","ko","ru","tr","ar","pl"];
+    try {
+      var saved = localStorage.getItem("podavio-lang");
+      var pick = "";
+      if (saved === "en") return;
+      if (saved && supported.indexOf(saved) !== -1) pick = saved;
+      else if (!saved) {
+        var list = navigator.languages || [navigator.language || ""];
+        for (var i = 0; i < list.length; i++) {
+          var code = String(list[i] || "").toLowerCase().split("-")[0];
+          if (code === "en") return;
+          if (supported.indexOf(code) !== -1) { pick = code; break; }
+        }
+      }
+      if (!pick) return;
+      var path = location.pathname || "/";
+      if (/\/index\.html$/.test(path)) path = path.slice(0, -10) || "/";
+      if (path.length > 1 && path.charAt(path.length - 1) === "/") path = path.slice(0, -1);
+      var dest = "/" + pick + (path === "/" ? "/" : path + "/");
+      if (dest !== location.pathname) location.replace(dest);
+    } catch (error) {}
+  })();
+  </script>
+  <script src="/js/theme.js"></script>
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "Podavio", "url": "https://podavio.org/", "inLanguage": "en", "description": "Podavio plays your podcasts from any RSS feed. No account and no ads. For Android, Wear OS, Linux, and Windows."}, {"@type": "SoftwareApplication", "name": "Podavio", "url": "https://podavio.org/", "applicationCategory": "MultimediaApplication", "operatingSystem": "Android, Wear OS, Linux, Windows", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "description": "Podcast player. Subscribe to any RSS feed, with no account and no ads."}]}
+  </script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/">
+        <img src="/assets/logo.png" width="300" height="85" alt="Podavio">
+      </a>
+      <nav>
+        <a href="/" aria-current="page">Home</a>
+        <a href="/download/">Download</a>
+        <a href="/journal/">Journal</a>
+        <details class="langs"><summary aria-label="Language: English"><img class="flag" src="/assets/flags/en.svg" alt="" width="32" height="32"></summary><div class="lang-list" role="group" aria-label="Language"><a href="/" hreflang="en" lang="en" data-lang="en" aria-current="page"><img class="flag" src="/assets/flags/en.svg" alt="" width="32" height="32">English</a><a href="/fr/" hreflang="fr" lang="fr" data-lang="fr"><img class="flag" src="/assets/flags/fr.svg" alt="" width="32" height="32">Français</a><a href="/de/" hreflang="de" lang="de" data-lang="de"><img class="flag" src="/assets/flags/de.svg" alt="" width="32" height="32">Deutsch</a><a href="/es/" hreflang="es" lang="es" data-lang="es"><img class="flag" src="/assets/flags/es.svg" alt="" width="32" height="32">Español</a><a href="/it/" hreflang="it" lang="it" data-lang="it"><img class="flag" src="/assets/flags/it.svg" alt="" width="32" height="32">Italiano</a><a href="/pt/" hreflang="pt" lang="pt" data-lang="pt"><img class="flag" src="/assets/flags/pt.svg" alt="" width="32" height="32">Português</a><a href="/nl/" hreflang="nl" lang="nl" data-lang="nl"><img class="flag" src="/assets/flags/nl.svg" alt="" width="32" height="32">Nederlands</a><a href="/zh/" hreflang="zh" lang="zh" data-lang="zh"><img class="flag" src="/assets/flags/zh.svg" alt="" width="32" height="32">中文</a><a href="/hi/" hreflang="hi" lang="hi" data-lang="hi"><img class="flag" src="/assets/flags/hi.svg" alt="" width="32" height="32">हिन्दी</a><a href="/id/" hreflang="id" lang="id" data-lang="id"><img class="flag" src="/assets/flags/id.svg" alt="" width="32" height="32">Bahasa Indonesia</a><a href="/ja/" hreflang="ja" lang="ja" data-lang="ja"><img class="flag" src="/assets/flags/ja.svg" alt="" width="32" height="32">日本語</a><a href="/ko/" hreflang="ko" lang="ko" data-lang="ko"><img class="flag" src="/assets/flags/ko.svg" alt="" width="32" height="32">한국어</a><a href="/ru/" hreflang="ru" lang="ru" data-lang="ru"><img class="flag" src="/assets/flags/ru.svg" alt="" width="32" height="32">Русский</a><a href="/tr/" hreflang="tr" lang="tr" data-lang="tr"><img class="flag" src="/assets/flags/tr.svg" alt="" width="32" height="32">Türkçe</a><a href="/ar/" hreflang="ar" lang="ar" data-lang="ar"><img class="flag" src="/assets/flags/ar.svg" alt="" width="32" height="32">العربية</a><a href="/pl/" hreflang="pl" lang="pl" data-lang="pl"><img class="flag" src="/assets/flags/pl.svg" alt="" width="32" height="32">Polski</a></div></details>
+        <button type="button" class="theme" data-theme-toggle aria-pressed="false" aria-label="Switch to light theme" data-label-to-light="Switch to light theme" data-label-to-dark="Switch to dark theme">
+          <img src="/assets/light_mode.png" width="24" height="24" alt="">
+        </button>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="wrap hero">
+      <div>
+        <h1>Your podcasts, without an account.</h1>
+        <p class="lead">Podavio subscribes to any RSS feed. Playback resumes where you left off, episodes can be kept for offline listening, and the app does not ask for an account.</p>
+        <p class="lead free">Podavio is free software, under the GNU GPL v3.0 only.</p>
+        <p class="version" data-version hidden>Latest version: <span></span></p>
+        <div class="actions">
+          <a class="button" href="/download/">Download</a>
+          <a class="button ghost" href="https://github.com/neosis91/podavio">Source code</a>
+        </div>
+      </div>
+      <img class="wave" src="/assets/icon.svg" width="240" height="88" alt="">
+    </div>
+    <section class="wrap">
+      <h2>What Podavio does</h2>
+      <div class="grid">
+        <article>
+          <h3>Any feed</h3>
+          <p>Search Apple Podcasts, Podcast Index, and fyyd, or paste an RSS address. The listening language follows the phone until you choose one. Subscriptions import and export as OPML.</p>
+        </article>
+        <article>
+          <h3>Offline</h3>
+          <p>Episodes download to the device and play without a network.</p>
+        </article>
+        <article>
+          <h3>The listening queue</h3>
+          <p>Unplayed episodes, favorites, history and a reorderable playlist. Speed, skips and a sleep timer.</p>
+        </article>
+        <article>
+          <h3>Phone and computer</h3>
+          <p>The same library works with a finger or a mouse. Light theme, dark theme, or the system theme. Podavio Web opens that library in the browser, at <a href="https://web.podavio.com">web.podavio.com</a>, after a QR code is scanned.</p>
+        </article>
+      </div>
+    </section>
+    <section class="wrap faq">
+      <h2>FAQ</h2>
+      <details>
+        <summary>What is Podavio?</summary>
+        <p>A podcast player. It follows the RSS feeds you choose, with no required account and no ads in the app.</p>
+      </details>
+      <details>
+        <summary>Do I need an account?</summary>
+        <p>No. Subscriptions stay on the device. A protected feed may ask for that feed’s login, not a Podavio account.</p>
+      </details>
+      <details>
+        <summary>Where can I install it?</summary>
+        <p>The public files are the Android APK, a Wear OS remote for the watch, the Linux AppImage, the Windows installer and the portable archive. macOS and iOS are not offered for download yet.</p>
+      </details>
+      <details>
+        <summary>How do I update?</summary>
+        <p>The app compares the installed version with the latest GitHub release and opens the download page. Install over the current version. Do not uninstall first: the library would go with it.</p>
+      </details>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <nav aria-label="Site map">
+        <a href="/download/">Download</a><a href="/journal/">Journal</a><a href="/about/">About</a><a href="/faq/">FAQ</a><a href="/privacy/">Privacy</a><a href="https://github.com/neosis91/podavio">Source code</a>
+      </nav>
+      <p>Podavio, podcast player.</p>
+      <p class="sponsor">
+        <a href="https://sentry.io/for/open-source/">
+          <img class="sentry for-light" src="/assets/sentry-wordmark-dark.png" alt="Sentry" width="140" height="42">
+          <img class="sentry for-dark" src="/assets/sentry-wordmark-light.png" alt="" width="140" height="42">
+        </a>
+        <span>Sentry sponsors Podavio.</span>
+      </p>
+      <p>GPL-3.0-only</p>
+    </div>
+  </footer>
+  <script src="/js/lang.js"></script>
+  <script src="/js/latest.js"></script>
+  <script src="/js/stats.js"></script>
+</body>
+</html>
