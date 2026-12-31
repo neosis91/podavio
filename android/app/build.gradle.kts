@@ -153,6 +153,14 @@ android {
             path = file("src/main/cpp/CMakeLists.txt")
         }
     }
+
+    packaging {
+        jniLibs {
+            // AGP laisse les .so non compressés. Les compresser réduit l’APK ;
+            // extractNativeLibs reste vrai pour qu’ils soient extraits à l’installation.
+            useLegacyPackaging = true
+        }
+    }
 }
 
 kotlin {

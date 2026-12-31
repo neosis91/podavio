@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/asr_models.dart';
 import '../data/discover_languages.dart';
 import '../data/download_policy.dart';
 import '../data/providers.dart';
@@ -130,6 +131,7 @@ class AppSettings {
     required this.discoverLanguagesPicked,
     required this.discoverLanguagesFromSystem,
     required this.interfaceLanguage,
+    required this.asrModelId,
   });
 
   final ThemeMode themeMode;
@@ -264,6 +266,9 @@ class AppSettings {
   /// Code de langue de l’interface, ou `null` pour suivre le système.
   final String? interfaceLanguage;
 
+  /// Modèle de transcription locale choisi. Parakeet par défaut.
+  final String asrModelId;
+
   AppSettings copyWith({
     ThemeMode? themeMode,
     bool? pureBlack,
@@ -322,6 +327,7 @@ class AppSettings {
     bool? discoverLanguagesFromSystem,
     String? interfaceLanguage,
     bool clearInterfaceLanguage = false,
+    String? asrModelId,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -395,6 +401,7 @@ class AppSettings {
       interfaceLanguage: clearInterfaceLanguage
           ? null
           : (interfaceLanguage ?? this.interfaceLanguage),
+      asrModelId: asrModelId ?? this.asrModelId,
     );
   }
 }
@@ -511,6 +518,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       interfaceLanguage: normalizeInterfaceLanguage(
         preferences.getString('interfaceLanguage'),
       ),
+      asrModelId: normalizeAsrModelId(preferences.getString('asrModelId')),
     );
   }
 
@@ -552,6 +560,14 @@ class SettingsNotifier extends Notifier<AppSettings> {
   static double _volume(double? stored) {
     if (stored == null) return 1;
     return stored.clamp(0.0, 1.0);
+  }
+
+  Future<void> setAsrModelId(String id) async {
+    final normalized = normalizeAsrModelId(id);
+    state = state.copyWith(asrModelId: normalized);
+    await ref
+        .read(sharedPreferencesProvider)
+        .setString('asrModelId', normalized);
   }
 
   Future<void> setInterfaceLanguage(String? code) async {

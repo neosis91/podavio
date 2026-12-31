@@ -5,7 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../player/chapter_merge.dart';
 import 'app_database.dart';
+import 'asr_models.dart';
 import 'cover_service.dart';
+import 'local_transcription.dart';
+import 'model_store.dart';
+import 'pcm_decoder.dart';
 import 'download_notifications.dart';
 import 'status_notifications.dart';
 import 'download_service.dart';
@@ -120,6 +124,49 @@ final chaptersProvider = StreamProvider.family<List<EpisodeChapter>, int>((
   unawaited(ref.watch(feedServiceProvider).ensureChapters(id));
   return ref.watch(databaseProvider).watchChapters(id);
 });
+
+/// Le travail en cours doit rester joignable si le provider est relu.
+LocalTranscription? _liveTranscription;
+
+final localTranscriptionProvider = Provider<LocalTranscription>((ref) {
+  final database = ref.watch(databaseProvider);
+  final live = _liveTranscription;
+  if (live != null && identical(live.database, database)) return live;
+  final created = LocalTranscription(
+    database: database,
+    decoder: const PlatformPcmDecoder(),
+    preferredModelId: () async => ref.read(settingsProvider).asrModelId,
+  );
+  _liveTranscription = created;
+  ref.onDispose(() {
+    unawaited(created.cancelAll());
+    if (identical(_liveTranscription, created)) _liveTranscription = null;
+  });
+  return created;
+});
+
+final transcriptCuesProvider =
+    StreamProvider.family<List<EpisodeTranscriptCue>, int>((ref, id) {
+      return ref.watch(databaseProvider).watchTranscriptCues(id);
+    });
+
+final transcriptMetaProvider = StreamProvider.family<EpisodeTranscript?, int>((
+  ref,
+  id,
+) {
+  return ref.watch(databaseProvider).watchTranscriptMeta(id);
+});
+
+final transcriptRangesProvider =
+    StreamProvider.family<List<EpisodeTranscriptRange>, int>((ref, id) {
+      return ref.watch(databaseProvider).watchTranscriptRanges(id);
+    });
+
+final downloadedAsrModelsProvider = FutureProvider<List<String>>((ref) {
+  return downloadedAsrModelIds();
+});
+
+final asrCatalogProvider = Provider<List<AsrModelSpec>>((ref) => asrCatalog);
 
 /// Passages posés à la main, ou retrouvés à partir d’un de ces passages.
 final activeSkipSegmentsProvider =

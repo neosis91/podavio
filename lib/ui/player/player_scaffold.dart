@@ -16,6 +16,7 @@ import 'queue_sheet_drag.dart';
 import 'player_now_playing.dart';
 import 'player_panel.dart';
 import 'player_sheets.dart';
+import 'transcript_panel.dart';
 
 class _CoverToneKey {
   const _CoverToneKey(this.path, this.url, this.username, this.password);
@@ -165,9 +166,8 @@ class PlayerPage extends ConsumerWidget {
             ],
     );
 
-    final showPlaylist =
-        ref.watch(playerPanelProvider) == PlayerPanel.playlist && !carMode;
-    final blockBack = showPlaylist || (embedded && expanded);
+    final panel = ref.watch(playerPanelProvider);
+    final blockBack = panel != PlayerPanel.cover || (embedded && expanded);
     return _CoverBackdrop(
       tone: tone,
       fallback: fallback,
@@ -197,15 +197,22 @@ class PlayerPage extends ConsumerWidget {
                 builder: (context, constraints) {
                   // Pendant l’expansion, la hauteur est trop faible pour la barre transport.
                   final showTransport = constraints.maxHeight >= 200;
-                  return Column(
+                  final scrollTranscript = !carMode && showTransport;
+                  final player = Column(
                     children: [
                       Expanded(
                         child: _PageCollapseDrag(
-                          immediate: true,
-                          onDragStart: onHeaderDragStart,
-                          onDragUpdate: onHeaderDragUpdate,
-                          onDragEnd: onHeaderDragEnd,
-                          onDragCancel: onHeaderDragCancel,
+                          immediate: !scrollTranscript,
+                          onDragStart: scrollTranscript
+                              ? null
+                              : onHeaderDragStart,
+                          onDragUpdate: scrollTranscript
+                              ? null
+                              : onHeaderDragUpdate,
+                          onDragEnd: scrollTranscript ? null : onHeaderDragEnd,
+                          onDragCancel: scrollTranscript
+                              ? null
+                              : onHeaderDragCancel,
                           child: Align(
                             alignment: Alignment.topCenter,
                             child: ConstrainedBox(
@@ -233,11 +240,22 @@ class PlayerPage extends ConsumerWidget {
                         ),
                     ],
                   );
+                  if (!scrollTranscript) return player;
+                  return PlayerTranscriptScroll(
+                    player: player,
+                    episodeId: episodeId,
+                    card: TranscriptPreviewCard(episodeId: episodeId),
+                    onDragStart: onHeaderDragStart,
+                    onDragUpdate: onHeaderDragUpdate,
+                    onDragEnd: onHeaderDragEnd,
+                    onDragCancel: onHeaderDragCancel,
+                  );
                 },
               ),
             ),
             if (!carMode)
               _QueueSheet(background: tone?.background, themed: !tintFromCover),
+            if (!carMode) TranscriptFullscreenHost(episodeId: episodeId),
           ],
         ),
       ),
@@ -651,6 +669,148 @@ class _CollapseButton extends StatelessWidget {
       color: PlayerHeaderInk.of(context),
       onPressed: onPressed,
       icon: const SkipIcon.collapse(size: 26),
+    );
+  }
+}
+
+/// Haut de la carte visible sans défiler : l’en-tête et un peu de la première ligne.
+double transcriptCardPeek(TextScaler textScaler) {
+  return textScaler.scale(72).clamp(48.0, 96.0);
+}
+
+/// Première page du grand lecteur, puis la carte de transcription.
+///
+/// Le lecteur laisse [peek] pour le haut de la carte. En haut du défilement,
+/// un glissement vers le bas réduit encore le lecteur.
+class PlayerTranscriptScroll extends StatefulWidget {
+  const PlayerTranscriptScroll({
+    super.key,
+    required this.player,
+    required this.card,
+    this.episodeId,
+    this.peek,
+    this.onDragStart,
+    this.onDragUpdate,
+    this.onDragEnd,
+    this.onDragCancel,
+  });
+
+  final Widget player;
+  final Widget card;
+
+  /// Un nouvel épisode ramène le lecteur en haut.
+  final int? episodeId;
+
+  /// Espace laissé sous les commandes. Absent : calculé selon l’échelle du texte.
+  final double? peek;
+  final GestureDragStartCallback? onDragStart;
+  final GestureDragUpdateCallback? onDragUpdate;
+  final GestureDragEndCallback? onDragEnd;
+  final GestureDragCancelCallback? onDragCancel;
+
+  @override
+  State<PlayerTranscriptScroll> createState() => _PlayerTranscriptScrollState();
+}
+
+class _PlayerTranscriptScrollState extends State<PlayerTranscriptScroll> {
+  final _scroll = ScrollController(keepScrollOffset: false);
+  var _collapsing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _resetToTop();
+  }
+
+  @override
+  void didUpdateWidget(covariant PlayerTranscriptScroll oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.episodeId != oldWidget.episodeId) _resetToTop();
+  }
+
+  /// Le grand lecteur s’ouvre toujours en haut. Le suivi de la carte
+  /// ne doit pas déplacer ce défilement.
+  void _resetToTop() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      if (_scroll.offset != 0) _scroll.jumpTo(0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth != 0 || widget.onDragUpdate == null) return false;
+    if (notification is OverscrollNotification &&
+        notification.dragDetails != null &&
+        notification.metrics.extentBefore <= 0 &&
+        notification.overscroll < 0) {
+      final details = notification.dragDetails!;
+      if (!_collapsing) {
+        _collapsing = true;
+        widget.onDragStart?.call(
+          DragStartDetails(
+            globalPosition: details.globalPosition,
+            localPosition: details.localPosition,
+          ),
+        );
+      }
+      widget.onDragUpdate?.call(details);
+    }
+    if (notification is ScrollEndNotification && _collapsing) {
+      _collapsing = false;
+      widget.onDragEnd?.call(
+        DragEndDetails(
+          velocity: notification.dragDetails?.velocity ?? Velocity.zero,
+          primaryVelocity:
+              notification.dragDetails?.primaryVelocity ??
+              notification.dragDetails?.velocity.pixelsPerSecond.dy,
+        ),
+      );
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wanted =
+            widget.peek ?? transcriptCardPeek(MediaQuery.textScalerOf(context));
+        final peek = constraints.maxHeight >= wanted + 240 ? wanted : 0.0;
+        return NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: SingleChildScrollView(
+            key: const ValueKey('player-transcript-scroll'),
+            controller: _scroll,
+            primary: false,
+            physics: const ClampingScrollPhysics(),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: constraints.maxHeight - peek,
+                  width: constraints.maxWidth,
+                  child: widget.player,
+                ),
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: widget.card,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

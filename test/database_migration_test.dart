@@ -440,4 +440,130 @@ void main() {
     expect(dismissed.single.kind, SkipSegmentKind.ad);
     expect(await _userVersion(reopened), reopened.schemaVersion);
   });
+
+  test('upgrades a v28 file to transcript tables', () async {
+    final dir = await Directory.systemTemp.createTemp('podavio-migration-v28');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/podavio.sqlite');
+
+    final created = AppDatabase(NativeDatabase(file));
+    await created.customSelect('SELECT 1').get();
+    await created.customStatement('PRAGMA foreign_keys = OFF');
+    await created.customStatement('DROP TABLE episode_transcript_cues');
+    await created.customStatement('DROP TABLE episode_transcript_ranges');
+    await created.customStatement('DROP TABLE episode_transcripts');
+    await created.customStatement('ALTER TABLE podcasts DROP COLUMN language');
+    await created.customStatement(
+      'ALTER TABLE episodes DROP COLUMN transcripts_json',
+    );
+    await created.customStatement(
+      'ALTER TABLE episodes DROP COLUMN transcript_fetched',
+    );
+    await created.customStatement('PRAGMA user_version = 28');
+    await created.close();
+
+    final reopened = AppDatabase(NativeDatabase(file));
+    addTearDown(reopened.close);
+    await reopened.customSelect('SELECT language FROM podcasts').get();
+    await reopened
+        .customSelect(
+          'SELECT transcripts_json, transcript_fetched FROM episodes',
+        )
+        .get();
+    await reopened
+        .customSelect('SELECT episode_id FROM episode_transcripts')
+        .get();
+    expect(await _userVersion(reopened), reopened.schemaVersion);
+  });
+
+  test('v29 drops drifted local cues and keeps feed transcripts', () async {
+    final dir = await Directory.systemTemp.createTemp('podavio-migration-v29');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/podavio.sqlite');
+
+    final created = AppDatabase(NativeDatabase(file));
+    final localPodcast = (await created.saveFeed(
+      FeedDraft(
+        feedUrl: 'https://example.com/local.xml',
+        title: 'Local',
+        author: 'A',
+        description: '',
+        episodes: [
+          EpisodeDraft(
+            guid: 'local-1',
+            title: 'Local episode',
+            description: '',
+            audioUrl: 'https://example.com/local.mp3',
+            durationSeconds: 60,
+          ),
+        ],
+      ),
+    )).podcastId;
+    final feedPodcast = (await created.saveFeed(
+      FeedDraft(
+        feedUrl: 'https://example.com/feed.xml',
+        title: 'Feed',
+        author: 'A',
+        description: '',
+        episodes: [
+          EpisodeDraft(
+            guid: 'feed-1',
+            title: 'Feed episode',
+            description: '',
+            audioUrl: 'https://example.com/feed.mp3',
+            durationSeconds: 60,
+          ),
+        ],
+      ),
+    )).podcastId;
+    final localId = (await created.watchEpisodes(podcastId: localPodcast).first)
+        .single
+        .episode
+        .id;
+    final feedId = (await created.watchEpisodes(podcastId: feedPodcast).first)
+        .single
+        .episode
+        .id;
+    await created.appendLocalTranscript(
+      episodeId: localId,
+      cues: [
+        EpisodeTranscriptCuesCompanion.insert(
+          episodeId: localId,
+          startMs: 0,
+          endMs: 28000,
+          body: 'drifted',
+        ),
+      ],
+      startMs: 0,
+      endMs: 20000,
+      modelId: 'parakeet',
+    );
+    await created.upsertTranscriptMeta(
+      episodeId: localId,
+      source: 'local',
+      status: 'ready',
+      progressPermille: 1000,
+    );
+    await created.replaceFeedTranscript(
+      episodeId: feedId,
+      cues: [
+        EpisodeTranscriptCuesCompanion.insert(
+          episodeId: feedId,
+          startMs: 0,
+          endMs: 1000,
+          body: 'feed',
+        ),
+      ],
+      durationMs: 60000,
+    );
+    await created.customStatement('PRAGMA user_version = 29');
+    await created.close();
+
+    final reopened = AppDatabase(NativeDatabase(file));
+    addTearDown(reopened.close);
+    expect(await reopened.transcriptCues(localId), isEmpty);
+    expect(await reopened.transcriptRanges(localId), isEmpty);
+    expect((await reopened.transcriptCues(feedId)).single.body, 'feed');
+    expect(await _userVersion(reopened), reopened.schemaVersion);
+  });
 }

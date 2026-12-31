@@ -9,6 +9,7 @@ import '../data/activity_messages.dart';
 import '../data/automatic_downloads.dart';
 import '../data/download_controller.dart';
 import '../data/providers.dart';
+import '../data/transcript_vtt.dart';
 import '../data/status_notifications.dart';
 import '../settings/settings_controller.dart';
 import 'gpodder_client.dart';
@@ -332,10 +333,14 @@ class SyncController extends Notifier<SyncStatus> {
         if (addedQueue.contains(url)) continue;
         final existing = await database.findByFeedUrl(url);
         if (existing == null || !existing.subscribed) continue;
-        final episodeIds = [
-          for (final episode in await database.episodesForPodcast(existing.id))
-            episode.id,
-        ];
+        final episodes = await database.episodesForPodcast(existing.id);
+        final episodeIds = [for (final episode in episodes) episode.id];
+        for (final episode in episodes) {
+          await deleteEpisodeVtt(
+            episodeId: episode.id,
+            downloadPath: episode.downloadPath,
+          );
+        }
         final paths = await database.deletePodcast(existing.id);
         final downloads = ref.read(downloadServiceProvider);
         await downloads.deleteFiles(paths);

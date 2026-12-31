@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'chapters_parser.dart';
 import 'listening_activity.dart';
+import 'transcript_feed.dart';
 
 class FeedDraft {
   const FeedDraft({
@@ -15,6 +16,7 @@ class FeedDraft {
     this.persons = const [],
     this.funding = const [],
     this.categories = const [],
+    this.language,
   });
 
   final String feedUrl;
@@ -29,6 +31,9 @@ class FeedDraft {
   /// Genres lus dans le flux. Une liste vide veut dire « lu, aucun genre ».
   final List<String> categories;
   final List<EpisodeDraft> episodes;
+
+  /// Langue du flux (`<language>`).
+  final String? language;
 }
 
 /// Personne du flux (`podcast:person`).
@@ -176,6 +181,7 @@ class EpisodeDraft {
     this.imageUrl,
     this.chaptersUrl,
     this.chapters = const [],
+    this.transcripts = const [],
   });
 
   final String guid;
@@ -188,6 +194,7 @@ class EpisodeDraft {
   final String? imageUrl;
   final String? chaptersUrl;
   final List<ChapterDraft> chapters;
+  final List<FeedTranscriptRef> transcripts;
 }
 
 class SubscribeResult {

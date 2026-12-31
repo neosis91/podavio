@@ -3,6 +3,7 @@ import 'package:podcast_search/podcast_search.dart' as remote;
 import 'app_database.dart';
 import 'catalog_categories.dart';
 import 'chapter_loader.dart';
+import 'transcript_loader.dart';
 import 'discover_catalog.dart';
 import 'discover_hit.dart';
 import 'discover_languages.dart';
@@ -49,11 +50,13 @@ class FeedService {
     _catalog = DiscoverCatalog(database);
     _refresh = FeedRefresh(database, _catalog);
     _chapters = ChapterLoader(database);
+    _transcripts = TranscriptLoader(database);
   }
 
   late final DiscoverCatalog _catalog;
   late final FeedRefresh _refresh;
   late final ChapterLoader _chapters;
+  late final TranscriptLoader _transcripts;
 
   Future<SubscribeResult> subscribe(
     String rawUrl, {
@@ -202,6 +205,13 @@ class FeedService {
   /// Charge et mémorise les chapitres Podcast Index d’un épisode (lazy).
   Future<void> ensureChapters(int episodeId) =>
       _chapters.ensureChapters(episodeId);
+
+  bool transcriptsRecentlyFailed(int episodeId) =>
+      _transcripts.recentlyFailed(episodeId);
+
+  /// Charge le fichier `<podcast:transcript>` une fois la vue ouverte.
+  Future<void> ensureFeedTranscript(int episodeId) =>
+      _transcripts.ensureFeedTranscript(episodeId);
 }
 
 String describeFeedError(Object error) {

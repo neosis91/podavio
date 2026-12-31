@@ -14,6 +14,7 @@ import 'feed_text.dart';
 import 'http_auth.dart';
 import 'models.dart';
 import 'spotify_feed.dart';
+import 'transcript_feed.dart';
 
 /// Abonnement et rafraîchissement des flux RSS.
 class FeedRefresh {
@@ -197,6 +198,8 @@ class FeedRefresh {
         loaded.podcast,
         categories: loaded.categories,
         pscByKey: pscByKey,
+        transcriptsByKey: loaded.transcriptsByKey,
+        language: loaded.language,
       ),
       subscribed: subscribed,
       keepUpdated: keepUpdated,
@@ -211,11 +214,15 @@ class FeedRefresh {
     return saved;
   }
 
-  Future<({remote.Podcast podcast, List<String> categories})> _loadRemoteFeed(
-    String url, {
-    String? username,
-    String? password,
-  }) async {
+  Future<
+    ({
+      remote.Podcast podcast,
+      List<String> categories,
+      Map<String, List<FeedTranscriptRef>> transcriptsByKey,
+      String? language,
+    })
+  >
+  _loadRemoteFeed(String url, {String? username, String? password}) async {
     final headers = podcastRequestHeaders(
       userAgent: podavioUserAgent,
       username: username,
@@ -256,12 +263,19 @@ class FeedRefresh {
       contentType: response.headers['content-type'],
     );
     final categories = rssChannelCategories(document);
+    final transcriptsByKey = parsePodcastTranscriptsByItem(document);
+    final language = rssChannelLanguage(document);
     final directory = await Directory.systemTemp.createTemp('podavio-feed-');
     try {
       final file = File('${directory.path}/feed.xml');
       await file.writeAsString(document);
       final podcast = await remote.Feed.loadFeedFile(file: file.path);
-      return (podcast: podcast, categories: categories);
+      return (
+        podcast: podcast,
+        categories: categories,
+        transcriptsByKey: transcriptsByKey,
+        language: language,
+      );
     } finally {
       await directory.delete(recursive: true);
     }
@@ -302,6 +316,8 @@ class FeedRefresh {
     remote.Podcast podcast, {
     List<String> categories = const [],
     Map<String, List<ChapterDraft>> pscByKey = const {},
+    Map<String, List<FeedTranscriptRef>> transcriptsByKey = const {},
+    String? language,
   }) {
     final episodes = <EpisodeDraft>[];
     for (final episode in podcast.episodes) {
@@ -311,6 +327,10 @@ class FeedRefresh {
       final notes = _notes(episode);
       final chapters =
           pscByKey[guid] ?? pscByKey[audioUrl] ?? const <ChapterDraft>[];
+      final transcripts =
+          transcriptsByKey[guid] ??
+          transcriptsByKey[audioUrl] ??
+          const <FeedTranscriptRef>[];
       episodes.add(
         EpisodeDraft(
           guid: guid,
@@ -325,6 +345,7 @@ class FeedRefresh {
           imageUrl: _blankToNull(episode.imageUrl),
           chaptersUrl: _blankToNull(episode.chapters?.url),
           chapters: chapters,
+          transcripts: transcripts,
         ),
       );
     }
@@ -364,6 +385,7 @@ class FeedRefresh {
       persons: persons,
       funding: funding,
       categories: categories,
+      language: language,
       episodes: episodes,
     );
   }

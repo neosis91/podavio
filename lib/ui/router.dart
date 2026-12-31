@@ -24,6 +24,8 @@ class AppRoutes {
   static const playback = '/playback';
   static const downloadSettings = '/download-settings';
   static const analysisSettings = '/analysis-settings';
+  static const transcriptionSettings = '/transcription-settings';
+  static const transcriptionManagement = '/transcription-management';
   static const skipKinds = '/analysis-settings/kinds';
   static const automaticDownloads = '/download-settings/automatic';
   static const network = '/network';

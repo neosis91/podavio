@@ -334,6 +334,17 @@ class $PodcastsTable extends Podcasts with TableInfo<$PodcastsTable, Podcast> {
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
+  @override
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+    'language',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -363,6 +374,7 @@ class $PodcastsTable extends Podcasts with TableInfo<$PodcastsTable, Podcast> {
     categoriesJson,
     autoSkipAds,
     autoSkipKinds,
+    language,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -592,6 +604,12 @@ class $PodcastsTable extends Podcasts with TableInfo<$PodcastsTable, Podcast> {
         ),
       );
     }
+    if (data.containsKey('language')) {
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
+    }
     return context;
   }
 
@@ -709,6 +727,10 @@ class $PodcastsTable extends Podcasts with TableInfo<$PodcastsTable, Podcast> {
         DriftSqlType.string,
         data['${effectivePrefix}auto_skip_kinds'],
       )!,
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      ),
     );
   }
 
@@ -774,6 +796,9 @@ class Podcast extends DataClass implements Insertable<Podcast> {
 
   /// JSON : noms de [SkipSegmentKind] sautés quand [autoSkipAds] est actif.
   final String autoSkipKinds;
+
+  /// Langue du flux (`<language>`), pour la transcription locale.
+  final String? language;
   const Podcast({
     required this.id,
     required this.feedUrl,
@@ -802,6 +827,7 @@ class Podcast extends DataClass implements Insertable<Podcast> {
     this.categoriesJson,
     required this.autoSkipAds,
     required this.autoSkipKinds,
+    this.language,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -851,6 +877,9 @@ class Podcast extends DataClass implements Insertable<Podcast> {
     }
     map['auto_skip_ads'] = Variable<bool>(autoSkipAds);
     map['auto_skip_kinds'] = Variable<String>(autoSkipKinds);
+    if (!nullToAbsent || language != null) {
+      map['language'] = Variable<String>(language);
+    }
     return map;
   }
 
@@ -899,6 +928,9 @@ class Podcast extends DataClass implements Insertable<Podcast> {
           : Value(categoriesJson),
       autoSkipAds: Value(autoSkipAds),
       autoSkipKinds: Value(autoSkipKinds),
+      language: language == null && nullToAbsent
+          ? const Value.absent()
+          : Value(language),
     );
   }
 
@@ -937,6 +969,7 @@ class Podcast extends DataClass implements Insertable<Podcast> {
       categoriesJson: serializer.fromJson<String?>(json['categoriesJson']),
       autoSkipAds: serializer.fromJson<bool>(json['autoSkipAds']),
       autoSkipKinds: serializer.fromJson<String>(json['autoSkipKinds']),
+      language: serializer.fromJson<String?>(json['language']),
     );
   }
   @override
@@ -970,6 +1003,7 @@ class Podcast extends DataClass implements Insertable<Podcast> {
       'categoriesJson': serializer.toJson<String?>(categoriesJson),
       'autoSkipAds': serializer.toJson<bool>(autoSkipAds),
       'autoSkipKinds': serializer.toJson<String>(autoSkipKinds),
+      'language': serializer.toJson<String?>(language),
     };
   }
 
@@ -1001,6 +1035,7 @@ class Podcast extends DataClass implements Insertable<Podcast> {
     Value<String?> categoriesJson = const Value.absent(),
     bool? autoSkipAds,
     String? autoSkipKinds,
+    Value<String?> language = const Value.absent(),
   }) => Podcast(
     id: id ?? this.id,
     feedUrl: feedUrl ?? this.feedUrl,
@@ -1035,6 +1070,7 @@ class Podcast extends DataClass implements Insertable<Podcast> {
         : this.categoriesJson,
     autoSkipAds: autoSkipAds ?? this.autoSkipAds,
     autoSkipKinds: autoSkipKinds ?? this.autoSkipKinds,
+    language: language.present ? language.value : this.language,
   );
   Podcast copyWithCompanion(PodcastsCompanion data) {
     return Podcast(
@@ -1101,6 +1137,7 @@ class Podcast extends DataClass implements Insertable<Podcast> {
       autoSkipKinds: data.autoSkipKinds.present
           ? data.autoSkipKinds.value
           : this.autoSkipKinds,
+      language: data.language.present ? data.language.value : this.language,
     );
   }
 
@@ -1133,7 +1170,8 @@ class Podcast extends DataClass implements Insertable<Podcast> {
           ..write('fundingJson: $fundingJson, ')
           ..write('categoriesJson: $categoriesJson, ')
           ..write('autoSkipAds: $autoSkipAds, ')
-          ..write('autoSkipKinds: $autoSkipKinds')
+          ..write('autoSkipKinds: $autoSkipKinds, ')
+          ..write('language: $language')
           ..write(')'))
         .toString();
   }
@@ -1167,6 +1205,7 @@ class Podcast extends DataClass implements Insertable<Podcast> {
     categoriesJson,
     autoSkipAds,
     autoSkipKinds,
+    language,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1198,7 +1237,8 @@ class Podcast extends DataClass implements Insertable<Podcast> {
           other.fundingJson == this.fundingJson &&
           other.categoriesJson == this.categoriesJson &&
           other.autoSkipAds == this.autoSkipAds &&
-          other.autoSkipKinds == this.autoSkipKinds);
+          other.autoSkipKinds == this.autoSkipKinds &&
+          other.language == this.language);
 }
 
 class PodcastsCompanion extends UpdateCompanion<Podcast> {
@@ -1229,6 +1269,7 @@ class PodcastsCompanion extends UpdateCompanion<Podcast> {
   final Value<String?> categoriesJson;
   final Value<bool> autoSkipAds;
   final Value<String> autoSkipKinds;
+  final Value<String?> language;
   const PodcastsCompanion({
     this.id = const Value.absent(),
     this.feedUrl = const Value.absent(),
@@ -1257,6 +1298,7 @@ class PodcastsCompanion extends UpdateCompanion<Podcast> {
     this.categoriesJson = const Value.absent(),
     this.autoSkipAds = const Value.absent(),
     this.autoSkipKinds = const Value.absent(),
+    this.language = const Value.absent(),
   });
   PodcastsCompanion.insert({
     this.id = const Value.absent(),
@@ -1286,6 +1328,7 @@ class PodcastsCompanion extends UpdateCompanion<Podcast> {
     this.categoriesJson = const Value.absent(),
     this.autoSkipAds = const Value.absent(),
     this.autoSkipKinds = const Value.absent(),
+    this.language = const Value.absent(),
   }) : feedUrl = Value(feedUrl),
        title = Value(title),
        subscribedAt = Value(subscribedAt);
@@ -1317,6 +1360,7 @@ class PodcastsCompanion extends UpdateCompanion<Podcast> {
     Expression<String>? categoriesJson,
     Expression<bool>? autoSkipAds,
     Expression<String>? autoSkipKinds,
+    Expression<String>? language,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1347,6 +1391,7 @@ class PodcastsCompanion extends UpdateCompanion<Podcast> {
       if (categoriesJson != null) 'categories_json': categoriesJson,
       if (autoSkipAds != null) 'auto_skip_ads': autoSkipAds,
       if (autoSkipKinds != null) 'auto_skip_kinds': autoSkipKinds,
+      if (language != null) 'language': language,
     });
   }
 
@@ -1378,6 +1423,7 @@ class PodcastsCompanion extends UpdateCompanion<Podcast> {
     Value<String?>? categoriesJson,
     Value<bool>? autoSkipAds,
     Value<String>? autoSkipKinds,
+    Value<String?>? language,
   }) {
     return PodcastsCompanion(
       id: id ?? this.id,
@@ -1407,6 +1453,7 @@ class PodcastsCompanion extends UpdateCompanion<Podcast> {
       categoriesJson: categoriesJson ?? this.categoriesJson,
       autoSkipAds: autoSkipAds ?? this.autoSkipAds,
       autoSkipKinds: autoSkipKinds ?? this.autoSkipKinds,
+      language: language ?? this.language,
     );
   }
 
@@ -1494,6 +1541,9 @@ class PodcastsCompanion extends UpdateCompanion<Podcast> {
     if (autoSkipKinds.present) {
       map['auto_skip_kinds'] = Variable<String>(autoSkipKinds.value);
     }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
+    }
     return map;
   }
 
@@ -1526,7 +1576,8 @@ class PodcastsCompanion extends UpdateCompanion<Podcast> {
           ..write('fundingJson: $fundingJson, ')
           ..write('categoriesJson: $categoriesJson, ')
           ..write('autoSkipAds: $autoSkipAds, ')
-          ..write('autoSkipKinds: $autoSkipKinds')
+          ..write('autoSkipKinds: $autoSkipKinds, ')
+          ..write('language: $language')
           ..write(')'))
         .toString();
   }
@@ -1793,6 +1844,32 @@ class $EpisodesTable extends Episodes with TableInfo<$EpisodesTable, Episode> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _transcriptsJsonMeta = const VerificationMeta(
+    'transcriptsJson',
+  );
+  @override
+  late final GeneratedColumn<String> transcriptsJson = GeneratedColumn<String>(
+    'transcripts_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transcriptFetchedMeta = const VerificationMeta(
+    'transcriptFetched',
+  );
+  @override
+  late final GeneratedColumn<bool> transcriptFetched = GeneratedColumn<bool>(
+    'transcript_fetched',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("transcript_fetched" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1817,6 +1894,8 @@ class $EpisodesTable extends Episodes with TableInfo<$EpisodesTable, Episode> {
     downloadedAt,
     chaptersUrl,
     chaptersFetched,
+    transcriptsJson,
+    transcriptFetched,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1991,6 +2070,24 @@ class $EpisodesTable extends Episodes with TableInfo<$EpisodesTable, Episode> {
         ),
       );
     }
+    if (data.containsKey('transcripts_json')) {
+      context.handle(
+        _transcriptsJsonMeta,
+        transcriptsJson.isAcceptableOrUnknown(
+          data['transcripts_json']!,
+          _transcriptsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('transcript_fetched')) {
+      context.handle(
+        _transcriptFetchedMeta,
+        transcriptFetched.isAcceptableOrUnknown(
+          data['transcript_fetched']!,
+          _transcriptFetchedMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2092,6 +2189,14 @@ class $EpisodesTable extends Episodes with TableInfo<$EpisodesTable, Episode> {
         DriftSqlType.bool,
         data['${effectivePrefix}chapters_fetched'],
       )!,
+      transcriptsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transcripts_json'],
+      ),
+      transcriptFetched: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}transcript_fetched'],
+      )!,
     );
   }
 
@@ -2128,6 +2233,10 @@ class Episode extends DataClass implements Insertable<Episode> {
   final DateTime? downloadedAt;
   final String? chaptersUrl;
   final bool chaptersFetched;
+
+  /// Pistes `<podcast:transcript>` du flux, JSON.
+  final String? transcriptsJson;
+  final bool transcriptFetched;
   const Episode({
     required this.id,
     required this.podcastId,
@@ -2151,6 +2260,8 @@ class Episode extends DataClass implements Insertable<Episode> {
     this.downloadedAt,
     this.chaptersUrl,
     required this.chaptersFetched,
+    this.transcriptsJson,
+    required this.transcriptFetched,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2199,6 +2310,10 @@ class Episode extends DataClass implements Insertable<Episode> {
       map['chapters_url'] = Variable<String>(chaptersUrl);
     }
     map['chapters_fetched'] = Variable<bool>(chaptersFetched);
+    if (!nullToAbsent || transcriptsJson != null) {
+      map['transcripts_json'] = Variable<String>(transcriptsJson);
+    }
+    map['transcript_fetched'] = Variable<bool>(transcriptFetched);
     return map;
   }
 
@@ -2248,6 +2363,10 @@ class Episode extends DataClass implements Insertable<Episode> {
           ? const Value.absent()
           : Value(chaptersUrl),
       chaptersFetched: Value(chaptersFetched),
+      transcriptsJson: transcriptsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transcriptsJson),
+      transcriptFetched: Value(transcriptFetched),
     );
   }
 
@@ -2279,6 +2398,8 @@ class Episode extends DataClass implements Insertable<Episode> {
       downloadedAt: serializer.fromJson<DateTime?>(json['downloadedAt']),
       chaptersUrl: serializer.fromJson<String?>(json['chaptersUrl']),
       chaptersFetched: serializer.fromJson<bool>(json['chaptersFetched']),
+      transcriptsJson: serializer.fromJson<String?>(json['transcriptsJson']),
+      transcriptFetched: serializer.fromJson<bool>(json['transcriptFetched']),
     );
   }
   @override
@@ -2307,6 +2428,8 @@ class Episode extends DataClass implements Insertable<Episode> {
       'downloadedAt': serializer.toJson<DateTime?>(downloadedAt),
       'chaptersUrl': serializer.toJson<String?>(chaptersUrl),
       'chaptersFetched': serializer.toJson<bool>(chaptersFetched),
+      'transcriptsJson': serializer.toJson<String?>(transcriptsJson),
+      'transcriptFetched': serializer.toJson<bool>(transcriptFetched),
     };
   }
 
@@ -2333,6 +2456,8 @@ class Episode extends DataClass implements Insertable<Episode> {
     Value<DateTime?> downloadedAt = const Value.absent(),
     Value<String?> chaptersUrl = const Value.absent(),
     bool? chaptersFetched,
+    Value<String?> transcriptsJson = const Value.absent(),
+    bool? transcriptFetched,
   }) => Episode(
     id: id ?? this.id,
     podcastId: podcastId ?? this.podcastId,
@@ -2358,6 +2483,10 @@ class Episode extends DataClass implements Insertable<Episode> {
     downloadedAt: downloadedAt.present ? downloadedAt.value : this.downloadedAt,
     chaptersUrl: chaptersUrl.present ? chaptersUrl.value : this.chaptersUrl,
     chaptersFetched: chaptersFetched ?? this.chaptersFetched,
+    transcriptsJson: transcriptsJson.present
+        ? transcriptsJson.value
+        : this.transcriptsJson,
+    transcriptFetched: transcriptFetched ?? this.transcriptFetched,
   );
   Episode copyWithCompanion(EpisodesCompanion data) {
     return Episode(
@@ -2403,6 +2532,12 @@ class Episode extends DataClass implements Insertable<Episode> {
       chaptersFetched: data.chaptersFetched.present
           ? data.chaptersFetched.value
           : this.chaptersFetched,
+      transcriptsJson: data.transcriptsJson.present
+          ? data.transcriptsJson.value
+          : this.transcriptsJson,
+      transcriptFetched: data.transcriptFetched.present
+          ? data.transcriptFetched.value
+          : this.transcriptFetched,
     );
   }
 
@@ -2430,7 +2565,9 @@ class Episode extends DataClass implements Insertable<Episode> {
           ..write('lastPlayedAt: $lastPlayedAt, ')
           ..write('downloadedAt: $downloadedAt, ')
           ..write('chaptersUrl: $chaptersUrl, ')
-          ..write('chaptersFetched: $chaptersFetched')
+          ..write('chaptersFetched: $chaptersFetched, ')
+          ..write('transcriptsJson: $transcriptsJson, ')
+          ..write('transcriptFetched: $transcriptFetched')
           ..write(')'))
         .toString();
   }
@@ -2459,6 +2596,8 @@ class Episode extends DataClass implements Insertable<Episode> {
     downloadedAt,
     chaptersUrl,
     chaptersFetched,
+    transcriptsJson,
+    transcriptFetched,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -2485,7 +2624,9 @@ class Episode extends DataClass implements Insertable<Episode> {
           other.lastPlayedAt == this.lastPlayedAt &&
           other.downloadedAt == this.downloadedAt &&
           other.chaptersUrl == this.chaptersUrl &&
-          other.chaptersFetched == this.chaptersFetched);
+          other.chaptersFetched == this.chaptersFetched &&
+          other.transcriptsJson == this.transcriptsJson &&
+          other.transcriptFetched == this.transcriptFetched);
 }
 
 class EpisodesCompanion extends UpdateCompanion<Episode> {
@@ -2511,6 +2652,8 @@ class EpisodesCompanion extends UpdateCompanion<Episode> {
   final Value<DateTime?> downloadedAt;
   final Value<String?> chaptersUrl;
   final Value<bool> chaptersFetched;
+  final Value<String?> transcriptsJson;
+  final Value<bool> transcriptFetched;
   const EpisodesCompanion({
     this.id = const Value.absent(),
     this.podcastId = const Value.absent(),
@@ -2534,6 +2677,8 @@ class EpisodesCompanion extends UpdateCompanion<Episode> {
     this.downloadedAt = const Value.absent(),
     this.chaptersUrl = const Value.absent(),
     this.chaptersFetched = const Value.absent(),
+    this.transcriptsJson = const Value.absent(),
+    this.transcriptFetched = const Value.absent(),
   });
   EpisodesCompanion.insert({
     this.id = const Value.absent(),
@@ -2558,6 +2703,8 @@ class EpisodesCompanion extends UpdateCompanion<Episode> {
     this.downloadedAt = const Value.absent(),
     this.chaptersUrl = const Value.absent(),
     this.chaptersFetched = const Value.absent(),
+    this.transcriptsJson = const Value.absent(),
+    this.transcriptFetched = const Value.absent(),
   }) : podcastId = Value(podcastId),
        guid = Value(guid),
        title = Value(title),
@@ -2585,6 +2732,8 @@ class EpisodesCompanion extends UpdateCompanion<Episode> {
     Expression<DateTime>? downloadedAt,
     Expression<String>? chaptersUrl,
     Expression<bool>? chaptersFetched,
+    Expression<String>? transcriptsJson,
+    Expression<bool>? transcriptFetched,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2609,6 +2758,8 @@ class EpisodesCompanion extends UpdateCompanion<Episode> {
       if (downloadedAt != null) 'downloaded_at': downloadedAt,
       if (chaptersUrl != null) 'chapters_url': chaptersUrl,
       if (chaptersFetched != null) 'chapters_fetched': chaptersFetched,
+      if (transcriptsJson != null) 'transcripts_json': transcriptsJson,
+      if (transcriptFetched != null) 'transcript_fetched': transcriptFetched,
     });
   }
 
@@ -2635,6 +2786,8 @@ class EpisodesCompanion extends UpdateCompanion<Episode> {
     Value<DateTime?>? downloadedAt,
     Value<String?>? chaptersUrl,
     Value<bool>? chaptersFetched,
+    Value<String?>? transcriptsJson,
+    Value<bool>? transcriptFetched,
   }) {
     return EpisodesCompanion(
       id: id ?? this.id,
@@ -2659,6 +2812,8 @@ class EpisodesCompanion extends UpdateCompanion<Episode> {
       downloadedAt: downloadedAt ?? this.downloadedAt,
       chaptersUrl: chaptersUrl ?? this.chaptersUrl,
       chaptersFetched: chaptersFetched ?? this.chaptersFetched,
+      transcriptsJson: transcriptsJson ?? this.transcriptsJson,
+      transcriptFetched: transcriptFetched ?? this.transcriptFetched,
     );
   }
 
@@ -2731,6 +2886,12 @@ class EpisodesCompanion extends UpdateCompanion<Episode> {
     if (chaptersFetched.present) {
       map['chapters_fetched'] = Variable<bool>(chaptersFetched.value);
     }
+    if (transcriptsJson.present) {
+      map['transcripts_json'] = Variable<String>(transcriptsJson.value);
+    }
+    if (transcriptFetched.present) {
+      map['transcript_fetched'] = Variable<bool>(transcriptFetched.value);
+    }
     return map;
   }
 
@@ -2758,7 +2919,9 @@ class EpisodesCompanion extends UpdateCompanion<Episode> {
           ..write('lastPlayedAt: $lastPlayedAt, ')
           ..write('downloadedAt: $downloadedAt, ')
           ..write('chaptersUrl: $chaptersUrl, ')
-          ..write('chaptersFetched: $chaptersFetched')
+          ..write('chaptersFetched: $chaptersFetched, ')
+          ..write('transcriptsJson: $transcriptsJson, ')
+          ..write('transcriptFetched: $transcriptFetched')
           ..write(')'))
         .toString();
   }
@@ -6878,6 +7041,1362 @@ class LearnedNetworkStingsCompanion
   }
 }
 
+class $EpisodeTranscriptsTable extends EpisodeTranscripts
+    with TableInfo<$EpisodeTranscriptsTable, EpisodeTranscript> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EpisodeTranscriptsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _episodeIdMeta = const VerificationMeta(
+    'episodeId',
+  );
+  @override
+  late final GeneratedColumn<int> episodeId = GeneratedColumn<int>(
+    'episode_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES episodes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
+  @override
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+    'language',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _modelIdMeta = const VerificationMeta(
+    'modelId',
+  );
+  @override
+  late final GeneratedColumn<String> modelId = GeneratedColumn<String>(
+    'model_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _progressPermilleMeta = const VerificationMeta(
+    'progressPermille',
+  );
+  @override
+  late final GeneratedColumn<int> progressPermille = GeneratedColumn<int>(
+    'progress_permille',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _errorMeta = const VerificationMeta('error');
+  @override
+  late final GeneratedColumn<String> error = GeneratedColumn<String>(
+    'error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    episodeId,
+    source,
+    status,
+    language,
+    modelId,
+    progressPermille,
+    error,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'episode_transcripts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EpisodeTranscript> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('episode_id')) {
+      context.handle(
+        _episodeIdMeta,
+        episodeId.isAcceptableOrUnknown(data['episode_id']!, _episodeIdMeta),
+      );
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('language')) {
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
+    }
+    if (data.containsKey('model_id')) {
+      context.handle(
+        _modelIdMeta,
+        modelId.isAcceptableOrUnknown(data['model_id']!, _modelIdMeta),
+      );
+    }
+    if (data.containsKey('progress_permille')) {
+      context.handle(
+        _progressPermilleMeta,
+        progressPermille.isAcceptableOrUnknown(
+          data['progress_permille']!,
+          _progressPermilleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('error')) {
+      context.handle(
+        _errorMeta,
+        error.isAcceptableOrUnknown(data['error']!, _errorMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {episodeId};
+  @override
+  EpisodeTranscript map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EpisodeTranscript(
+      episodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}episode_id'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      ),
+      modelId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model_id'],
+      ),
+      progressPermille: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}progress_permille'],
+      )!,
+      error: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $EpisodeTranscriptsTable createAlias(String alias) {
+    return $EpisodeTranscriptsTable(attachedDatabase, alias);
+  }
+}
+
+class EpisodeTranscript extends DataClass
+    implements Insertable<EpisodeTranscript> {
+  final int episodeId;
+  final String source;
+  final String status;
+  final String? language;
+  final String? modelId;
+  final int progressPermille;
+  final String? error;
+  final DateTime updatedAt;
+  const EpisodeTranscript({
+    required this.episodeId,
+    required this.source,
+    required this.status,
+    this.language,
+    this.modelId,
+    required this.progressPermille,
+    this.error,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['episode_id'] = Variable<int>(episodeId);
+    map['source'] = Variable<String>(source);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || language != null) {
+      map['language'] = Variable<String>(language);
+    }
+    if (!nullToAbsent || modelId != null) {
+      map['model_id'] = Variable<String>(modelId);
+    }
+    map['progress_permille'] = Variable<int>(progressPermille);
+    if (!nullToAbsent || error != null) {
+      map['error'] = Variable<String>(error);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  EpisodeTranscriptsCompanion toCompanion(bool nullToAbsent) {
+    return EpisodeTranscriptsCompanion(
+      episodeId: Value(episodeId),
+      source: Value(source),
+      status: Value(status),
+      language: language == null && nullToAbsent
+          ? const Value.absent()
+          : Value(language),
+      modelId: modelId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modelId),
+      progressPermille: Value(progressPermille),
+      error: error == null && nullToAbsent
+          ? const Value.absent()
+          : Value(error),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory EpisodeTranscript.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EpisodeTranscript(
+      episodeId: serializer.fromJson<int>(json['episodeId']),
+      source: serializer.fromJson<String>(json['source']),
+      status: serializer.fromJson<String>(json['status']),
+      language: serializer.fromJson<String?>(json['language']),
+      modelId: serializer.fromJson<String?>(json['modelId']),
+      progressPermille: serializer.fromJson<int>(json['progressPermille']),
+      error: serializer.fromJson<String?>(json['error']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'episodeId': serializer.toJson<int>(episodeId),
+      'source': serializer.toJson<String>(source),
+      'status': serializer.toJson<String>(status),
+      'language': serializer.toJson<String?>(language),
+      'modelId': serializer.toJson<String?>(modelId),
+      'progressPermille': serializer.toJson<int>(progressPermille),
+      'error': serializer.toJson<String?>(error),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  EpisodeTranscript copyWith({
+    int? episodeId,
+    String? source,
+    String? status,
+    Value<String?> language = const Value.absent(),
+    Value<String?> modelId = const Value.absent(),
+    int? progressPermille,
+    Value<String?> error = const Value.absent(),
+    DateTime? updatedAt,
+  }) => EpisodeTranscript(
+    episodeId: episodeId ?? this.episodeId,
+    source: source ?? this.source,
+    status: status ?? this.status,
+    language: language.present ? language.value : this.language,
+    modelId: modelId.present ? modelId.value : this.modelId,
+    progressPermille: progressPermille ?? this.progressPermille,
+    error: error.present ? error.value : this.error,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  EpisodeTranscript copyWithCompanion(EpisodeTranscriptsCompanion data) {
+    return EpisodeTranscript(
+      episodeId: data.episodeId.present ? data.episodeId.value : this.episodeId,
+      source: data.source.present ? data.source.value : this.source,
+      status: data.status.present ? data.status.value : this.status,
+      language: data.language.present ? data.language.value : this.language,
+      modelId: data.modelId.present ? data.modelId.value : this.modelId,
+      progressPermille: data.progressPermille.present
+          ? data.progressPermille.value
+          : this.progressPermille,
+      error: data.error.present ? data.error.value : this.error,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpisodeTranscript(')
+          ..write('episodeId: $episodeId, ')
+          ..write('source: $source, ')
+          ..write('status: $status, ')
+          ..write('language: $language, ')
+          ..write('modelId: $modelId, ')
+          ..write('progressPermille: $progressPermille, ')
+          ..write('error: $error, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    episodeId,
+    source,
+    status,
+    language,
+    modelId,
+    progressPermille,
+    error,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EpisodeTranscript &&
+          other.episodeId == this.episodeId &&
+          other.source == this.source &&
+          other.status == this.status &&
+          other.language == this.language &&
+          other.modelId == this.modelId &&
+          other.progressPermille == this.progressPermille &&
+          other.error == this.error &&
+          other.updatedAt == this.updatedAt);
+}
+
+class EpisodeTranscriptsCompanion extends UpdateCompanion<EpisodeTranscript> {
+  final Value<int> episodeId;
+  final Value<String> source;
+  final Value<String> status;
+  final Value<String?> language;
+  final Value<String?> modelId;
+  final Value<int> progressPermille;
+  final Value<String?> error;
+  final Value<DateTime> updatedAt;
+  const EpisodeTranscriptsCompanion({
+    this.episodeId = const Value.absent(),
+    this.source = const Value.absent(),
+    this.status = const Value.absent(),
+    this.language = const Value.absent(),
+    this.modelId = const Value.absent(),
+    this.progressPermille = const Value.absent(),
+    this.error = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  EpisodeTranscriptsCompanion.insert({
+    this.episodeId = const Value.absent(),
+    required String source,
+    required String status,
+    this.language = const Value.absent(),
+    this.modelId = const Value.absent(),
+    this.progressPermille = const Value.absent(),
+    this.error = const Value.absent(),
+    required DateTime updatedAt,
+  }) : source = Value(source),
+       status = Value(status),
+       updatedAt = Value(updatedAt);
+  static Insertable<EpisodeTranscript> custom({
+    Expression<int>? episodeId,
+    Expression<String>? source,
+    Expression<String>? status,
+    Expression<String>? language,
+    Expression<String>? modelId,
+    Expression<int>? progressPermille,
+    Expression<String>? error,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (episodeId != null) 'episode_id': episodeId,
+      if (source != null) 'source': source,
+      if (status != null) 'status': status,
+      if (language != null) 'language': language,
+      if (modelId != null) 'model_id': modelId,
+      if (progressPermille != null) 'progress_permille': progressPermille,
+      if (error != null) 'error': error,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  EpisodeTranscriptsCompanion copyWith({
+    Value<int>? episodeId,
+    Value<String>? source,
+    Value<String>? status,
+    Value<String?>? language,
+    Value<String?>? modelId,
+    Value<int>? progressPermille,
+    Value<String?>? error,
+    Value<DateTime>? updatedAt,
+  }) {
+    return EpisodeTranscriptsCompanion(
+      episodeId: episodeId ?? this.episodeId,
+      source: source ?? this.source,
+      status: status ?? this.status,
+      language: language ?? this.language,
+      modelId: modelId ?? this.modelId,
+      progressPermille: progressPermille ?? this.progressPermille,
+      error: error ?? this.error,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (episodeId.present) {
+      map['episode_id'] = Variable<int>(episodeId.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
+    }
+    if (modelId.present) {
+      map['model_id'] = Variable<String>(modelId.value);
+    }
+    if (progressPermille.present) {
+      map['progress_permille'] = Variable<int>(progressPermille.value);
+    }
+    if (error.present) {
+      map['error'] = Variable<String>(error.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpisodeTranscriptsCompanion(')
+          ..write('episodeId: $episodeId, ')
+          ..write('source: $source, ')
+          ..write('status: $status, ')
+          ..write('language: $language, ')
+          ..write('modelId: $modelId, ')
+          ..write('progressPermille: $progressPermille, ')
+          ..write('error: $error, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EpisodeTranscriptCuesTable extends EpisodeTranscriptCues
+    with TableInfo<$EpisodeTranscriptCuesTable, EpisodeTranscriptCue> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EpisodeTranscriptCuesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _episodeIdMeta = const VerificationMeta(
+    'episodeId',
+  );
+  @override
+  late final GeneratedColumn<int> episodeId = GeneratedColumn<int>(
+    'episode_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES episodes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _startMsMeta = const VerificationMeta(
+    'startMs',
+  );
+  @override
+  late final GeneratedColumn<int> startMs = GeneratedColumn<int>(
+    'start_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endMsMeta = const VerificationMeta('endMs');
+  @override
+  late final GeneratedColumn<int> endMs = GeneratedColumn<int>(
+    'end_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortIndexMeta = const VerificationMeta(
+    'sortIndex',
+  );
+  @override
+  late final GeneratedColumn<int> sortIndex = GeneratedColumn<int>(
+    'sort_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _timedMeta = const VerificationMeta('timed');
+  @override
+  late final GeneratedColumn<bool> timed = GeneratedColumn<bool>(
+    'timed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("timed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    episodeId,
+    startMs,
+    endMs,
+    body,
+    sortIndex,
+    timed,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'episode_transcript_cues';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EpisodeTranscriptCue> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('episode_id')) {
+      context.handle(
+        _episodeIdMeta,
+        episodeId.isAcceptableOrUnknown(data['episode_id']!, _episodeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_episodeIdMeta);
+    }
+    if (data.containsKey('start_ms')) {
+      context.handle(
+        _startMsMeta,
+        startMs.isAcceptableOrUnknown(data['start_ms']!, _startMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startMsMeta);
+    }
+    if (data.containsKey('end_ms')) {
+      context.handle(
+        _endMsMeta,
+        endMs.isAcceptableOrUnknown(data['end_ms']!, _endMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endMsMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('sort_index')) {
+      context.handle(
+        _sortIndexMeta,
+        sortIndex.isAcceptableOrUnknown(data['sort_index']!, _sortIndexMeta),
+      );
+    }
+    if (data.containsKey('timed')) {
+      context.handle(
+        _timedMeta,
+        timed.isAcceptableOrUnknown(data['timed']!, _timedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EpisodeTranscriptCue map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EpisodeTranscriptCue(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      episodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}episode_id'],
+      )!,
+      startMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_ms'],
+      )!,
+      endMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_ms'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      sortIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_index'],
+      )!,
+      timed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}timed'],
+      )!,
+    );
+  }
+
+  @override
+  $EpisodeTranscriptCuesTable createAlias(String alias) {
+    return $EpisodeTranscriptCuesTable(attachedDatabase, alias);
+  }
+}
+
+class EpisodeTranscriptCue extends DataClass
+    implements Insertable<EpisodeTranscriptCue> {
+  final int id;
+  final int episodeId;
+  final int startMs;
+  final int endMs;
+  final String body;
+  final int sortIndex;
+  final bool timed;
+  const EpisodeTranscriptCue({
+    required this.id,
+    required this.episodeId,
+    required this.startMs,
+    required this.endMs,
+    required this.body,
+    required this.sortIndex,
+    required this.timed,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['episode_id'] = Variable<int>(episodeId);
+    map['start_ms'] = Variable<int>(startMs);
+    map['end_ms'] = Variable<int>(endMs);
+    map['body'] = Variable<String>(body);
+    map['sort_index'] = Variable<int>(sortIndex);
+    map['timed'] = Variable<bool>(timed);
+    return map;
+  }
+
+  EpisodeTranscriptCuesCompanion toCompanion(bool nullToAbsent) {
+    return EpisodeTranscriptCuesCompanion(
+      id: Value(id),
+      episodeId: Value(episodeId),
+      startMs: Value(startMs),
+      endMs: Value(endMs),
+      body: Value(body),
+      sortIndex: Value(sortIndex),
+      timed: Value(timed),
+    );
+  }
+
+  factory EpisodeTranscriptCue.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EpisodeTranscriptCue(
+      id: serializer.fromJson<int>(json['id']),
+      episodeId: serializer.fromJson<int>(json['episodeId']),
+      startMs: serializer.fromJson<int>(json['startMs']),
+      endMs: serializer.fromJson<int>(json['endMs']),
+      body: serializer.fromJson<String>(json['body']),
+      sortIndex: serializer.fromJson<int>(json['sortIndex']),
+      timed: serializer.fromJson<bool>(json['timed']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'episodeId': serializer.toJson<int>(episodeId),
+      'startMs': serializer.toJson<int>(startMs),
+      'endMs': serializer.toJson<int>(endMs),
+      'body': serializer.toJson<String>(body),
+      'sortIndex': serializer.toJson<int>(sortIndex),
+      'timed': serializer.toJson<bool>(timed),
+    };
+  }
+
+  EpisodeTranscriptCue copyWith({
+    int? id,
+    int? episodeId,
+    int? startMs,
+    int? endMs,
+    String? body,
+    int? sortIndex,
+    bool? timed,
+  }) => EpisodeTranscriptCue(
+    id: id ?? this.id,
+    episodeId: episodeId ?? this.episodeId,
+    startMs: startMs ?? this.startMs,
+    endMs: endMs ?? this.endMs,
+    body: body ?? this.body,
+    sortIndex: sortIndex ?? this.sortIndex,
+    timed: timed ?? this.timed,
+  );
+  EpisodeTranscriptCue copyWithCompanion(EpisodeTranscriptCuesCompanion data) {
+    return EpisodeTranscriptCue(
+      id: data.id.present ? data.id.value : this.id,
+      episodeId: data.episodeId.present ? data.episodeId.value : this.episodeId,
+      startMs: data.startMs.present ? data.startMs.value : this.startMs,
+      endMs: data.endMs.present ? data.endMs.value : this.endMs,
+      body: data.body.present ? data.body.value : this.body,
+      sortIndex: data.sortIndex.present ? data.sortIndex.value : this.sortIndex,
+      timed: data.timed.present ? data.timed.value : this.timed,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpisodeTranscriptCue(')
+          ..write('id: $id, ')
+          ..write('episodeId: $episodeId, ')
+          ..write('startMs: $startMs, ')
+          ..write('endMs: $endMs, ')
+          ..write('body: $body, ')
+          ..write('sortIndex: $sortIndex, ')
+          ..write('timed: $timed')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, episodeId, startMs, endMs, body, sortIndex, timed);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EpisodeTranscriptCue &&
+          other.id == this.id &&
+          other.episodeId == this.episodeId &&
+          other.startMs == this.startMs &&
+          other.endMs == this.endMs &&
+          other.body == this.body &&
+          other.sortIndex == this.sortIndex &&
+          other.timed == this.timed);
+}
+
+class EpisodeTranscriptCuesCompanion
+    extends UpdateCompanion<EpisodeTranscriptCue> {
+  final Value<int> id;
+  final Value<int> episodeId;
+  final Value<int> startMs;
+  final Value<int> endMs;
+  final Value<String> body;
+  final Value<int> sortIndex;
+  final Value<bool> timed;
+  const EpisodeTranscriptCuesCompanion({
+    this.id = const Value.absent(),
+    this.episodeId = const Value.absent(),
+    this.startMs = const Value.absent(),
+    this.endMs = const Value.absent(),
+    this.body = const Value.absent(),
+    this.sortIndex = const Value.absent(),
+    this.timed = const Value.absent(),
+  });
+  EpisodeTranscriptCuesCompanion.insert({
+    this.id = const Value.absent(),
+    required int episodeId,
+    required int startMs,
+    required int endMs,
+    required String body,
+    this.sortIndex = const Value.absent(),
+    this.timed = const Value.absent(),
+  }) : episodeId = Value(episodeId),
+       startMs = Value(startMs),
+       endMs = Value(endMs),
+       body = Value(body);
+  static Insertable<EpisodeTranscriptCue> custom({
+    Expression<int>? id,
+    Expression<int>? episodeId,
+    Expression<int>? startMs,
+    Expression<int>? endMs,
+    Expression<String>? body,
+    Expression<int>? sortIndex,
+    Expression<bool>? timed,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (episodeId != null) 'episode_id': episodeId,
+      if (startMs != null) 'start_ms': startMs,
+      if (endMs != null) 'end_ms': endMs,
+      if (body != null) 'body': body,
+      if (sortIndex != null) 'sort_index': sortIndex,
+      if (timed != null) 'timed': timed,
+    });
+  }
+
+  EpisodeTranscriptCuesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? episodeId,
+    Value<int>? startMs,
+    Value<int>? endMs,
+    Value<String>? body,
+    Value<int>? sortIndex,
+    Value<bool>? timed,
+  }) {
+    return EpisodeTranscriptCuesCompanion(
+      id: id ?? this.id,
+      episodeId: episodeId ?? this.episodeId,
+      startMs: startMs ?? this.startMs,
+      endMs: endMs ?? this.endMs,
+      body: body ?? this.body,
+      sortIndex: sortIndex ?? this.sortIndex,
+      timed: timed ?? this.timed,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (episodeId.present) {
+      map['episode_id'] = Variable<int>(episodeId.value);
+    }
+    if (startMs.present) {
+      map['start_ms'] = Variable<int>(startMs.value);
+    }
+    if (endMs.present) {
+      map['end_ms'] = Variable<int>(endMs.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (sortIndex.present) {
+      map['sort_index'] = Variable<int>(sortIndex.value);
+    }
+    if (timed.present) {
+      map['timed'] = Variable<bool>(timed.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpisodeTranscriptCuesCompanion(')
+          ..write('id: $id, ')
+          ..write('episodeId: $episodeId, ')
+          ..write('startMs: $startMs, ')
+          ..write('endMs: $endMs, ')
+          ..write('body: $body, ')
+          ..write('sortIndex: $sortIndex, ')
+          ..write('timed: $timed')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EpisodeTranscriptRangesTable extends EpisodeTranscriptRanges
+    with TableInfo<$EpisodeTranscriptRangesTable, EpisodeTranscriptRange> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EpisodeTranscriptRangesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _episodeIdMeta = const VerificationMeta(
+    'episodeId',
+  );
+  @override
+  late final GeneratedColumn<int> episodeId = GeneratedColumn<int>(
+    'episode_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES episodes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _startMsMeta = const VerificationMeta(
+    'startMs',
+  );
+  @override
+  late final GeneratedColumn<int> startMs = GeneratedColumn<int>(
+    'start_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endMsMeta = const VerificationMeta('endMs');
+  @override
+  late final GeneratedColumn<int> endMs = GeneratedColumn<int>(
+    'end_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modelIdMeta = const VerificationMeta(
+    'modelId',
+  );
+  @override
+  late final GeneratedColumn<String> modelId = GeneratedColumn<String>(
+    'model_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    episodeId,
+    startMs,
+    endMs,
+    source,
+    modelId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'episode_transcript_ranges';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EpisodeTranscriptRange> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('episode_id')) {
+      context.handle(
+        _episodeIdMeta,
+        episodeId.isAcceptableOrUnknown(data['episode_id']!, _episodeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_episodeIdMeta);
+    }
+    if (data.containsKey('start_ms')) {
+      context.handle(
+        _startMsMeta,
+        startMs.isAcceptableOrUnknown(data['start_ms']!, _startMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startMsMeta);
+    }
+    if (data.containsKey('end_ms')) {
+      context.handle(
+        _endMsMeta,
+        endMs.isAcceptableOrUnknown(data['end_ms']!, _endMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endMsMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('model_id')) {
+      context.handle(
+        _modelIdMeta,
+        modelId.isAcceptableOrUnknown(data['model_id']!, _modelIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EpisodeTranscriptRange map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EpisodeTranscriptRange(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      episodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}episode_id'],
+      )!,
+      startMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_ms'],
+      )!,
+      endMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_ms'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      modelId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model_id'],
+      ),
+    );
+  }
+
+  @override
+  $EpisodeTranscriptRangesTable createAlias(String alias) {
+    return $EpisodeTranscriptRangesTable(attachedDatabase, alias);
+  }
+}
+
+class EpisodeTranscriptRange extends DataClass
+    implements Insertable<EpisodeTranscriptRange> {
+  final int id;
+  final int episodeId;
+  final int startMs;
+  final int endMs;
+  final String source;
+  final String? modelId;
+  const EpisodeTranscriptRange({
+    required this.id,
+    required this.episodeId,
+    required this.startMs,
+    required this.endMs,
+    required this.source,
+    this.modelId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['episode_id'] = Variable<int>(episodeId);
+    map['start_ms'] = Variable<int>(startMs);
+    map['end_ms'] = Variable<int>(endMs);
+    map['source'] = Variable<String>(source);
+    if (!nullToAbsent || modelId != null) {
+      map['model_id'] = Variable<String>(modelId);
+    }
+    return map;
+  }
+
+  EpisodeTranscriptRangesCompanion toCompanion(bool nullToAbsent) {
+    return EpisodeTranscriptRangesCompanion(
+      id: Value(id),
+      episodeId: Value(episodeId),
+      startMs: Value(startMs),
+      endMs: Value(endMs),
+      source: Value(source),
+      modelId: modelId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modelId),
+    );
+  }
+
+  factory EpisodeTranscriptRange.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EpisodeTranscriptRange(
+      id: serializer.fromJson<int>(json['id']),
+      episodeId: serializer.fromJson<int>(json['episodeId']),
+      startMs: serializer.fromJson<int>(json['startMs']),
+      endMs: serializer.fromJson<int>(json['endMs']),
+      source: serializer.fromJson<String>(json['source']),
+      modelId: serializer.fromJson<String?>(json['modelId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'episodeId': serializer.toJson<int>(episodeId),
+      'startMs': serializer.toJson<int>(startMs),
+      'endMs': serializer.toJson<int>(endMs),
+      'source': serializer.toJson<String>(source),
+      'modelId': serializer.toJson<String?>(modelId),
+    };
+  }
+
+  EpisodeTranscriptRange copyWith({
+    int? id,
+    int? episodeId,
+    int? startMs,
+    int? endMs,
+    String? source,
+    Value<String?> modelId = const Value.absent(),
+  }) => EpisodeTranscriptRange(
+    id: id ?? this.id,
+    episodeId: episodeId ?? this.episodeId,
+    startMs: startMs ?? this.startMs,
+    endMs: endMs ?? this.endMs,
+    source: source ?? this.source,
+    modelId: modelId.present ? modelId.value : this.modelId,
+  );
+  EpisodeTranscriptRange copyWithCompanion(
+    EpisodeTranscriptRangesCompanion data,
+  ) {
+    return EpisodeTranscriptRange(
+      id: data.id.present ? data.id.value : this.id,
+      episodeId: data.episodeId.present ? data.episodeId.value : this.episodeId,
+      startMs: data.startMs.present ? data.startMs.value : this.startMs,
+      endMs: data.endMs.present ? data.endMs.value : this.endMs,
+      source: data.source.present ? data.source.value : this.source,
+      modelId: data.modelId.present ? data.modelId.value : this.modelId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpisodeTranscriptRange(')
+          ..write('id: $id, ')
+          ..write('episodeId: $episodeId, ')
+          ..write('startMs: $startMs, ')
+          ..write('endMs: $endMs, ')
+          ..write('source: $source, ')
+          ..write('modelId: $modelId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, episodeId, startMs, endMs, source, modelId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EpisodeTranscriptRange &&
+          other.id == this.id &&
+          other.episodeId == this.episodeId &&
+          other.startMs == this.startMs &&
+          other.endMs == this.endMs &&
+          other.source == this.source &&
+          other.modelId == this.modelId);
+}
+
+class EpisodeTranscriptRangesCompanion
+    extends UpdateCompanion<EpisodeTranscriptRange> {
+  final Value<int> id;
+  final Value<int> episodeId;
+  final Value<int> startMs;
+  final Value<int> endMs;
+  final Value<String> source;
+  final Value<String?> modelId;
+  const EpisodeTranscriptRangesCompanion({
+    this.id = const Value.absent(),
+    this.episodeId = const Value.absent(),
+    this.startMs = const Value.absent(),
+    this.endMs = const Value.absent(),
+    this.source = const Value.absent(),
+    this.modelId = const Value.absent(),
+  });
+  EpisodeTranscriptRangesCompanion.insert({
+    this.id = const Value.absent(),
+    required int episodeId,
+    required int startMs,
+    required int endMs,
+    required String source,
+    this.modelId = const Value.absent(),
+  }) : episodeId = Value(episodeId),
+       startMs = Value(startMs),
+       endMs = Value(endMs),
+       source = Value(source);
+  static Insertable<EpisodeTranscriptRange> custom({
+    Expression<int>? id,
+    Expression<int>? episodeId,
+    Expression<int>? startMs,
+    Expression<int>? endMs,
+    Expression<String>? source,
+    Expression<String>? modelId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (episodeId != null) 'episode_id': episodeId,
+      if (startMs != null) 'start_ms': startMs,
+      if (endMs != null) 'end_ms': endMs,
+      if (source != null) 'source': source,
+      if (modelId != null) 'model_id': modelId,
+    });
+  }
+
+  EpisodeTranscriptRangesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? episodeId,
+    Value<int>? startMs,
+    Value<int>? endMs,
+    Value<String>? source,
+    Value<String?>? modelId,
+  }) {
+    return EpisodeTranscriptRangesCompanion(
+      id: id ?? this.id,
+      episodeId: episodeId ?? this.episodeId,
+      startMs: startMs ?? this.startMs,
+      endMs: endMs ?? this.endMs,
+      source: source ?? this.source,
+      modelId: modelId ?? this.modelId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (episodeId.present) {
+      map['episode_id'] = Variable<int>(episodeId.value);
+    }
+    if (startMs.present) {
+      map['start_ms'] = Variable<int>(startMs.value);
+    }
+    if (endMs.present) {
+      map['end_ms'] = Variable<int>(endMs.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (modelId.present) {
+      map['model_id'] = Variable<String>(modelId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpisodeTranscriptRangesCompanion(')
+          ..write('id: $id, ')
+          ..write('episodeId: $episodeId, ')
+          ..write('startMs: $startMs, ')
+          ..write('endMs: $endMs, ')
+          ..write('source: $source, ')
+          ..write('modelId: $modelId')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6905,6 +8424,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $EpisodeLogMelsTable episodeLogMels = $EpisodeLogMelsTable(this);
   late final $LearnedNetworkStingsTable learnedNetworkStings =
       $LearnedNetworkStingsTable(this);
+  late final $EpisodeTranscriptsTable episodeTranscripts =
+      $EpisodeTranscriptsTable(this);
+  late final $EpisodeTranscriptCuesTable episodeTranscriptCues =
+      $EpisodeTranscriptCuesTable(this);
+  late final $EpisodeTranscriptRangesTable episodeTranscriptRanges =
+      $EpisodeTranscriptRangesTable(this);
   late final Index episodesPodcastId = Index(
     'episodes_podcast_id',
     'CREATE INDEX episodes_podcast_id ON episodes (podcast_id)',
@@ -6953,6 +8478,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'dismissed_skip_spans_episode_id',
     'CREATE INDEX dismissed_skip_spans_episode_id ON dismissed_skip_spans (episode_id)',
   );
+  late final Index episodeTranscriptCuesEpisodeId = Index(
+    'episode_transcript_cues_episode_id',
+    'CREATE INDEX episode_transcript_cues_episode_id ON episode_transcript_cues (episode_id)',
+  );
+  late final Index episodeTranscriptRangesEpisodeId = Index(
+    'episode_transcript_ranges_episode_id',
+    'CREATE INDEX episode_transcript_ranges_episode_id ON episode_transcript_ranges (episode_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6971,6 +8504,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     pendingSegmentDrops,
     episodeLogMels,
     learnedNetworkStings,
+    episodeTranscripts,
+    episodeTranscriptCues,
+    episodeTranscriptRanges,
     episodesPodcastId,
     episodesPublishedAt,
     episodesPlayed,
@@ -6983,6 +8519,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     skipSegmentsEpisodeId,
     skipSegmentsTemplateId,
     dismissedSkipSpansEpisodeId,
+    episodeTranscriptCuesEpisodeId,
+    episodeTranscriptRangesEpisodeId,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -7063,6 +8601,29 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       ),
       result: [TableUpdate('episode_log_mels', kind: UpdateKind.delete)],
     ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'episodes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('episode_transcripts', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'episodes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('episode_transcript_cues', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'episodes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('episode_transcript_ranges', kind: UpdateKind.delete),
+      ],
+    ),
   ]);
 }
 
@@ -7094,6 +8655,7 @@ typedef $$PodcastsTableCreateCompanionBuilder = PodcastsCompanion Function({
   Value<String?> categoriesJson,
   Value<bool> autoSkipAds,
   Value<String> autoSkipKinds,
+  Value<String?> language,
 });
 typedef $$PodcastsTableUpdateCompanionBuilder = PodcastsCompanion Function({
   Value<int> id,
@@ -7123,6 +8685,7 @@ typedef $$PodcastsTableUpdateCompanionBuilder = PodcastsCompanion Function({
   Value<String?> categoriesJson,
   Value<bool> autoSkipAds,
   Value<String> autoSkipKinds,
+  Value<String?> language,
 });
 
 final class $$PodcastsTableReferences
@@ -7310,6 +8873,11 @@ class $$PodcastsTableFilterComposer
 
   ColumnFilters<String> get autoSkipKinds => $composableBuilder(
     column: $table.autoSkipKinds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get language => $composableBuilder(
+    column: $table.language,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7507,6 +9075,11 @@ class $$PodcastsTableOrderingComposer
     column: $table.autoSkipKinds,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PodcastsTableAnnotationComposer
@@ -7635,6 +9208,9 @@ class $$PodcastsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
+
   Expression<T> episodesRefs<T extends Object>(
     Expression<T> Function($$EpisodesTableAnnotationComposer a) f,
   ) {
@@ -7741,6 +9317,7 @@ class $$PodcastsTableTableManager
                 Value<String?> categoriesJson = const Value.absent(),
                 Value<bool> autoSkipAds = const Value.absent(),
                 Value<String> autoSkipKinds = const Value.absent(),
+                Value<String?> language = const Value.absent(),
               }) => PodcastsCompanion(
                 id: id,
                 feedUrl: feedUrl,
@@ -7769,6 +9346,7 @@ class $$PodcastsTableTableManager
                 categoriesJson: categoriesJson,
                 autoSkipAds: autoSkipAds,
                 autoSkipKinds: autoSkipKinds,
+                language: language,
               ),
           createCompanionCallback:
               ({
@@ -7799,6 +9377,7 @@ class $$PodcastsTableTableManager
                 Value<String?> categoriesJson = const Value.absent(),
                 Value<bool> autoSkipAds = const Value.absent(),
                 Value<String> autoSkipKinds = const Value.absent(),
+                Value<String?> language = const Value.absent(),
               }) => PodcastsCompanion.insert(
                 id: id,
                 feedUrl: feedUrl,
@@ -7827,6 +9406,7 @@ class $$PodcastsTableTableManager
                 categoriesJson: categoriesJson,
                 autoSkipAds: autoSkipAds,
                 autoSkipKinds: autoSkipKinds,
+                language: language,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -7932,6 +9512,8 @@ typedef $$EpisodesTableCreateCompanionBuilder = EpisodesCompanion Function({
   Value<DateTime?> downloadedAt,
   Value<String?> chaptersUrl,
   Value<bool> chaptersFetched,
+  Value<String?> transcriptsJson,
+  Value<bool> transcriptFetched,
 });
 typedef $$EpisodesTableUpdateCompanionBuilder = EpisodesCompanion Function({
   Value<int> id,
@@ -7956,6 +9538,8 @@ typedef $$EpisodesTableUpdateCompanionBuilder = EpisodesCompanion Function({
   Value<DateTime?> downloadedAt,
   Value<String?> chaptersUrl,
   Value<bool> chaptersFetched,
+  Value<String?> transcriptsJson,
+  Value<bool> transcriptFetched,
 });
 
 final class $$EpisodesTableReferences
@@ -8120,6 +9704,77 @@ final class $$EpisodesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$EpisodeTranscriptsTable, List<EpisodeTranscript>>
+  _episodeTranscriptsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.episodeTranscripts,
+        aliasName: 'episodes__id__episode_transcripts__episode_id',
+      );
+
+  $$EpisodeTranscriptsTableProcessedTableManager get episodeTranscriptsRefs {
+    final manager = $$EpisodeTranscriptsTableTableManager(
+      $_db,
+      $_db.episodeTranscripts,
+    ).filter((f) => f.episodeId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _episodeTranscriptsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $EpisodeTranscriptCuesTable,
+    List<EpisodeTranscriptCue>
+  >
+  _episodeTranscriptCuesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.episodeTranscriptCues,
+        aliasName: 'episodes__id__episode_transcript_cues__episode_id',
+      );
+
+  $$EpisodeTranscriptCuesTableProcessedTableManager
+  get episodeTranscriptCuesRefs {
+    final manager = $$EpisodeTranscriptCuesTableTableManager(
+      $_db,
+      $_db.episodeTranscriptCues,
+    ).filter((f) => f.episodeId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _episodeTranscriptCuesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $EpisodeTranscriptRangesTable,
+    List<EpisodeTranscriptRange>
+  >
+  _episodeTranscriptRangesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.episodeTranscriptRanges,
+        aliasName: 'episodes__id__episode_transcript_ranges__episode_id',
+      );
+
+  $$EpisodeTranscriptRangesTableProcessedTableManager
+  get episodeTranscriptRangesRefs {
+    final manager = $$EpisodeTranscriptRangesTableTableManager(
+      $_db,
+      $_db.episodeTranscriptRanges,
+    ).filter((f) => f.episodeId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _episodeTranscriptRangesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$EpisodesTableFilterComposer
@@ -8233,6 +9888,16 @@ class $$EpisodesTableFilterComposer
 
   ColumnFilters<bool> get chaptersFetched => $composableBuilder(
     column: $table.chaptersFetched,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transcriptsJson => $composableBuilder(
+    column: $table.transcriptsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get transcriptFetched => $composableBuilder(
+    column: $table.transcriptFetched,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8433,6 +10098,83 @@ class $$EpisodesTableFilterComposer
     );
     return f(composer);
   }
+
+  Expression<bool> episodeTranscriptsRefs(
+    Expression<bool> Function($$EpisodeTranscriptsTableFilterComposer f) f,
+  ) {
+    final $$EpisodeTranscriptsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.episodeTranscripts,
+      getReferencedColumn: (t) => t.episodeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EpisodeTranscriptsTableFilterComposer(
+            $db: $db,
+            $table: $db.episodeTranscripts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> episodeTranscriptCuesRefs(
+    Expression<bool> Function($$EpisodeTranscriptCuesTableFilterComposer f) f,
+  ) {
+    final $$EpisodeTranscriptCuesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.episodeTranscriptCues,
+          getReferencedColumn: (t) => t.episodeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$EpisodeTranscriptCuesTableFilterComposer(
+                $db: $db,
+                $table: $db.episodeTranscriptCues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> episodeTranscriptRangesRefs(
+    Expression<bool> Function($$EpisodeTranscriptRangesTableFilterComposer f) f,
+  ) {
+    final $$EpisodeTranscriptRangesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.episodeTranscriptRanges,
+          getReferencedColumn: (t) => t.episodeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$EpisodeTranscriptRangesTableFilterComposer(
+                $db: $db,
+                $table: $db.episodeTranscriptRanges,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$EpisodesTableOrderingComposer
@@ -8549,6 +10291,16 @@ class $$EpisodesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get transcriptsJson => $composableBuilder(
+    column: $table.transcriptsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get transcriptFetched => $composableBuilder(
+    column: $table.transcriptFetched,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PodcastsTableOrderingComposer get podcastId {
     final $$PodcastsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8662,6 +10414,16 @@ class $$EpisodesTableAnnotationComposer
 
   GeneratedColumn<bool> get chaptersFetched => $composableBuilder(
     column: $table.chaptersFetched,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get transcriptsJson => $composableBuilder(
+    column: $table.transcriptsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get transcriptFetched => $composableBuilder(
+    column: $table.transcriptFetched,
     builder: (column) => column,
   );
 
@@ -8865,6 +10627,85 @@ class $$EpisodesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> episodeTranscriptsRefs<T extends Object>(
+    Expression<T> Function($$EpisodeTranscriptsTableAnnotationComposer a) f,
+  ) {
+    final $$EpisodeTranscriptsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.episodeTranscripts,
+          getReferencedColumn: (t) => t.episodeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$EpisodeTranscriptsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.episodeTranscripts,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> episodeTranscriptCuesRefs<T extends Object>(
+    Expression<T> Function($$EpisodeTranscriptCuesTableAnnotationComposer a) f,
+  ) {
+    final $$EpisodeTranscriptCuesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.episodeTranscriptCues,
+          getReferencedColumn: (t) => t.episodeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$EpisodeTranscriptCuesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.episodeTranscriptCues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> episodeTranscriptRangesRefs<T extends Object>(
+    Expression<T> Function($$EpisodeTranscriptRangesTableAnnotationComposer a)
+    f,
+  ) {
+    final $$EpisodeTranscriptRangesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.episodeTranscriptRanges,
+          getReferencedColumn: (t) => t.episodeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$EpisodeTranscriptRangesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.episodeTranscriptRanges,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$EpisodesTableTableManager
@@ -8889,6 +10730,9 @@ class $$EpisodesTableTableManager
             bool skipSegmentsRefs,
             bool dismissedSkipSpansRefs,
             bool episodeLogMelsRefs,
+            bool episodeTranscriptsRefs,
+            bool episodeTranscriptCuesRefs,
+            bool episodeTranscriptRangesRefs,
           })
         > {
   $$EpisodesTableTableManager(_$AppDatabase db, $EpisodesTable table)
@@ -8926,6 +10770,8 @@ class $$EpisodesTableTableManager
                 Value<DateTime?> downloadedAt = const Value.absent(),
                 Value<String?> chaptersUrl = const Value.absent(),
                 Value<bool> chaptersFetched = const Value.absent(),
+                Value<String?> transcriptsJson = const Value.absent(),
+                Value<bool> transcriptFetched = const Value.absent(),
               }) => EpisodesCompanion(
                 id: id,
                 podcastId: podcastId,
@@ -8949,6 +10795,8 @@ class $$EpisodesTableTableManager
                 downloadedAt: downloadedAt,
                 chaptersUrl: chaptersUrl,
                 chaptersFetched: chaptersFetched,
+                transcriptsJson: transcriptsJson,
+                transcriptFetched: transcriptFetched,
               ),
           createCompanionCallback:
               ({
@@ -8974,6 +10822,8 @@ class $$EpisodesTableTableManager
                 Value<DateTime?> downloadedAt = const Value.absent(),
                 Value<String?> chaptersUrl = const Value.absent(),
                 Value<bool> chaptersFetched = const Value.absent(),
+                Value<String?> transcriptsJson = const Value.absent(),
+                Value<bool> transcriptFetched = const Value.absent(),
               }) => EpisodesCompanion.insert(
                 id: id,
                 podcastId: podcastId,
@@ -8997,6 +10847,8 @@ class $$EpisodesTableTableManager
                 downloadedAt: downloadedAt,
                 chaptersUrl: chaptersUrl,
                 chaptersFetched: chaptersFetched,
+                transcriptsJson: transcriptsJson,
+                transcriptFetched: transcriptFetched,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -9016,6 +10868,9 @@ class $$EpisodesTableTableManager
                 skipSegmentsRefs = false,
                 dismissedSkipSpansRefs = false,
                 episodeLogMelsRefs = false,
+                episodeTranscriptsRefs = false,
+                episodeTranscriptCuesRefs = false,
+                episodeTranscriptRangesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -9027,6 +10882,9 @@ class $$EpisodesTableTableManager
                     if (skipSegmentsRefs) db.skipSegments,
                     if (dismissedSkipSpansRefs) db.dismissedSkipSpans,
                     if (episodeLogMelsRefs) db.episodeLogMels,
+                    if (episodeTranscriptsRefs) db.episodeTranscripts,
+                    if (episodeTranscriptCuesRefs) db.episodeTranscriptCues,
+                    if (episodeTranscriptRangesRefs) db.episodeTranscriptRanges,
                   ],
                   addJoins:
                       <
@@ -9200,6 +11058,66 @@ class $$EpisodesTableTableManager
                           referencedColumn: 'episode_id',
                           typedResults: items,
                         ),
+                      if (episodeTranscriptsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Episode,
+                          $EpisodesTable,
+                          EpisodeTranscript,
+                          $EpisodeTranscriptsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$EpisodesTableReferences
+                              ._episodeTranscriptsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$EpisodesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).episodeTranscriptsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'episode_id',
+                          typedResults: items,
+                        ),
+                      if (episodeTranscriptCuesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Episode,
+                          $EpisodesTable,
+                          EpisodeTranscriptCue,
+                          $EpisodeTranscriptCuesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$EpisodesTableReferences
+                              ._episodeTranscriptCuesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$EpisodesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).episodeTranscriptCuesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'episode_id',
+                          typedResults: items,
+                        ),
+                      if (episodeTranscriptRangesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Episode,
+                          $EpisodesTable,
+                          EpisodeTranscriptRange,
+                          $EpisodeTranscriptRangesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$EpisodesTableReferences
+                              ._episodeTranscriptRangesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$EpisodesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).episodeTranscriptRangesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'episode_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -9229,6 +11147,9 @@ typedef $$EpisodesTableProcessedTableManager =
         bool skipSegmentsRefs,
         bool dismissedSkipSpansRefs,
         bool episodeLogMelsRefs,
+        bool episodeTranscriptsRefs,
+        bool episodeTranscriptCuesRefs,
+        bool episodeTranscriptRangesRefs,
       })
     >;
 typedef $$EpisodeChaptersTableCreateCompanionBuilder =
@@ -12857,6 +14778,1113 @@ typedef $$LearnedNetworkStingsTableProcessedTableManager =
       LearnedNetworkSting,
       PrefetchHooks Function()
     >;
+typedef $$EpisodeTranscriptsTableCreateCompanionBuilder =
+    EpisodeTranscriptsCompanion Function({
+      Value<int> episodeId,
+      required String source,
+      required String status,
+      Value<String?> language,
+      Value<String?> modelId,
+      Value<int> progressPermille,
+      Value<String?> error,
+      required DateTime updatedAt,
+    });
+typedef $$EpisodeTranscriptsTableUpdateCompanionBuilder =
+    EpisodeTranscriptsCompanion Function({
+      Value<int> episodeId,
+      Value<String> source,
+      Value<String> status,
+      Value<String?> language,
+      Value<String?> modelId,
+      Value<int> progressPermille,
+      Value<String?> error,
+      Value<DateTime> updatedAt,
+    });
+
+final class $$EpisodeTranscriptsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $EpisodeTranscriptsTable,
+          EpisodeTranscript
+        > {
+  $$EpisodeTranscriptsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $EpisodesTable _episodeIdTable(_$AppDatabase db) =>
+      db.episodes.createAlias('episode_transcripts__episode_id__episodes__id');
+
+  $$EpisodesTableProcessedTableManager get episodeId {
+    final $_column = $_itemColumn<int>('episode_id')!;
+
+    final manager = $$EpisodesTableTableManager(
+      $_db,
+      $_db.episodes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_episodeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$EpisodeTranscriptsTableFilterComposer
+    extends Composer<_$AppDatabase, $EpisodeTranscriptsTable> {
+  $$EpisodeTranscriptsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modelId => $composableBuilder(
+    column: $table.modelId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get progressPermille => $composableBuilder(
+    column: $table.progressPermille,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get error => $composableBuilder(
+    column: $table.error,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$EpisodesTableFilterComposer get episodeId {
+    final $$EpisodesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.episodeId,
+      referencedTable: $db.episodes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EpisodesTableFilterComposer(
+            $db: $db,
+            $table: $db.episodes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpisodeTranscriptsTableOrderingComposer
+    extends Composer<_$AppDatabase, $EpisodeTranscriptsTable> {
+  $$EpisodeTranscriptsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modelId => $composableBuilder(
+    column: $table.modelId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get progressPermille => $composableBuilder(
+    column: $table.progressPermille,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get error => $composableBuilder(
+    column: $table.error,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$EpisodesTableOrderingComposer get episodeId {
+    final $$EpisodesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.episodeId,
+      referencedTable: $db.episodes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EpisodesTableOrderingComposer(
+            $db: $db,
+            $table: $db.episodes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpisodeTranscriptsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EpisodeTranscriptsTable> {
+  $$EpisodeTranscriptsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
+
+  GeneratedColumn<String> get modelId =>
+      $composableBuilder(column: $table.modelId, builder: (column) => column);
+
+  GeneratedColumn<int> get progressPermille => $composableBuilder(
+    column: $table.progressPermille,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get error =>
+      $composableBuilder(column: $table.error, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$EpisodesTableAnnotationComposer get episodeId {
+    final $$EpisodesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.episodeId,
+      referencedTable: $db.episodes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EpisodesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.episodes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpisodeTranscriptsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EpisodeTranscriptsTable,
+          EpisodeTranscript,
+          $$EpisodeTranscriptsTableFilterComposer,
+          $$EpisodeTranscriptsTableOrderingComposer,
+          $$EpisodeTranscriptsTableAnnotationComposer,
+          $$EpisodeTranscriptsTableCreateCompanionBuilder,
+          $$EpisodeTranscriptsTableUpdateCompanionBuilder,
+          (EpisodeTranscript, $$EpisodeTranscriptsTableReferences),
+          EpisodeTranscript,
+          PrefetchHooks Function({bool episodeId})
+        > {
+  $$EpisodeTranscriptsTableTableManager(
+    _$AppDatabase db,
+    $EpisodeTranscriptsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EpisodeTranscriptsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EpisodeTranscriptsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EpisodeTranscriptsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> episodeId = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<String?> modelId = const Value.absent(),
+                Value<int> progressPermille = const Value.absent(),
+                Value<String?> error = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => EpisodeTranscriptsCompanion(
+                episodeId: episodeId,
+                source: source,
+                status: status,
+                language: language,
+                modelId: modelId,
+                progressPermille: progressPermille,
+                error: error,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> episodeId = const Value.absent(),
+                required String source,
+                required String status,
+                Value<String?> language = const Value.absent(),
+                Value<String?> modelId = const Value.absent(),
+                Value<int> progressPermille = const Value.absent(),
+                Value<String?> error = const Value.absent(),
+                required DateTime updatedAt,
+              }) => EpisodeTranscriptsCompanion.insert(
+                episodeId: episodeId,
+                source: source,
+                status: status,
+                language: language,
+                modelId: modelId,
+                progressPermille: progressPermille,
+                error: error,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EpisodeTranscriptsTable, EpisodeTranscript>(
+                    table,
+                  ),
+                  $$EpisodeTranscriptsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({episodeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (episodeId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.episodeId,
+                        referencedTable: $$EpisodeTranscriptsTableReferences
+                            ._episodeIdTable(db),
+                        referencedColumn: $$EpisodeTranscriptsTableReferences
+                            ._episodeIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$EpisodeTranscriptsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EpisodeTranscriptsTable,
+      EpisodeTranscript,
+      $$EpisodeTranscriptsTableFilterComposer,
+      $$EpisodeTranscriptsTableOrderingComposer,
+      $$EpisodeTranscriptsTableAnnotationComposer,
+      $$EpisodeTranscriptsTableCreateCompanionBuilder,
+      $$EpisodeTranscriptsTableUpdateCompanionBuilder,
+      (EpisodeTranscript, $$EpisodeTranscriptsTableReferences),
+      EpisodeTranscript,
+      PrefetchHooks Function({bool episodeId})
+    >;
+typedef $$EpisodeTranscriptCuesTableCreateCompanionBuilder =
+    EpisodeTranscriptCuesCompanion Function({
+      Value<int> id,
+      required int episodeId,
+      required int startMs,
+      required int endMs,
+      required String body,
+      Value<int> sortIndex,
+      Value<bool> timed,
+    });
+typedef $$EpisodeTranscriptCuesTableUpdateCompanionBuilder =
+    EpisodeTranscriptCuesCompanion Function({
+      Value<int> id,
+      Value<int> episodeId,
+      Value<int> startMs,
+      Value<int> endMs,
+      Value<String> body,
+      Value<int> sortIndex,
+      Value<bool> timed,
+    });
+
+final class $$EpisodeTranscriptCuesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $EpisodeTranscriptCuesTable,
+          EpisodeTranscriptCue
+        > {
+  $$EpisodeTranscriptCuesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $EpisodesTable _episodeIdTable(_$AppDatabase db) => db.episodes
+      .createAlias('episode_transcript_cues__episode_id__episodes__id');
+
+  $$EpisodesTableProcessedTableManager get episodeId {
+    final $_column = $_itemColumn<int>('episode_id')!;
+
+    final manager = $$EpisodesTableTableManager(
+      $_db,
+      $_db.episodes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_episodeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$EpisodeTranscriptCuesTableFilterComposer
+    extends Composer<_$AppDatabase, $EpisodeTranscriptCuesTable> {
+  $$EpisodeTranscriptCuesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startMs => $composableBuilder(
+    column: $table.startMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get endMs => $composableBuilder(
+    column: $table.endMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortIndex => $composableBuilder(
+    column: $table.sortIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get timed => $composableBuilder(
+    column: $table.timed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$EpisodesTableFilterComposer get episodeId {
+    final $$EpisodesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.episodeId,
+      referencedTable: $db.episodes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EpisodesTableFilterComposer(
+            $db: $db,
+            $table: $db.episodes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpisodeTranscriptCuesTableOrderingComposer
+    extends Composer<_$AppDatabase, $EpisodeTranscriptCuesTable> {
+  $$EpisodeTranscriptCuesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startMs => $composableBuilder(
+    column: $table.startMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endMs => $composableBuilder(
+    column: $table.endMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortIndex => $composableBuilder(
+    column: $table.sortIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get timed => $composableBuilder(
+    column: $table.timed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$EpisodesTableOrderingComposer get episodeId {
+    final $$EpisodesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.episodeId,
+      referencedTable: $db.episodes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EpisodesTableOrderingComposer(
+            $db: $db,
+            $table: $db.episodes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpisodeTranscriptCuesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EpisodeTranscriptCuesTable> {
+  $$EpisodeTranscriptCuesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get startMs =>
+      $composableBuilder(column: $table.startMs, builder: (column) => column);
+
+  GeneratedColumn<int> get endMs =>
+      $composableBuilder(column: $table.endMs, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<int> get sortIndex =>
+      $composableBuilder(column: $table.sortIndex, builder: (column) => column);
+
+  GeneratedColumn<bool> get timed =>
+      $composableBuilder(column: $table.timed, builder: (column) => column);
+
+  $$EpisodesTableAnnotationComposer get episodeId {
+    final $$EpisodesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.episodeId,
+      referencedTable: $db.episodes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EpisodesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.episodes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpisodeTranscriptCuesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EpisodeTranscriptCuesTable,
+          EpisodeTranscriptCue,
+          $$EpisodeTranscriptCuesTableFilterComposer,
+          $$EpisodeTranscriptCuesTableOrderingComposer,
+          $$EpisodeTranscriptCuesTableAnnotationComposer,
+          $$EpisodeTranscriptCuesTableCreateCompanionBuilder,
+          $$EpisodeTranscriptCuesTableUpdateCompanionBuilder,
+          (EpisodeTranscriptCue, $$EpisodeTranscriptCuesTableReferences),
+          EpisodeTranscriptCue,
+          PrefetchHooks Function({bool episodeId})
+        > {
+  $$EpisodeTranscriptCuesTableTableManager(
+    _$AppDatabase db,
+    $EpisodeTranscriptCuesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EpisodeTranscriptCuesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$EpisodeTranscriptCuesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$EpisodeTranscriptCuesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> episodeId = const Value.absent(),
+                Value<int> startMs = const Value.absent(),
+                Value<int> endMs = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<int> sortIndex = const Value.absent(),
+                Value<bool> timed = const Value.absent(),
+              }) => EpisodeTranscriptCuesCompanion(
+                id: id,
+                episodeId: episodeId,
+                startMs: startMs,
+                endMs: endMs,
+                body: body,
+                sortIndex: sortIndex,
+                timed: timed,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int episodeId,
+                required int startMs,
+                required int endMs,
+                required String body,
+                Value<int> sortIndex = const Value.absent(),
+                Value<bool> timed = const Value.absent(),
+              }) => EpisodeTranscriptCuesCompanion.insert(
+                id: id,
+                episodeId: episodeId,
+                startMs: startMs,
+                endMs: endMs,
+                body: body,
+                sortIndex: sortIndex,
+                timed: timed,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $EpisodeTranscriptCuesTable,
+                    EpisodeTranscriptCue
+                  >(table),
+                  $$EpisodeTranscriptCuesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({episodeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (episodeId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.episodeId,
+                        referencedTable: $$EpisodeTranscriptCuesTableReferences
+                            ._episodeIdTable(db),
+                        referencedColumn: $$EpisodeTranscriptCuesTableReferences
+                            ._episodeIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$EpisodeTranscriptCuesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EpisodeTranscriptCuesTable,
+      EpisodeTranscriptCue,
+      $$EpisodeTranscriptCuesTableFilterComposer,
+      $$EpisodeTranscriptCuesTableOrderingComposer,
+      $$EpisodeTranscriptCuesTableAnnotationComposer,
+      $$EpisodeTranscriptCuesTableCreateCompanionBuilder,
+      $$EpisodeTranscriptCuesTableUpdateCompanionBuilder,
+      (EpisodeTranscriptCue, $$EpisodeTranscriptCuesTableReferences),
+      EpisodeTranscriptCue,
+      PrefetchHooks Function({bool episodeId})
+    >;
+typedef $$EpisodeTranscriptRangesTableCreateCompanionBuilder =
+    EpisodeTranscriptRangesCompanion Function({
+      Value<int> id,
+      required int episodeId,
+      required int startMs,
+      required int endMs,
+      required String source,
+      Value<String?> modelId,
+    });
+typedef $$EpisodeTranscriptRangesTableUpdateCompanionBuilder =
+    EpisodeTranscriptRangesCompanion Function({
+      Value<int> id,
+      Value<int> episodeId,
+      Value<int> startMs,
+      Value<int> endMs,
+      Value<String> source,
+      Value<String?> modelId,
+    });
+
+final class $$EpisodeTranscriptRangesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $EpisodeTranscriptRangesTable,
+          EpisodeTranscriptRange
+        > {
+  $$EpisodeTranscriptRangesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $EpisodesTable _episodeIdTable(_$AppDatabase db) => db.episodes
+      .createAlias('episode_transcript_ranges__episode_id__episodes__id');
+
+  $$EpisodesTableProcessedTableManager get episodeId {
+    final $_column = $_itemColumn<int>('episode_id')!;
+
+    final manager = $$EpisodesTableTableManager(
+      $_db,
+      $_db.episodes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_episodeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$EpisodeTranscriptRangesTableFilterComposer
+    extends Composer<_$AppDatabase, $EpisodeTranscriptRangesTable> {
+  $$EpisodeTranscriptRangesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startMs => $composableBuilder(
+    column: $table.startMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get endMs => $composableBuilder(
+    column: $table.endMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modelId => $composableBuilder(
+    column: $table.modelId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$EpisodesTableFilterComposer get episodeId {
+    final $$EpisodesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.episodeId,
+      referencedTable: $db.episodes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EpisodesTableFilterComposer(
+            $db: $db,
+            $table: $db.episodes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpisodeTranscriptRangesTableOrderingComposer
+    extends Composer<_$AppDatabase, $EpisodeTranscriptRangesTable> {
+  $$EpisodeTranscriptRangesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startMs => $composableBuilder(
+    column: $table.startMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endMs => $composableBuilder(
+    column: $table.endMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modelId => $composableBuilder(
+    column: $table.modelId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$EpisodesTableOrderingComposer get episodeId {
+    final $$EpisodesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.episodeId,
+      referencedTable: $db.episodes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EpisodesTableOrderingComposer(
+            $db: $db,
+            $table: $db.episodes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpisodeTranscriptRangesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EpisodeTranscriptRangesTable> {
+  $$EpisodeTranscriptRangesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get startMs =>
+      $composableBuilder(column: $table.startMs, builder: (column) => column);
+
+  GeneratedColumn<int> get endMs =>
+      $composableBuilder(column: $table.endMs, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get modelId =>
+      $composableBuilder(column: $table.modelId, builder: (column) => column);
+
+  $$EpisodesTableAnnotationComposer get episodeId {
+    final $$EpisodesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.episodeId,
+      referencedTable: $db.episodes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EpisodesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.episodes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpisodeTranscriptRangesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EpisodeTranscriptRangesTable,
+          EpisodeTranscriptRange,
+          $$EpisodeTranscriptRangesTableFilterComposer,
+          $$EpisodeTranscriptRangesTableOrderingComposer,
+          $$EpisodeTranscriptRangesTableAnnotationComposer,
+          $$EpisodeTranscriptRangesTableCreateCompanionBuilder,
+          $$EpisodeTranscriptRangesTableUpdateCompanionBuilder,
+          (EpisodeTranscriptRange, $$EpisodeTranscriptRangesTableReferences),
+          EpisodeTranscriptRange,
+          PrefetchHooks Function({bool episodeId})
+        > {
+  $$EpisodeTranscriptRangesTableTableManager(
+    _$AppDatabase db,
+    $EpisodeTranscriptRangesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EpisodeTranscriptRangesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$EpisodeTranscriptRangesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$EpisodeTranscriptRangesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> episodeId = const Value.absent(),
+                Value<int> startMs = const Value.absent(),
+                Value<int> endMs = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> modelId = const Value.absent(),
+              }) => EpisodeTranscriptRangesCompanion(
+                id: id,
+                episodeId: episodeId,
+                startMs: startMs,
+                endMs: endMs,
+                source: source,
+                modelId: modelId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int episodeId,
+                required int startMs,
+                required int endMs,
+                required String source,
+                Value<String?> modelId = const Value.absent(),
+              }) => EpisodeTranscriptRangesCompanion.insert(
+                id: id,
+                episodeId: episodeId,
+                startMs: startMs,
+                endMs: endMs,
+                source: source,
+                modelId: modelId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $EpisodeTranscriptRangesTable,
+                    EpisodeTranscriptRange
+                  >(table),
+                  $$EpisodeTranscriptRangesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({episodeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (episodeId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.episodeId,
+                        referencedTable:
+                            $$EpisodeTranscriptRangesTableReferences
+                                ._episodeIdTable(db),
+                        referencedColumn:
+                            $$EpisodeTranscriptRangesTableReferences
+                                ._episodeIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$EpisodeTranscriptRangesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EpisodeTranscriptRangesTable,
+      EpisodeTranscriptRange,
+      $$EpisodeTranscriptRangesTableFilterComposer,
+      $$EpisodeTranscriptRangesTableOrderingComposer,
+      $$EpisodeTranscriptRangesTableAnnotationComposer,
+      $$EpisodeTranscriptRangesTableCreateCompanionBuilder,
+      $$EpisodeTranscriptRangesTableUpdateCompanionBuilder,
+      (EpisodeTranscriptRange, $$EpisodeTranscriptRangesTableReferences),
+      EpisodeTranscriptRange,
+      PrefetchHooks Function({bool episodeId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12887,4 +15915,13 @@ class $AppDatabaseManager {
       $$EpisodeLogMelsTableTableManager(_db, _db.episodeLogMels);
   $$LearnedNetworkStingsTableTableManager get learnedNetworkStings =>
       $$LearnedNetworkStingsTableTableManager(_db, _db.learnedNetworkStings);
+  $$EpisodeTranscriptsTableTableManager get episodeTranscripts =>
+      $$EpisodeTranscriptsTableTableManager(_db, _db.episodeTranscripts);
+  $$EpisodeTranscriptCuesTableTableManager get episodeTranscriptCues =>
+      $$EpisodeTranscriptCuesTableTableManager(_db, _db.episodeTranscriptCues);
+  $$EpisodeTranscriptRangesTableTableManager get episodeTranscriptRanges =>
+      $$EpisodeTranscriptRangesTableTableManager(
+        _db,
+        _db.episodeTranscriptRanges,
+      );
 }
