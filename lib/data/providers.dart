@@ -129,6 +129,7 @@ final localTranscriptionProvider = Provider<LocalTranscription>((ref) {
   return LocalTranscription(
     database: ref.watch(databaseProvider),
     decoder: const PlatformPcmDecoder(),
+    preferredModelId: () async => ref.read(settingsProvider).asrModelId,
   );
 });
 

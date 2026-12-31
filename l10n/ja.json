@@ -756,5 +756,11 @@
   "{seconds} s": "{seconds} 秒",
   "{seconds} seconds": "{seconds} 秒",
   "“{title}” and its episodes will be removed from Podavio. Downloaded files will be deleted too.": "「{title}」とその本編は Podavio から削除されます。ダウンロードしたファイルも削除されます。",
-  "“{title}” and its episodes will be removed. Downloaded files will be deleted too.": "「{title}」とその本編は削除されます。ダウンロードしたファイルも削除されます。"
+  "“{title}” and its episodes will be removed. Downloaded files will be deleted too.": "「{title}」とその本編は削除されます。ダウンロードしたファイルも削除されます。",
+  "Transcription model": "文字起こしモデル",
+  "Whisper small (int8)": "Whisper small (int8)",
+  "OpenAI Whisper, licensed MIT. ONNX conversion by the sherpa-onnx project.": "OpenAI Whisper（MIT）。ONNX 変換は sherpa-onnx プロジェクトによるものです。",
+  "Parakeet v3 covers 25 European languages, including French, English, German, Spanish, Italian, Russian, and Ukrainian. It is faster and punctuates better. About 672 MB.": "Parakeet v3 はフランス語、英語、ドイツ語、スペイン語、イタリア語、ロシア語、ウクライナ語を含むヨーロッパの 25 言語に対応します。より速く、句読点も優れています。約 672 MB。",
+  "Whisper covers about 99 languages, including Japanese, Chinese, Korean, Arabic, Hindi, and Turkish. It is slower on a phone and may invent text on music or silence. About 376 MB.": "Whisper は日本語、中国語、韓国語、アラビア語、ヒンディー語、トルコ語を含む約 99 言語に対応します。スマートフォンでは遅く、音楽や無音で文章を作ってしまうことがあります。約 376 MB。",
+  "The selected model does not cover this episode’s language. {model} can transcribe it.": "選択中のモデルはこのエピソードの言語に対応していません。{model} なら文字起こしできます。"
 }

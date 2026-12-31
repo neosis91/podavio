@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podavio/data/asr_engine.dart';
 import 'package:podavio/data/asr_models.dart';
+import 'package:podavio/data/transcript_parser.dart';
 import 'package:podavio/data/transcript_ranges.dart';
 
 void main() {
@@ -73,12 +75,44 @@ void main() {
     expect(skipped.first.endMs, 20000);
   });
 
-  test('Parakeet is the only downloadable model and covers its languages', () {
-    expect(asrCatalog, hasLength(1));
-    expect(asrCatalog.single.id, parakeetModelId);
-    expect(asrCatalog.single.license, 'CC-BY-4.0');
-    expect(localTranscriptionSupportsLanguage('fr-FR'), isTrue);
-    expect(localTranscriptionSupportsLanguage('ja'), isFalse);
+  test('Parakeet and Whisper cover their languages', () {
+    expect(asrCatalog, hasLength(2));
+    expect(asrModelById(parakeetModelId)!.license, 'CC-BY-4.0');
+    expect(asrModelById(whisperModelId)!.license, 'MIT');
+    expect(asrModelById(parakeetModelId)!.coversLanguage('fr-FR'), isTrue);
+    expect(asrModelById(parakeetModelId)!.coversLanguage('ja'), isFalse);
+    expect(asrModelById(whisperModelId)!.coversLanguage('ja'), isTrue);
+    expect(asrModelById(whisperModelId)!.coversLanguage('fr-FR'), isTrue);
+    expect(localTranscriptionSupportsLanguage('ja'), isTrue);
     expect(localTranscriptionSupportsLanguage(null), isTrue);
+    expect(
+      pickAsrModelId(
+        language: 'ja',
+        downloadedIds: [parakeetModelId, whisperModelId],
+        preferredId: parakeetModelId,
+      ),
+      isNull,
+    );
+    expect(
+      suggestedAsrModelId(
+        language: 'ja',
+        preferredId: parakeetModelId,
+        downloadedIds: [parakeetModelId, whisperModelId],
+      ),
+      whisperModelId,
+    );
+  });
+
+  test('drops repeated Whisper lines and collapses a repeated sentence', () {
+    expect(
+      collapseRepeatedTranscript('Thank you. Thank you. Thank you.'),
+      'Thank you.',
+    );
+    final kept = dropRepeatedTranscriptCues(const [
+      TranscriptCue(startMs: 0, endMs: 1000, text: 'Hello there'),
+      TranscriptCue(startMs: 1000, endMs: 2000, text: 'Hello there'),
+      TranscriptCue(startMs: 2000, endMs: 3000, text: 'Next line'),
+    ]);
+    expect(kept.map((cue) => cue.text), ['Hello there', 'Next line']);
   });
 }

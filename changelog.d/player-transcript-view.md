@@ -6,3 +6,4 @@
 - The full player always opens at the top. Following the active transcript line scrolls only the card list, and opening the player or changing episode returns the player scroll to the start.
 - In the transcript card, the active line stays centered while playback advances. The first and last lines can sit in the middle of the card, and dragging the card pauses that follow until Resume following.
 - The full player no longer has a transcript button in its controls. The fullscreen transcript opens from the current line under the title, or from Show on the transcript card.
+- Local transcription can use Whisper small (int8, MIT) as well as Parakeet v3. The user downloads either model and chooses which one to use. A range already transcribed is kept when the model changes.

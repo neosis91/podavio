@@ -756,5 +756,11 @@
   "{seconds} s": "{seconds} से",
   "{seconds} seconds": "{seconds} सेकंड",
   "“{title}” and its episodes will be removed from Podavio. Downloaded files will be deleted too.": "«{title}» और उसके एपिसोड Podavio से हटा दिए जाएँगे। डाउनलोड की गई फ़ाइलें भी मिट जाएँगी।",
-  "“{title}” and its episodes will be removed. Downloaded files will be deleted too.": "«{title}» और उसके एपिसोड हटा दिए जाएँगे। डाउनलोड की गई फ़ाइलें भी मिट जाएँगी।"
+  "“{title}” and its episodes will be removed. Downloaded files will be deleted too.": "«{title}» और उसके एपिसोड हटा दिए जाएँगे। डाउनलोड की गई फ़ाइलें भी मिट जाएँगी।",
+  "Transcription model": "प्रतिलेखन मॉडल",
+  "Whisper small (int8)": "Whisper small (int8)",
+  "OpenAI Whisper, licensed MIT. ONNX conversion by the sherpa-onnx project.": "OpenAI Whisper, MIT लाइसेंस के अंतर्गत। ONNX रूपांतरण sherpa-onnx परियोजना द्वारा।",
+  "Parakeet v3 covers 25 European languages, including French, English, German, Spanish, Italian, Russian, and Ukrainian. It is faster and punctuates better. About 672 MB.": "Parakeet v3 फ़्रेंच, अंग्रेज़ी, जर्मन, स्पेनिश, इतालवी, रूसी और यूक्रेनी सहित 25 यूरोपीय भाषाएँ समझता है। यह तेज़ है और विराम चिह्न बेहतर लगाता है। लगभग 672 MB।",
+  "Whisper covers about 99 languages, including Japanese, Chinese, Korean, Arabic, Hindi, and Turkish. It is slower on a phone and may invent text on music or silence. About 376 MB.": "Whisper जापानी, चीनी, कोरियाई, अरबी, हिन्दी और तुर्की सहित लगभग 99 भाषाएँ समझता है। फ़ोन पर यह धीमा है और संगीत या चुप्पी पर पाठ गढ़ सकता है। लगभग 376 MB।",
+  "The selected model does not cover this episode’s language. {model} can transcribe it.": "चुना गया मॉडल इस एपिसोड की भाषा नहीं समझता। {model} इसका प्रतिलेखन कर सकता है।"
 }

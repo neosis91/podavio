@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -106,6 +107,14 @@ Future<void> downloadAsrModel(
         onProgress?.call(done + received, total);
       },
     );
+    final expected = file.sha256;
+    if (expected != null) {
+      final digest = sha256.convert(await dest.readAsBytes()).toString();
+      if (digest != expected) {
+        await dest.delete();
+        throw StateError('Model checksum mismatch');
+      }
+    }
     done += file.bytes;
     onProgress?.call(done, total);
   }

@@ -84,6 +84,50 @@ TranscriptCue? clampTranscriptCue(
   );
 }
 
+String _transcriptKey(String text) {
+  return text.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+/// Réduit une phrase répétée, fréquente quand Whisper hallucine.
+String collapseRepeatedTranscript(String text) {
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) return '';
+  final parts = trimmed
+      .split(RegExp(r'(?<=[.!?…])\s+'))
+      .map((part) => part.trim())
+      .where((part) => part.isNotEmpty)
+      .toList();
+  if (parts.length >= 3 &&
+      parts.every(
+        (part) => _transcriptKey(part) == _transcriptKey(parts.first),
+      )) {
+    return parts.first;
+  }
+  return trimmed;
+}
+
+/// Retire les lignes identiques qui se suivent.
+List<TranscriptCue> dropRepeatedTranscriptCues(List<TranscriptCue> cues) {
+  final out = <TranscriptCue>[];
+  for (final cue in cues) {
+    final text = collapseRepeatedTranscript(cue.text);
+    if (text.isEmpty) continue;
+    if (out.isNotEmpty &&
+        _transcriptKey(out.last.text) == _transcriptKey(text)) {
+      continue;
+    }
+    out.add(
+      TranscriptCue(
+        startMs: cue.startMs,
+        endMs: cue.endMs,
+        text: text,
+        timed: cue.timed,
+      ),
+    );
+  }
+  return out;
+}
+
 /// Moteur local. Les tests fournissent une implémentation factice.
 abstract class AsrEngine {
   Future<void> open({
@@ -110,6 +154,7 @@ class SherpaAsrEngine implements AsrEngine {
   sherpa.OfflineRecognizer? _recognizer;
   sherpa.VoiceActivityDetector? _vad;
   var _ready = false;
+  var _whisper = false;
 
   /// Échantillons déjà passés au détecteur avant le chunk courant.
   var _samplesBeforeChunk = 0;
@@ -123,6 +168,7 @@ class SherpaAsrEngine implements AsrEngine {
     required int threads,
   }) async {
     await close();
+    _whisper = model.kind == AsrModelKind.whisper;
     await sherpa.initBindingsAsync();
     final nThreads = threads.clamp(1, 4);
     final providers = <String>[if (Platform.isAndroid) 'nnapi', 'cpu'];
@@ -219,7 +265,9 @@ class SherpaAsrEngine implements AsrEngine {
       cues,
     );
     _samplesBeforeChunk += samples.length;
-    if (cues.isEmpty && samples.length > sampleRate ~/ 2) {
+    // Whisper invente souvent du texte sur un silence. Sans parole
+    // détectée, on ne lui donne pas le chunk entier.
+    if (!_whisper && cues.isEmpty && samples.length > sampleRate ~/ 2) {
       final text = _decode(recognizer, samples, sampleRate);
       final fallback = cueFromVadSegment(
         segmentStart: 0,
@@ -233,6 +281,7 @@ class SherpaAsrEngine implements AsrEngine {
       );
       if (fallback != null) cues.add(fallback);
     }
+    if (_whisper) return dropRepeatedTranscriptCues(cues);
     return cues;
   }
 
@@ -243,6 +292,7 @@ class SherpaAsrEngine implements AsrEngine {
     _vad = null;
     _recognizer = null;
     _ready = false;
+    _whisper = false;
     _samplesBeforeChunk = 0;
   }
 

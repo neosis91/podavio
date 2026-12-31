@@ -5,6 +5,7 @@ import '../../data/asr_models.dart';
 import '../../data/model_store.dart';
 import '../../data/providers.dart';
 import '../../l10n/l10n.dart';
+import '../../settings/settings_controller.dart';
 import 'settings_section_title.dart';
 
 class TranscriptionSettingsPage extends ConsumerStatefulWidget {
@@ -25,6 +26,9 @@ class _TranscriptionSettingsPageState
   Widget build(BuildContext context) {
     final catalog = ref.watch(asrCatalogProvider);
     final downloaded = ref.watch(downloadedAsrModelsProvider).value ?? const [];
+    final selected = ref.watch(
+      settingsProvider.select((settings) => settings.asrModelId),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Transcription models'))),
       body: ListView(
@@ -35,6 +39,39 @@ class _TranscriptionSettingsPageState
               context.tr(
                 'Local transcription runs on this device. Download the model once.',
               ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              context.tr(
+                'Parakeet v3 covers 25 European languages, including French, English, German, Spanish, Italian, Russian, and Ukrainian. It is faster and punctuates better. About 672 MB.',
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              context.tr(
+                'Whisper covers about 99 languages, including Japanese, Chinese, Korean, Arabic, Hindi, and Turkish. It is slower on a phone and may invent text on music or silence. About 376 MB.',
+              ),
+            ),
+          ),
+          SettingsSectionTitle(context.tr('Transcription model')),
+          RadioGroup<String>(
+            groupValue: selected,
+            onChanged: (value) {
+              if (value == null) return;
+              ref.read(settingsProvider.notifier).setAsrModelId(value);
+            },
+            child: Column(
+              children: [
+                for (final model in catalog)
+                  RadioListTile<String>(
+                    value: model.id,
+                    title: Text(context.tr(model.titleKey)),
+                  ),
+              ],
             ),
           ),
           SettingsSectionTitle(context.tr('Transcription models')),

@@ -32,12 +32,14 @@ class LocalTranscription {
     Future<List<String>> Function()? downloadedIds,
     Future<String> Function(String modelId)? modelDirectory,
     Future<String> Function()? vadPath,
+    Future<String> Function()? preferredModelId,
     this.transcriptDirectory,
   }) : engineFactory = engineFactory ?? SherpaAsrEngine.new,
        downloadedIds = downloadedIds ?? downloadedAsrModelIds,
        modelDirectory =
            modelDirectory ?? ((id) async => (await asrModelDirectory(id)).path),
-       vadPath = vadPath ?? sileroVadPath;
+       vadPath = vadPath ?? sileroVadPath,
+       preferredModelId = preferredModelId ?? (() async => parakeetModelId);
 
   final AppDatabase database;
   final PcmDecoder decoder;
@@ -45,6 +47,7 @@ class LocalTranscription {
   final Future<List<String>> Function() downloadedIds;
   final Future<String> Function(String modelId) modelDirectory;
   final Future<String> Function() vadPath;
+  final Future<String> Function() preferredModelId;
   final Directory? transcriptDirectory;
 
   final _inflight = <int, Future<void>>{};
@@ -91,12 +94,20 @@ class LocalTranscription {
     final durationMs = _durationMs(episode, existing);
     if (durationMs <= 0) return;
 
-    if (!localTranscriptionSupportsLanguage(podcast?.language)) {
+    final downloaded = await downloadedIds();
+    final preferredId = normalizeAsrModelId(await preferredModelId());
+    final language = podcast?.language;
+    if (languageCode(language).isNotEmpty &&
+        downloaded.isNotEmpty &&
+        !installedAsrModelCovers(
+          language: language,
+          downloadedIds: downloaded,
+        )) {
       await database.upsertTranscriptMeta(
         episodeId: episodeId,
         source: 'local',
         status: existing.isEmpty ? 'unsupported' : 'ready',
-        language: podcast?.language,
+        language: language,
         error: existing.isEmpty ? 'unsupported-language' : null,
         progressPermille: _progress(ranges, durationMs),
       );
@@ -115,17 +126,34 @@ class LocalTranscription {
       return;
     }
 
-    final downloaded = await downloadedIds();
-    final modelId = pickAsrModelId(
-      language: podcast?.language,
+    final suggested = suggestedAsrModelId(
+      language: language,
+      preferredId: preferredId,
       downloadedIds: downloaded,
+    );
+    if (suggested != null) {
+      await database.upsertTranscriptMeta(
+        episodeId: episodeId,
+        source: 'local',
+        status: existing.isEmpty ? 'suggest-model' : 'ready',
+        language: language,
+        modelId: preferredId,
+        error: existing.isEmpty ? suggested : null,
+        progressPermille: _progress(ranges, durationMs),
+      );
+      return;
+    }
+    final modelId = pickAsrModelId(
+      language: language,
+      downloadedIds: downloaded,
+      preferredId: preferredId,
     );
     if (modelId == null) {
       await database.upsertTranscriptMeta(
         episodeId: episodeId,
         source: 'local',
         status: existing.isEmpty ? 'need-model' : 'ready',
-        language: podcast?.language,
+        language: language,
         progressPermille: _progress(ranges, durationMs),
       );
       return;

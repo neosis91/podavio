@@ -779,7 +779,7 @@ class _TranscriptFullscreenPageState
   }
 }
 
-class TranscriptStatusBody extends StatelessWidget {
+class TranscriptStatusBody extends ConsumerWidget {
   const TranscriptStatusBody({
     super.key,
     required this.episodeId,
@@ -792,18 +792,41 @@ class TranscriptStatusBody extends StatelessWidget {
   final EpisodeEntry? entry;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final status = meta?.status;
     final language = entry?.podcast.language;
     final feedRefs = decodeFeedTranscripts(entry?.episode.transcriptsJson);
+    final downloaded = ref.watch(downloadedAsrModelsProvider).value ?? const [];
+    final preferred = ref.watch(
+      settingsProvider.select((settings) => settings.asrModelId),
+    );
+    final suggested = suggestedAsrModelId(
+      language: language,
+      preferredId: preferred,
+      downloadedIds: downloaded,
+    );
     String message;
     Widget? action;
     if (status == 'unsupported' ||
         (feedRefs.isEmpty &&
             language != null &&
             language.trim().isNotEmpty &&
-            !localTranscriptionSupportsLanguage(language))) {
+            downloaded.isNotEmpty &&
+            !installedAsrModelCovers(
+              language: language,
+              downloadedIds: downloaded,
+            ))) {
       message = context.tr('Language not supported for local transcription');
+    } else if (status == 'suggest-model' || suggested != null) {
+      final other = asrModelById(suggested ?? meta?.error ?? '');
+      message = context.tr(
+        'The selected model does not cover this episode’s language. {model} can transcribe it.',
+        {'model': other == null ? '' : context.tr(other.titleKey)},
+      );
+      action = FilledButton(
+        onPressed: () => context.push(AppRoutes.transcriptionSettings),
+        child: Text(context.tr('Open transcription settings')),
+      );
     } else if (status == 'need-download' ||
         ((entry?.episode.downloadPath ?? '').isEmpty && feedRefs.isEmpty)) {
       message = context.tr('This episode is not downloaded.');

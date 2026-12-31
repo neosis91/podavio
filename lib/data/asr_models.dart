@@ -38,11 +38,13 @@ class AsrModelFile {
     required this.name,
     required this.url,
     required this.bytes,
+    this.sha256,
   });
 
   final String name;
   final String url;
   final int bytes;
+  final String? sha256;
 }
 
 /// Modèle proposé au téléchargement. Rien n’est récupéré sans action.
@@ -84,8 +86,112 @@ const sileroVadFile = AsrModelFile(
 );
 
 const parakeetModelId = 'parakeet-tdt-0.6b-v3-int8';
+const whisperModelId = 'whisper-small-int8';
 
-/// Catalogue actuel : un seul modèle. D’autres pourront s’ajouter ici.
+/// Langues du Whisper multilingue (codes Whisper).
+const whisperLanguages = <String>{
+  'af',
+  'am',
+  'ar',
+  'as',
+  'az',
+  'ba',
+  'be',
+  'bg',
+  'bn',
+  'bo',
+  'br',
+  'bs',
+  'ca',
+  'cs',
+  'cy',
+  'da',
+  'de',
+  'el',
+  'en',
+  'es',
+  'et',
+  'eu',
+  'fa',
+  'fi',
+  'fo',
+  'fr',
+  'gl',
+  'gu',
+  'ha',
+  'haw',
+  'he',
+  'hi',
+  'hr',
+  'ht',
+  'hu',
+  'hy',
+  'id',
+  'is',
+  'it',
+  'ja',
+  'jw',
+  'ka',
+  'kk',
+  'km',
+  'kn',
+  'ko',
+  'la',
+  'lb',
+  'ln',
+  'lo',
+  'lt',
+  'lv',
+  'mg',
+  'mi',
+  'mk',
+  'ml',
+  'mn',
+  'mr',
+  'ms',
+  'mt',
+  'my',
+  'ne',
+  'nl',
+  'nn',
+  'no',
+  'oc',
+  'pa',
+  'pl',
+  'ps',
+  'pt',
+  'ro',
+  'ru',
+  'sa',
+  'sd',
+  'si',
+  'sk',
+  'sl',
+  'sn',
+  'so',
+  'sq',
+  'sr',
+  'su',
+  'sv',
+  'sw',
+  'ta',
+  'te',
+  'tg',
+  'th',
+  'tk',
+  'tl',
+  'tr',
+  'tt',
+  'uk',
+  'ur',
+  'uz',
+  'vi',
+  'yi',
+  'yo',
+  'zh',
+};
+
+/// Catalogue des modèles téléchargeables. Rien n’est récupéré sans action.
 const asrCatalog = <AsrModelSpec>[
   AsrModelSpec(
     id: parakeetModelId,
@@ -117,6 +223,37 @@ const asrCatalog = <AsrModelSpec>[
       ),
     ],
   ),
+  AsrModelSpec(
+    id: whisperModelId,
+    kind: AsrModelKind.whisper,
+    titleKey: 'Whisper small (int8)',
+    license: 'MIT',
+    attribution: 'OpenAI Whisper, licensed MIT. ONNX conversion by the sherpa-onnx project.',
+    languages: whisperLanguages,
+    files: [
+      AsrModelFile(
+        name: 'small-encoder.int8.onnx',
+        url: 'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/main/small-encoder.int8.onnx',
+        bytes: 112442483,
+        sha256:
+            '4cbe7b22fa9026b843b60a68640c747de05bafb1a11b57edc0e66c232d9f33a9',
+      ),
+      AsrModelFile(
+        name: 'small-decoder.int8.onnx',
+        url: 'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/main/small-decoder.int8.onnx',
+        bytes: 262226114,
+        sha256:
+            'acad50b5c782696e91b55914cc5ab4f756f1532f76e22aa6fc615f39fb69a8ee',
+      ),
+      AsrModelFile(
+        name: 'small-tokens.txt',
+        url: 'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/main/small-tokens.txt',
+        bytes: 816730,
+        sha256:
+            'b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126',
+      ),
+    ],
+  ),
 ];
 
 AsrModelSpec? asrModelById(String id) {
@@ -133,17 +270,49 @@ String languageCode(String? raw) {
   return dash < 0 ? value : value.substring(0, dash);
 }
 
-/// Premier modèle téléchargé qui couvre [language].
+String normalizeAsrModelId(String? id) {
+  if (id != null && asrModelById(id) != null) return id;
+  return parakeetModelId;
+}
+
+/// Modèle choisi, seulement s’il est téléchargé et couvre [language].
 String? pickAsrModelId({
   required String? language,
   required Iterable<String> downloadedIds,
+  String? preferredId,
 }) {
   final downloaded = downloadedIds.toSet();
-  for (final model in asrCatalog) {
-    if (!downloaded.contains(model.id)) continue;
-    if (model.coversLanguage(language)) return model.id;
+  final model = asrModelById(normalizeAsrModelId(preferredId));
+  if (model == null || !downloaded.contains(model.id)) return null;
+  if (!model.coversLanguage(language)) return null;
+  return model.id;
+}
+
+/// Autre modèle déjà téléchargé qui couvre [language].
+String? suggestedAsrModelId({
+  required String? language,
+  required String preferredId,
+  required Iterable<String> downloadedIds,
+}) {
+  final preferred = asrModelById(normalizeAsrModelId(preferredId));
+  if (preferred != null && preferred.coversLanguage(language)) return null;
+  for (final id in downloadedIds) {
+    if (id == preferred?.id) continue;
+    final model = asrModelById(id);
+    if (model != null && model.coversLanguage(language)) return model.id;
   }
   return null;
+}
+
+bool installedAsrModelCovers({
+  required String? language,
+  required Iterable<String> downloadedIds,
+}) {
+  for (final id in downloadedIds) {
+    final model = asrModelById(id);
+    if (model != null && model.coversLanguage(language)) return true;
+  }
+  return false;
 }
 
 bool localTranscriptionSupportsLanguage(String? language) {

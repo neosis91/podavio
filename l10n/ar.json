@@ -756,5 +756,11 @@
   "{seconds} s": "{seconds} ث",
   "{seconds} seconds": "{seconds} ث",
   "“{title}” and its episodes will be removed from Podavio. Downloaded files will be deleted too.": "ستُزال «{title}» وحلقاتها من Podavio. ستُحذف الملفات المنزّلة أيضًا.",
-  "“{title}” and its episodes will be removed. Downloaded files will be deleted too.": "ستُزال «{title}» وحلقاتها. ستُحذف الملفات المنزّلة أيضًا."
+  "“{title}” and its episodes will be removed. Downloaded files will be deleted too.": "ستُزال «{title}» وحلقاتها. ستُحذف الملفات المنزّلة أيضًا.",
+  "Transcription model": "نموذج التفريغ",
+  "Whisper small (int8)": "Whisper small (int8)",
+  "OpenAI Whisper, licensed MIT. ONNX conversion by the sherpa-onnx project.": "OpenAI Whisper، مرخّص بموجب MIT. تحويل ONNX بواسطة مشروع sherpa-onnx.",
+  "Parakeet v3 covers 25 European languages, including French, English, German, Spanish, Italian, Russian, and Ukrainian. It is faster and punctuates better. About 672 MB.": "يغطي Parakeet v3 خمسًا وعشرين لغة أوروبية، منها الفرنسية والإنجليزية والألمانية والإسبانية والإيطالية والروسية والأوكرانية. وهو أسرع ويضع علامات الترقيم بشكل أفضل. حوالي 672 ميغابايت.",
+  "Whisper covers about 99 languages, including Japanese, Chinese, Korean, Arabic, Hindi, and Turkish. It is slower on a phone and may invent text on music or silence. About 376 MB.": "يغطي Whisper نحو 99 لغة، منها اليابانية والصينية والكورية والعربية والهندية والتركية. وهو أبطأ على الهاتف وقد يختلق نصًا عند الموسيقى أو الصمت. حوالي 376 ميغابايت.",
+  "The selected model does not cover this episode’s language. {model} can transcribe it.": "النموذج المختار لا يغطي لغة هذه الحلقة. يمكن لـ {model} تفريغها."
 }

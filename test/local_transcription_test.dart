@@ -2,7 +2,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podavio/data/providers.dart';
+import 'package:podavio/settings/settings_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:podavio/data/app_database.dart';
 import 'package:podavio/data/asr_engine.dart';
 import 'package:podavio/data/asr_models.dart';
@@ -116,6 +120,27 @@ Future<({AppDatabase db, int episodeId})> _episode({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('the chosen transcription model is stored', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
+    );
+    addTearDown(container.dispose);
+    expect(container.read(settingsProvider).asrModelId, parakeetModelId);
+    await container
+        .read(settingsProvider.notifier)
+        .setAsrModelId(whisperModelId);
+    expect(container.read(settingsProvider).asrModelId, whisperModelId);
+    expect(preferences.getString('asrModelId'), whisperModelId);
+
+    final again = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
+    );
+    addTearDown(again.dispose);
+    expect(again.read(settingsProvider).asrModelId, whisperModelId);
+  });
+
   test(
     'transcribes uncovered 20 s chunks from the playback position',
     () async {
@@ -203,6 +228,74 @@ void main() {
     final cues = await setup.db.transcriptCues(setup.episodeId);
     expect(cues, isNotEmpty);
     expect((await setup.db.transcriptMeta(setup.episodeId))?.status, 'ready');
+  });
+
+  test('suggests Whisper when Parakeet cannot cover the language', () async {
+    final setup = await _episode(language: 'ja', durationSeconds: 20);
+    addTearDown(setup.db.close);
+    final engine = _FakeEngine();
+    final runner = LocalTranscription(
+      database: setup.db,
+      decoder: _FakeDecoder(_silencePcm(20000)),
+      engineFactory: () => engine,
+      downloadedIds: () async => [parakeetModelId, whisperModelId],
+      preferredModelId: () async => parakeetModelId,
+      modelDirectory: (_) async => '/tmp/model',
+      vadPath: () async => '/tmp/vad.onnx',
+    );
+
+    await runner.ensure(episodeId: setup.episodeId, positionMs: 0);
+
+    expect(engine.offsets, isEmpty);
+    final meta = await setup.db.transcriptMeta(setup.episodeId);
+    expect(meta?.status, 'suggest-model');
+    expect(meta?.error, whisperModelId);
+  });
+
+  test('keeps Parakeet ranges and fills the rest with Whisper', () async {
+    final setup = await _episode(language: 'fr', durationSeconds: 45);
+    addTearDown(setup.db.close);
+    await setup.db.appendLocalTranscript(
+      episodeId: setup.episodeId,
+      cues: [
+        EpisodeTranscriptCuesCompanion.insert(
+          episodeId: setup.episodeId,
+          startMs: 0,
+          endMs: 1000,
+          body: 'kept',
+        ),
+      ],
+      startMs: 0,
+      endMs: 20000,
+      modelId: parakeetModelId,
+    );
+    final engine = _FakeEngine();
+    final runner = LocalTranscription(
+      database: setup.db,
+      decoder: _FakeDecoder(_silencePcm(45000)),
+      engineFactory: () => engine,
+      downloadedIds: () async => [parakeetModelId, whisperModelId],
+      preferredModelId: () async => whisperModelId,
+      modelDirectory: (_) async => '/tmp/model',
+      vadPath: () async => '/tmp/vad.onnx',
+    );
+
+    await runner.ensure(episodeId: setup.episodeId, positionMs: 0);
+
+    expect(engine.offsets, [20000, 40000]);
+    final cues = await setup.db.transcriptCues(setup.episodeId);
+    expect(cues.first.body, 'kept');
+    final ranges = await setup.db.transcriptRanges(setup.episodeId);
+    expect(
+      ranges.any(
+        (range) =>
+            range.modelId == parakeetModelId &&
+            range.startMs == 0 &&
+            range.endMs == 20000,
+      ),
+      isTrue,
+    );
+    expect(ranges.any((range) => range.modelId == whisperModelId), isTrue);
   });
 
   test('does not transcribe a feed language Parakeet cannot cover', () async {
