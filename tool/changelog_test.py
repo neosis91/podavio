@@ -4,6 +4,7 @@
 import datetime as dt
 import importlib.util
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -259,6 +260,66 @@ class BetaVersionTest(unittest.TestCase):
                 [f"2026.12.0-beta.{number} android-arm64" for number in range(1, 100)],
                 True,
             )
+
+    def test_an_android_beta_ten_does_not_need_a_windows_number(self):
+        android, windows = changelog.release_build_ids("2026.12.5-beta.10")
+        self.assertEqual(android, changelog.android_version_code("2026.12.5", 10))
+        self.assertIsNone(windows)
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(Path(changelog.__file__)),
+                "build-ids",
+                "2026.12.5-beta.10",
+            ],
+            cwd=changelog.ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [str(android)])
+
+    def test_a_windows_beta_ten_is_still_refused_when_the_patch_is_not_zero(self):
+        message = (
+            "Windows n'a de place que pour neuf bêtas de 2026.12.5. "
+            "Publiez la version stable avant une nouvelle bêta Windows."
+        )
+        with self.assertRaises(SystemExit) as raised:
+            changelog.release_build_ids("2026.12.5-beta.10", windows=True)
+        self.assertEqual(str(raised.exception), message)
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(Path(changelog.__file__)),
+                "build-ids",
+                "--windows",
+                "2026.12.5-beta.10",
+            ],
+            cwd=changelog.ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stderr.strip(), message)
+
+    def test_a_stable_release_still_gets_its_windows_number(self):
+        android, windows = changelog.release_build_ids("2026.12.5", windows=True)
+        self.assertEqual(android, changelog.android_version_code("2026.12.5"))
+        self.assertEqual(windows, changelog.windows_product_version("2026.12.5"))
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(Path(changelog.__file__)),
+                "build-ids",
+                "--windows",
+                "2026.12.5",
+            ],
+            cwd=changelog.ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [str(android), windows])
 
     def test_a_debug_build_uses_the_same_base_as_the_beta(self):
         releases = [("2026.11.21", ["Shipped."])]

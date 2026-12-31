@@ -59,11 +59,17 @@ prepare_release_notes() {
 }
 
 build_ids() {
-  ids="$(python3 tool/changelog.py build-ids "${VERSION}")"
+  # $1 : windows, seulement pour build-windows. Android, Wear et Linux
+  # n'utilisent que le code de version Android.
+  if [ "${1:-}" = "windows" ]; then
+    ids="$(python3 tool/changelog.py build-ids --windows "${VERSION}")"
+    WINDOWS="$(printf '%s\n' "${ids}" | sed -n '2p')"
+    [ -n "${WINDOWS}" ] || fail "Numéro Windows vide pour ${VERSION}."
+  else
+    ids="$(python3 tool/changelog.py build-ids "${VERSION}")"
+  fi
   BUILD="$(printf '%s\n' "${ids}" | sed -n '1p')"
-  WINDOWS="$(printf '%s\n' "${ids}" | sed -n '2p')"
   [ -n "${BUILD}" ] || fail "Numéro Android vide pour ${VERSION}."
-  [ -n "${WINDOWS}" ] || fail "Numéro Windows vide pour ${VERSION}."
 }
 
 defines() {
@@ -281,7 +287,7 @@ EOF
 
   build-windows)
     [ -n "${VERSION}" ] || fail "PODAVIO_RELEASE_VERSION manquant."
-    build_ids
+    build_ids windows
     flutter config --enable-windows-desktop
     # shellcheck disable=SC2046
     flutter build windows --release $(defines)
