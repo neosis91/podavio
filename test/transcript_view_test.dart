@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podavio/data/asr_models.dart';
 import 'package:podavio/data/providers.dart';
 import 'package:podavio/data/transcript_parser.dart';
 import 'package:podavio/l10n/l10n.dart';
@@ -681,6 +682,41 @@ void main() {
     expect(find.byTooltip('Notes'), findsOneWidget);
     expect(find.byTooltip('Audio effects'), findsOneWidget);
     expect(find.byTooltip('Queue'), findsOneWidget);
+  });
+
+  testWidgets('automatic fallback shows the model and a download hint', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          downloadedAsrModelsProvider.overrideWith(
+            (ref) async => [whisperModelId],
+          ),
+        ],
+        child: const MaterialApp(
+          home: InterfaceLocale(
+            locale: Locale('en'),
+            child: Scaffold(body: TranscriptModelNote(language: 'fr')),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('transcript-model-label')),
+      findsOneWidget,
+    );
+    expect(find.text('Whisper small (int8)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('transcript-model-hint')), findsOneWidget);
+    expect(
+      find.text('Download Parakeet TDT 0.6B v3 (int8) for this language.'),
+      findsOneWidget,
+    );
   });
 }
 

@@ -87,6 +87,7 @@ const sileroVadFile = AsrModelFile(
 
 const parakeetModelId = 'parakeet-tdt-0.6b-v3-int8';
 const whisperModelId = 'whisper-small-int8';
+const automaticAsrModelId = 'automatic';
 
 /// Langues du Whisper multilingue (codes Whisper).
 const whisperLanguages = <String>{
@@ -271,8 +272,65 @@ String languageCode(String? raw) {
 }
 
 String normalizeAsrModelId(String? id) {
+  if (id == automaticAsrModelId) return automaticAsrModelId;
   if (id != null && asrModelById(id) != null) return id;
-  return parakeetModelId;
+  return automaticAsrModelId;
+}
+
+/// Choix pour un épisode : modèle à utiliser, et modèle à télécharger s’il manque.
+class AsrChoice {
+  const AsrChoice({this.modelId, this.downloadId, this.switchId});
+
+  final String? modelId;
+  final String? downloadId;
+  final String? switchId;
+}
+
+String? bestAsrModelId(String? language) {
+  final code = languageCode(language);
+  if (code.isEmpty) return whisperModelId;
+  if (parakeetV3Languages.contains(code)) return parakeetModelId;
+  return whisperModelId;
+}
+
+/// Automatique : le meilleur modèle installé pour la langue.
+/// Manuel : le modèle forcé, sans bascule automatique.
+AsrChoice resolveAsrChoice({
+  required String? language,
+  required String preferredId,
+  required Iterable<String> downloadedIds,
+}) {
+  final downloaded = downloadedIds.toSet();
+  final preference = normalizeAsrModelId(preferredId);
+  if (preference != automaticAsrModelId) {
+    final chosen = pickAsrModelId(
+      language: language,
+      downloadedIds: downloaded,
+      preferredId: preference,
+    );
+    return AsrChoice(
+      modelId: chosen,
+      switchId: chosen == null
+          ? suggestedAsrModelId(
+              language: language,
+              preferredId: preference,
+              downloadedIds: downloaded,
+            )
+          : null,
+    );
+  }
+
+  final best = bestAsrModelId(language)!;
+  if (downloaded.contains(best) &&
+      (asrModelById(best)?.coversLanguage(language) ?? false)) {
+    return AsrChoice(modelId: best);
+  }
+  final fallback = best == parakeetModelId ? whisperModelId : parakeetModelId;
+  if (downloaded.contains(fallback) &&
+      (asrModelById(fallback)?.coversLanguage(language) ?? false)) {
+    return AsrChoice(modelId: fallback, downloadId: best);
+  }
+  return const AsrChoice();
 }
 
 /// Modèle choisi, seulement s’il est téléchargé et couvre [language].
@@ -282,7 +340,15 @@ String? pickAsrModelId({
   String? preferredId,
 }) {
   final downloaded = downloadedIds.toSet();
-  final model = asrModelById(normalizeAsrModelId(preferredId));
+  final preference = normalizeAsrModelId(preferredId);
+  if (preference == automaticAsrModelId) {
+    return resolveAsrChoice(
+      language: language,
+      preferredId: preference,
+      downloadedIds: downloaded,
+    ).modelId;
+  }
+  final model = asrModelById(preference);
   if (model == null || !downloaded.contains(model.id)) return null;
   if (!model.coversLanguage(language)) return null;
   return model.id;
@@ -294,7 +360,9 @@ String? suggestedAsrModelId({
   required String preferredId,
   required Iterable<String> downloadedIds,
 }) {
-  final preferred = asrModelById(normalizeAsrModelId(preferredId));
+  final preference = normalizeAsrModelId(preferredId);
+  if (preference == automaticAsrModelId) return null;
+  final preferred = asrModelById(preference);
   if (preferred != null && preferred.coversLanguage(language)) return null;
   for (final id in downloadedIds) {
     if (id == preferred?.id) continue;

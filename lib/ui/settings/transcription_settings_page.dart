@@ -58,6 +58,14 @@ class _TranscriptionSettingsPageState
             ),
           ),
           SettingsSectionTitle(context.tr('Transcription model')),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              context.tr(
+                'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.',
+              ),
+            ),
+          ),
           RadioGroup<String>(
             groupValue: selected,
             onChanged: (value) {
@@ -66,6 +74,10 @@ class _TranscriptionSettingsPageState
             },
             child: Column(
               children: [
+                RadioListTile<String>(
+                  value: automaticAsrModelId,
+                  title: Text(context.tr('Automatic (recommended)')),
+                ),
                 for (final model in catalog)
                   RadioListTile<String>(
                     value: model.id,

@@ -281,6 +281,12 @@ class _TranscriptPreviewCardState extends ConsumerState<TranscriptPreviewCard> {
                 ],
               ),
             ),
+            TranscriptModelNote(
+              language: entry?.podcast.language,
+              usedModelId: meta?.modelId,
+              local: decodeFeedTranscripts(entry?.episode.transcriptsJson)
+                  .isEmpty,
+            ),
             if (_showOffset && synced)
               Align(
                 alignment: Alignment.centerRight,
@@ -595,6 +601,13 @@ class _TranscriptFullscreenPageState
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall,
                               ),
+                              TranscriptModelNote(
+                                language: entry?.podcast.language,
+                                usedModelId: meta?.modelId,
+                                local: decodeFeedTranscripts(
+                                  entry?.episode.transcriptsJson,
+                                ).isEmpty,
+                              ),
                             ],
                           ),
                         ),
@@ -779,6 +792,60 @@ class _TranscriptFullscreenPageState
   }
 }
 
+class TranscriptModelNote extends ConsumerWidget {
+  const TranscriptModelNote({
+    super.key,
+    required this.language,
+    this.usedModelId,
+    this.local = true,
+  });
+
+  final String? language;
+  final String? usedModelId;
+  final bool local;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!local) return const SizedBox.shrink();
+    final downloaded = ref.watch(downloadedAsrModelsProvider).value ?? const [];
+    final preferred = ref.watch(
+      settingsProvider.select((settings) => settings.asrModelId),
+    );
+    final choice = resolveAsrChoice(
+      language: language,
+      preferredId: preferred,
+      downloadedIds: downloaded,
+    );
+    final used =
+        asrModelById(usedModelId ?? '') ?? asrModelById(choice.modelId ?? '');
+    final better = asrModelById(choice.downloadId ?? '');
+    if (used == null && better == null) return const SizedBox.shrink();
+    final style = Theme.of(context).textTheme.labelSmall;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (used != null)
+            Text(
+              context.tr(used.titleKey),
+              key: const ValueKey('transcript-model-label'),
+              style: style,
+            ),
+          if (better != null)
+            Text(
+              context.tr('Download {model} for this language.', {
+                'model': context.tr(better.titleKey),
+              }),
+              key: const ValueKey('transcript-model-hint'),
+              style: style,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class TranscriptStatusBody extends ConsumerWidget {
   const TranscriptStatusBody({
     super.key,
@@ -817,7 +884,8 @@ class TranscriptStatusBody extends ConsumerWidget {
               downloadedIds: downloaded,
             ))) {
       message = context.tr('Language not supported for local transcription');
-    } else if (status == 'suggest-model' || suggested != null) {
+    } else if (preferred != automaticAsrModelId &&
+        (status == 'suggest-model' || suggested != null)) {
       final other = asrModelById(suggested ?? meta?.error ?? '');
       message = context.tr(
         'The selected model does not cover this episode’s language. {model} can transcribe it.',

@@ -39,7 +39,7 @@ class LocalTranscription {
        modelDirectory =
            modelDirectory ?? ((id) async => (await asrModelDirectory(id)).path),
        vadPath = vadPath ?? sileroVadPath,
-       preferredModelId = preferredModelId ?? (() async => parakeetModelId);
+       preferredModelId = preferredModelId ?? (() async => automaticAsrModelId);
 
   final AppDatabase database;
   final PcmDecoder decoder;
@@ -126,11 +126,12 @@ class LocalTranscription {
       return;
     }
 
-    final suggested = suggestedAsrModelId(
+    final choice = resolveAsrChoice(
       language: language,
       preferredId: preferredId,
       downloadedIds: downloaded,
     );
+    final suggested = choice.switchId;
     if (suggested != null) {
       await database.upsertTranscriptMeta(
         episodeId: episodeId,
@@ -143,11 +144,7 @@ class LocalTranscription {
       );
       return;
     }
-    final modelId = pickAsrModelId(
-      language: language,
-      downloadedIds: downloaded,
-      preferredId: preferredId,
-    );
+    final modelId = choice.modelId;
     if (modelId == null) {
       await database.upsertTranscriptMeta(
         episodeId: episodeId,

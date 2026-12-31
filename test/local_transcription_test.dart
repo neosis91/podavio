@@ -127,7 +127,7 @@ void main() {
       overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
     );
     addTearDown(container.dispose);
-    expect(container.read(settingsProvider).asrModelId, parakeetModelId);
+    expect(container.read(settingsProvider).asrModelId, automaticAsrModelId);
     await container
         .read(settingsProvider.notifier)
         .setAsrModelId(whisperModelId);
@@ -139,6 +139,14 @@ void main() {
     );
     addTearDown(again.dispose);
     expect(again.read(settingsProvider).asrModelId, whisperModelId);
+
+    SharedPreferences.setMockInitialValues({'asrModelId': parakeetModelId});
+    final kept = await SharedPreferences.getInstance();
+    final explicit = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(kept)],
+    );
+    addTearDown(explicit.dispose);
+    expect(explicit.read(settingsProvider).asrModelId, parakeetModelId);
   });
 
   test(
@@ -227,6 +235,28 @@ void main() {
 
     final cues = await setup.db.transcriptCues(setup.episodeId);
     expect(cues, isNotEmpty);
+    expect((await setup.db.transcriptMeta(setup.episodeId))?.status, 'ready');
+  });
+
+  test('automatic uses Whisper for a language outside Parakeet', () async {
+    final setup = await _episode(language: 'ja', durationSeconds: 20);
+    addTearDown(setup.db.close);
+    final engine = _FakeEngine();
+    final runner = LocalTranscription(
+      database: setup.db,
+      decoder: _FakeDecoder(_silencePcm(20000)),
+      engineFactory: () => engine,
+      downloadedIds: () async => [parakeetModelId, whisperModelId],
+      preferredModelId: () async => automaticAsrModelId,
+      modelDirectory: (_) async => '/tmp/model',
+      vadPath: () async => '/tmp/vad.onnx',
+    );
+
+    await runner.ensure(episodeId: setup.episodeId, positionMs: 0);
+
+    expect(engine.offsets, isNotEmpty);
+    final ranges = await setup.db.transcriptRanges(setup.episodeId);
+    expect(ranges.every((range) => range.modelId == whisperModelId), isTrue);
     expect((await setup.db.transcriptMeta(setup.episodeId))?.status, 'ready');
   });
 

@@ -120,6 +120,7 @@ const _fr = <String, String>{
   'Audio output': 'Sortie audio',
   'Authorize Podavio in the browser, then come back.':
       'Autorisez Podavio dans le navigateur, puis revenez ici.',
+  'Automatic (recommended)': 'Automatique (recommandé)',
   'Automatic database export': 'Export automatique de la base de données',
   'Automatic database export is on':
       'L’export automatique de la base est activé',
@@ -127,6 +128,7 @@ const _fr = <String, String>{
   'Automatic download': 'Téléchargement automatique',
   'Automatic downloads': 'Téléchargements auto',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'Le téléchargement automatique attend le Wi-Fi. Le lancer sur les données mobiles demande d’abord confirmation.',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.': 'Automatique : Parakeet pour les 25 langues européennes qu\'il connaît, Whisper pour les autres.',
   'Automotive': 'Automobile',
   'Aviation': 'Aviation',
   'Back': 'Retour',
@@ -260,6 +262,8 @@ const _fr = <String, String>{
   'Download the episode to preview this passage.':
       'Téléchargez l’épisode pour écouter ce passage.',
   'Download to listen offline': 'Télécharger pour écouter hors ligne',
+  'Download {model} for this language.':
+      'Téléchargez {model} pour cette langue.',
   'Downloaded': 'Téléchargés',
   'Downloaded and unplayed': 'Téléchargés et non lus',
   'Downloaded episodes': 'Épisodes téléchargés',
@@ -990,12 +994,14 @@ const _de = <String, String>{
   'Audio output': 'Audioausgabe',
   'Authorize Podavio in the browser, then come back.':
       'Autorisieren Sie Podavio im Browser und kehren Sie dann zurück.',
+  'Automatic (recommended)': 'Automatisch (empfohlen)',
   'Automatic database export': 'Automatischer Datenbankexport',
   'Automatic database export is on':
       'Der automatische Datenbankexport ist aktiv',
   'Automatic deletion': 'Automatisches Löschen',
   'Automatic download': 'Automatischer Download',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'Automatische Downloads warten auf WLAN. Ein Start über mobile Daten fragt zuerst nach.',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.': 'Automatisch: Parakeet für die 25 europäischen Sprachen, die es kennt, Whisper für die übrigen.',
   'Automotive': 'Auto',
   'Aviation': 'Luftfahrt',
   'Back': 'Zurück',
@@ -1135,6 +1141,8 @@ const _de = <String, String>{
   'Download the episode to preview this passage.':
       'Laden Sie die Episode herunter, um diesen Abschnitt zu hören.',
   'Download to listen offline': 'Zum Offline-Hören herunterladen',
+  'Download {model} for this language.':
+      'Laden Sie {model} für diese Sprache herunter.',
   'Downloaded': 'Heruntergeladen',
   'Downloaded and unplayed': 'Heruntergeladen und ungehört',
   'Downloaded episodes': 'Heruntergeladene Episoden',
@@ -1853,12 +1861,14 @@ const _es = <String, String>{
   'Audio output': 'Salida de audio',
   'Authorize Podavio in the browser, then come back.':
       'Autorice Podavio en el navegador y vuelva aquí.',
+  'Automatic (recommended)': 'Automático (recomendado)',
   'Automatic database export': 'Exportación automática de la base de datos',
   'Automatic database export is on':
       'La exportación automática de la base de datos está activada',
   'Automatic deletion': 'Borrado automático',
   'Automatic download': 'Descarga automática',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'La descarga automática espera al Wi-Fi. Iniciarla con datos móviles pide confirmación.',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.': 'Automático: Parakeet para los 25 idiomas europeos que conoce, Whisper para los demás.',
   'Automotive': 'Motor',
   'Aviation': 'Aviación',
   'Back': 'Atrás',
@@ -1993,6 +2003,7 @@ const _es = <String, String>{
   'Download the episode to preview this passage.':
       'Descargue el episodio para escuchar este tramo.',
   'Download to listen offline': 'Descargar para escuchar sin conexión',
+  'Download {model} for this language.': 'Descarga {model} para este idioma.',
   'Downloaded': 'Descargados',
   'Downloaded and unplayed': 'Descargados y no reproducidos',
   'Downloaded episodes': 'Episodios descargados',
@@ -2717,12 +2728,14 @@ const _it = <String, String>{
   'Audio output': 'Uscita audio',
   'Authorize Podavio in the browser, then come back.':
       'Autorizza Podavio nel browser, poi torna qui.',
+  'Automatic (recommended)': 'Automatico (consigliato)',
   'Automatic database export': 'Esportazione automatica del database',
   'Automatic database export is on':
       'L’esportazione automatica del database è attiva',
   'Automatic deletion': 'Eliminazione automatica',
   'Automatic download': 'Download automatico',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'Il download automatico attende il Wi-Fi. Avviarlo con i dati mobili chiede prima conferma.',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.': 'Automatico: Parakeet per le 25 lingue europee che conosce, Whisper per le altre.',
   'Automotive': 'Automobili',
   'Aviation': 'Aviazione',
   'Back': 'Indietro',
@@ -2857,6 +2870,7 @@ const _it = <String, String>{
   'Download the episode to preview this passage.':
       'Scarica l’episodio per ascoltare questo tratto.',
   'Download to listen offline': 'Scarica per ascoltare offline',
+  'Download {model} for this language.': 'Scarica {model} per questa lingua.',
   'Downloaded': 'Scaricati',
   'Downloaded and unplayed': 'Scaricati e non ascoltati',
   'Downloaded episodes': 'Episodi scaricati',
@@ -3577,12 +3591,14 @@ const _pt = <String, String>{
   'Audio output': 'Saída de áudio',
   'Authorize Podavio in the browser, then come back.':
       'Autorize o Podavio no navegador e volte aqui.',
+  'Automatic (recommended)': 'Automático (recomendado)',
   'Automatic database export': 'Exportação automática da base de dados',
   'Automatic database export is on':
       'A exportação automática da base de dados está ativa',
   'Automatic deletion': 'Eliminação automática',
   'Automatic download': 'Transferência automática',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'A transferência automática espera pelo Wi-Fi. Iniciá-la nos dados móveis pede confirmação.',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.': 'Automático: Parakeet para os 25 idiomas europeus que conhece, Whisper para os outros.',
   'Automotive': 'Automóvel',
   'Aviation': 'Aviação',
   'Back': 'Voltar',
@@ -3717,6 +3733,7 @@ const _pt = <String, String>{
   'Download the episode to preview this passage.':
       'Transfira o episódio para ouvir esta passagem.',
   'Download to listen offline': 'Transferir para ouvir offline',
+  'Download {model} for this language.': 'Transfira {model} para este idioma.',
   'Downloaded': 'Transferidos',
   'Downloaded and unplayed': 'Transferidos e não ouvidos',
   'Downloaded episodes': 'Episódios transferidos',
@@ -4443,11 +4460,13 @@ const _nl = <String, String>{
   'Audio output': 'Audio-uitgang',
   'Authorize Podavio in the browser, then come back.':
       'Autoriseer Podavio in de browser en kom daarna terug.',
+  'Automatic (recommended)': 'Automatisch (aanbevolen)',
   'Automatic database export': 'Automatische database-export',
   'Automatic database export is on': 'Automatische database-export staat aan',
   'Automatic deletion': 'Automatisch verwijderen',
   'Automatic download': 'Automatisch downloaden',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'Automatisch downloaden wacht op wifi. Starten via mobiele data vraagt eerst om bevestiging.',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.': 'Automatisch: Parakeet voor de 25 Europese talen die het kent, Whisper voor de andere.',
   'Automotive': 'Auto',
   'Aviation': 'Luchtvaart',
   'Back': 'Terug',
@@ -4582,6 +4601,7 @@ const _nl = <String, String>{
   'Download the episode to preview this passage.':
       'Download de aflevering om dit fragment te beluisteren.',
   'Download to listen offline': 'Downloaden om offline te luisteren',
+  'Download {model} for this language.': 'Download {model} voor deze taal.',
   'Downloaded': 'Gedownload',
   'Downloaded and unplayed': 'Gedownload en niet beluisterd',
   'Downloaded episodes': 'Gedownloade afleveringen',
@@ -5293,12 +5313,15 @@ const _zh = <String, String>{
   'Audio output': '音频输出',
   'Authorize Podavio in the browser, then come back.':
       '在浏览器中授权 Podavio，然后回到这里。',
+  'Automatic (recommended)': '自动（推荐）',
   'Automatic database export': '自动导出数据库',
   'Automatic database export is on': '已开启自动导出数据库',
   'Automatic deletion': '自动删除',
   'Automatic download': '自动下载',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.':
       '自动下载会等待 Wi-Fi。在移动数据上开始时会先询问。',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.':
+      '自动：Parakeet 用于它支持的 25 种欧洲语言，其他语言使用 Whisper。',
   'Automotive': '汽车',
   'Aviation': '航空',
   'Back': '返回',
@@ -5422,6 +5445,7 @@ const _zh = <String, String>{
   'Download the episode to create a passage in it.': '下载正片后才能在其中创建片段。',
   'Download the episode to preview this passage.': '下载正片后才能试听此片段。',
   'Download to listen offline': '下载后离线收听',
+  'Download {model} for this language.': '请下载 {model} 以转录这种语言。',
   'Downloaded': '已下载',
   'Downloaded and unplayed': '已下载且未播放',
   'Downloaded episodes': '已下载的单集',
@@ -6130,11 +6154,13 @@ const _hi = <String, String>{
   'Audio output': 'ऑडियो आउटपुट',
   'Authorize Podavio in the browser, then come back.':
       'ब्राउज़र में Podavio को अनुमति दें, फिर यहाँ लौटें।',
+  'Automatic (recommended)': 'स्वचालित (अनुशंसित)',
   'Automatic database export': 'डेटाबेस का स्वतः निर्यात',
   'Automatic database export is on': 'डेटाबेस का स्वतः निर्यात चालू है',
   'Automatic deletion': 'स्वचालित हटाना',
   'Automatic download': 'स्वचालित डाउनलोड',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'स्वचालित डाउनलोड Wi-Fi का इंतज़ार करते हैं। मोबाइल डेटा पर शुरू करने से पहले पुष्टि माँगी जाती है।',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.': 'स्वचालित: Parakeet उन 25 यूरोपीय भाषाओं के लिए जिन्हें वह जानता है, बाकी के लिए Whisper।',
   'Automotive': 'मोटर',
   'Aviation': 'विमानन',
   'Back': 'वापस',
@@ -6266,6 +6292,7 @@ const _hi = <String, String>{
   'Download the episode to preview this passage.':
       'यह अंश सुनने के लिए एपिसोड डाउनलोड करें।',
   'Download to listen offline': 'ऑफ़लाइन सुनने के लिए डाउनलोड करें',
+  'Download {model} for this language.': 'इस भाषा के लिए {model} डाउनलोड करें।',
   'Downloaded': 'डाउनलोड किए गए',
   'Downloaded and unplayed': 'डाउनलोड किए और न सुने गए',
   'Downloaded episodes': 'डाउनलोड किए एपिसोड',
@@ -6986,11 +7013,13 @@ const _id = <String, String>{
   'Audio output': 'Keluaran audio',
   'Authorize Podavio in the browser, then come back.':
       'Izinkan Podavio di peramban, lalu kembali ke sini.',
+  'Automatic (recommended)': 'Otomatis (disarankan)',
   'Automatic database export': 'Ekspor basis data otomatis',
   'Automatic database export is on': 'Ekspor basis data otomatis aktif',
   'Automatic deletion': 'Penghapusan otomatis',
   'Automatic download': 'Unduhan otomatis',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'Unduhan otomatis menunggu Wi-Fi. Memulainya lewat data seluler meminta konfirmasi dahulu.',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.': 'Otomatis: Parakeet untuk 25 bahasa Eropa yang diketahuinya, Whisper untuk bahasa lainnya.',
   'Automotive': 'Otomotif',
   'Aviation': 'Penerbangan',
   'Back': 'Kembali',
@@ -7123,6 +7152,7 @@ const _id = <String, String>{
   'Download the episode to preview this passage.':
       'Unduh episode untuk mendengarkan bagian ini.',
   'Download to listen offline': 'Unduh untuk didengarkan luring',
+  'Download {model} for this language.': 'Unduh {model} untuk bahasa ini.',
   'Downloaded': 'Diunduh',
   'Downloaded and unplayed': 'Diunduh dan belum diputar',
   'Downloaded episodes': 'Episode yang diunduh',
@@ -7844,12 +7874,15 @@ const _ja = <String, String>{
   'Audio output': '音声出力',
   'Authorize Podavio in the browser, then come back.':
       'ブラウザーで Podavio を許可してから、ここに戻ってください。',
+  'Automatic (recommended)': '自動（推奨）',
   'Automatic database export': 'データベースの自動書き出し',
   'Automatic database export is on': 'データベースの自動書き出しはオンです',
   'Automatic deletion': '自動削除',
   'Automatic download': '自動ダウンロード',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.':
       '自動ダウンロードは Wi-Fi を待ちます。モバイルデータで始めるときは確認します。',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.':
+      '自動：対応するヨーロッパ言語 25 種は Parakeet、それ以外は Whisper。',
   'Automotive': '自動車',
   'Aviation': '航空',
   'Back': '戻る',
@@ -7976,6 +8009,7 @@ const _ja = <String, String>{
   'Download the episode to create a passage in it.': '区間を作るには、本編をダウンロードしてください。',
   'Download the episode to preview this passage.': 'この区間を聴くには、本編をダウンロードしてください。',
   'Download to listen offline': 'ダウンロードしてオフラインで聴く',
+  'Download {model} for this language.': 'この言語には {model} をダウンロードしてください。',
   'Downloaded': 'ダウンロード済み',
   'Downloaded and unplayed': 'ダウンロード済みで未再生',
   'Downloaded episodes': 'ダウンロード済みのエピソード',
@@ -8686,12 +8720,15 @@ const _ko = <String, String>{
   'Audio output': '오디오 출력',
   'Authorize Podavio in the browser, then come back.':
       '브라우저에서 Podavio를 허용한 다음 돌아오세요.',
+  'Automatic (recommended)': '자동(권장)',
   'Automatic database export': '데이터베이스 자동 내보내기',
   'Automatic database export is on': '데이터베이스 자동 내보내기가 켜져 있습니다',
   'Automatic deletion': '자동 삭제',
   'Automatic download': '자동 다운로드',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.':
       '자동 다운로드는 Wi-Fi를 기다립니다. 모바일 데이터에서 시작하면 먼저 확인합니다.',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.':
+      '자동: Parakeet가 아는 유럽어 25개는 Parakeet, 나머지는 Whisper.',
   'Automotive': '자동차',
   'Aviation': '항공',
   'Back': '뒤로',
@@ -8817,6 +8854,7 @@ const _ko = <String, String>{
   'Download the episode to create a passage in it.': '구간을 만들려면 본편을 다운로드하세요.',
   'Download the episode to preview this passage.': '이 구간을 들으려면 본편을 다운로드하세요.',
   'Download to listen offline': '다운로드해서 오프라인으로 듣기',
+  'Download {model} for this language.': '이 언어에는 {model}을 다운로드하세요.',
   'Downloaded': '다운로드됨',
   'Downloaded and unplayed': '다운로드했고 재생하지 않음',
   'Downloaded episodes': '다운로드한 에피소드',
@@ -9532,12 +9570,14 @@ const _ru = <String, String>{
   'Audio output': 'Аудиовыход',
   'Authorize Podavio in the browser, then come back.':
       'Разрешите Podavio в браузере и вернитесь сюда.',
+  'Automatic (recommended)': 'Автоматически (рекомендуется)',
   'Automatic database export': 'Автоматический экспорт базы данных',
   'Automatic database export is on':
       'Автоматический экспорт базы данных включён',
   'Automatic deletion': 'Автоудаление',
   'Automatic download': 'Автозагрузка',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'Автозагрузка ждёт Wi-Fi. Запуск по мобильным данным сначала спрашивает подтверждение.',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.': 'Автоматически: Parakeet для 25 европейских языков, которые он знает, Whisper для остальных.',
   'Automotive': 'Автомобили',
   'Aviation': 'Авиация',
   'Back': 'Назад',
@@ -9670,6 +9710,7 @@ const _ru = <String, String>{
   'Download the episode to preview this passage.':
       'Загрузите выпуск, чтобы прослушать этот фрагмент.',
   'Download to listen offline': 'Скачать, чтобы слушать офлайн',
+  'Download {model} for this language.': 'Скачайте {model} для этого языка.',
   'Downloaded': 'Загруженные',
   'Downloaded and unplayed': 'Загруженные и непрослушанные',
   'Downloaded episodes': 'Загруженные выпуски',
@@ -10392,11 +10433,14 @@ const _tr = <String, String>{
   'Audio output': 'Ses çıkışı',
   'Authorize Podavio in the browser, then come back.':
       'Tarayıcıda Podavio’ya izin verin, sonra buraya dönün.',
+  'Automatic (recommended)': 'Otomatik (önerilen)',
   'Automatic database export': 'Otomatik veritabanı dışa aktarma',
   'Automatic database export is on': 'Otomatik veritabanı dışa aktarma açık',
   'Automatic deletion': 'Otomatik silme',
   'Automatic download': 'Otomatik indirme',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'Otomatik indirme Wi-Fi’yi bekler. Mobil veride başlatmak önce onay ister.',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.':
+      'Otomatik: Parakeet bildiği 25 Avrupa dili için, diğerleri için Whisper.',
   'Automotive': 'Otomotiv',
   'Aviation': 'Havacılık',
   'Back': 'Geri',
@@ -10529,6 +10573,7 @@ const _tr = <String, String>{
   'Download the episode to preview this passage.':
       'Bu kesiti dinlemek için bölümü indirin.',
   'Download to listen offline': 'Çevrimdışı dinlemek için indir',
+  'Download {model} for this language.': 'Bu dil için {model} indirin.',
   'Downloaded': 'İndirilenler',
   'Downloaded and unplayed': 'İndirilmiş ve dinlenmemiş',
   'Downloaded episodes': 'İndirilen bölümler',
@@ -11245,11 +11290,13 @@ const _ar = <String, String>{
   'Audio output': 'مخرج الصوت',
   'Authorize Podavio in the browser, then come back.':
       'امنح Podavio الإذن في المتصفح ثم عُد إلى هنا.',
+  'Automatic (recommended)': 'تلقائي (موصى به)',
   'Automatic database export': 'تصدير تلقائي لقاعدة البيانات',
   'Automatic database export is on': 'التصدير التلقائي لقاعدة البيانات مفعّل',
   'Automatic deletion': 'حذف تلقائي',
   'Automatic download': 'تنزيل تلقائي',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'ينتظر التنزيل التلقائي شبكة Wi-Fi. وبدءه عبر بيانات الجوال يطلب التأكيد أولًا.',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.': 'تلقائي: Parakeet للغات الأوروبية الخمس والعشرين التي يعرفها، وWhisper للغات الأخرى.',
   'Automotive': 'سيارات',
   'Aviation': 'طيران',
   'Back': 'رجوع',
@@ -11382,6 +11429,7 @@ const _ar = <String, String>{
   'Download the episode to preview this passage.':
       'نزّل الحلقة للاستماع إلى هذا المقطع.',
   'Download to listen offline': 'التنزيل للاستماع دون اتصال',
+  'Download {model} for this language.': 'نزّل {model} لهذه اللغة.',
   'Downloaded': 'منزّلة',
   'Downloaded and unplayed': 'منزّلة وغير مستمعة',
   'Downloaded episodes': 'حلقات منزّلة',
@@ -12104,12 +12152,14 @@ const _pl = <String, String>{
   'Audio output': 'Wyjście audio',
   'Authorize Podavio in the browser, then come back.':
       'Zezwól Podavio w przeglądarce i wróć tutaj.',
+  'Automatic (recommended)': 'Automatycznie (zalecane)',
   'Automatic database export': 'Automatyczny eksport bazy danych',
   'Automatic database export is on':
       'Automatyczny eksport bazy danych jest włączony',
   'Automatic deletion': 'Automatyczne usuwanie',
   'Automatic download': 'Automatyczne pobieranie',
   'Automatic downloads wait for Wi-Fi. Starting one on mobile data asks first.': 'Automatyczne pobieranie czeka na Wi-Fi. Uruchomienie go na danych komórkowych najpierw prosi o potwierdzenie.',
+  'Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.': 'Automatycznie: Parakeet dla 25 języków europejskich, które zna, Whisper dla pozostałych.',
   'Automotive': 'Motoryzacja',
   'Aviation': 'Lotnictwo',
   'Back': 'Wstecz',
@@ -12244,6 +12294,7 @@ const _pl = <String, String>{
   'Download the episode to preview this passage.':
       'Pobierz odcinek, aby odsłuchać ten fragment.',
   'Download to listen offline': 'Pobierz, aby słuchać offline',
+  'Download {model} for this language.': 'Pobierz {model} dla tego języka.',
   'Downloaded': 'Pobrane',
   'Downloaded and unplayed': 'Pobrane i nieodsłuchane',
   'Downloaded episodes': 'Pobrane odcinki',

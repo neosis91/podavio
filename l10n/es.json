@@ -762,5 +762,8 @@
   "OpenAI Whisper, licensed MIT. ONNX conversion by the sherpa-onnx project.": "OpenAI Whisper, con licencia MIT. Conversión ONNX del proyecto sherpa-onnx.",
   "Parakeet v3 covers 25 European languages, including French, English, German, Spanish, Italian, Russian, and Ukrainian. It is faster and punctuates better. About 672 MB.": "Parakeet v3 cubre 25 lenguas europeas, entre ellas francés, inglés, alemán, español, italiano, ruso y ucraniano. Es más rápido y puntúa mejor. Unos 672 MB.",
   "Whisper covers about 99 languages, including Japanese, Chinese, Korean, Arabic, Hindi, and Turkish. It is slower on a phone and may invent text on music or silence. About 376 MB.": "Whisper cubre unas 99 lenguas, entre ellas japonés, chino, coreano, árabe, hindi y turco. Es más lento en el teléfono y puede inventar texto con música o silencio. Unos 376 MB.",
-  "The selected model does not cover this episode’s language. {model} can transcribe it.": "El modelo elegido no cubre el idioma de este episodio. {model} puede transcribirlo."
+  "The selected model does not cover this episode’s language. {model} can transcribe it.": "El modelo elegido no cubre el idioma de este episodio. {model} puede transcribirlo.",
+  "Automatic (recommended)": "Automático (recomendado)",
+  "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "Automático: Parakeet para los 25 idiomas europeos que conoce, Whisper para los demás.",
+  "Download {model} for this language.": "Descarga {model} para este idioma."
 }

@@ -101,6 +101,55 @@ void main() {
       ),
       whisperModelId,
     );
+    expect(normalizeAsrModelId(null), automaticAsrModelId);
+    expect(normalizeAsrModelId(parakeetModelId), parakeetModelId);
+  });
+
+  test('automatic model follows the episode language', () {
+    AsrChoice auto(String? language, List<String> downloaded) {
+      return resolveAsrChoice(
+        language: language,
+        preferredId: automaticAsrModelId,
+        downloadedIds: downloaded,
+      );
+    }
+
+    final both = [parakeetModelId, whisperModelId];
+    expect(auto('fr', both).modelId, parakeetModelId);
+    expect(auto('fr', both).downloadId, isNull);
+    expect(auto('ja', both).modelId, whisperModelId);
+    expect(auto(null, both).modelId, whisperModelId);
+    expect(auto('fr', [whisperModelId]).modelId, whisperModelId);
+    expect(auto('fr', [whisperModelId]).downloadId, parakeetModelId);
+    expect(auto('ja', [parakeetModelId]).modelId, isNull);
+    expect(auto(null, [parakeetModelId]).modelId, parakeetModelId);
+    expect(auto(null, [parakeetModelId]).downloadId, whisperModelId);
+    expect(auto('fr', [parakeetModelId]).modelId, parakeetModelId);
+    expect(auto('ja', [whisperModelId]).modelId, whisperModelId);
+    expect(
+      resolveAsrChoice(
+        language: 'ja',
+        preferredId: parakeetModelId,
+        downloadedIds: both,
+      ).switchId,
+      whisperModelId,
+    );
+    expect(
+      resolveAsrChoice(
+        language: 'ja',
+        preferredId: whisperModelId,
+        downloadedIds: both,
+      ).modelId,
+      whisperModelId,
+    );
+    expect(
+      suggestedAsrModelId(
+        language: 'ja',
+        preferredId: automaticAsrModelId,
+        downloadedIds: both,
+      ),
+      isNull,
+    );
   });
 
   test('drops repeated Whisper lines and collapses a repeated sentence', () {
