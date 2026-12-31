@@ -781,5 +781,6 @@
   "{done} / {total}": "{done} / {total}",
   "Transcripts: {size}": "التفريغات: {size}",
   "Delete all transcripts?": "حذف كل التفريغات؟",
-  "The saved transcripts will be removed. The audio files stay.": "ستُحذف التفريغات المحفوظة. تبقى ملفات الصوت."
+  "The saved transcripts will be removed. The audio files stay.": "ستُحذف التفريغات المحفوظة. تبقى ملفات الصوت.",
+  "Stopping…": "جارٍ الإيقاف…"
 }

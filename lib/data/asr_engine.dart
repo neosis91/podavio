@@ -183,6 +183,7 @@ abstract class AsrEngine {
     required int offsetMs,
     int? chunkEndMs,
     int? durationMs,
+    bool Function()? cancelled,
   });
 
   Future<void> close();
@@ -260,6 +261,7 @@ class SherpaAsrEngine implements AsrEngine {
     required int offsetMs,
     int? chunkEndMs,
     int? durationMs,
+    bool Function()? cancelled,
   }) async {
     final recognizer = _recognizer;
     final vad = _vad;
@@ -292,6 +294,10 @@ class SherpaAsrEngine implements AsrEngine {
     _collect(vad, samplesBefore, samples.length, speech);
     final pieces = _whisper ? mergeSpeechPieces(speech, sampleRate) : speech;
     for (final piece in pieces) {
+      // Le décodage natif ne s’interrompt pas. L’arrêt est vu avant le
+      // segment suivant, après avoir rendu la main à l’isolate.
+      await Future<void>.delayed(Duration.zero);
+      if (cancelled?.call() ?? false) break;
       final text = _decode(recognizer, piece.samples, sampleRate);
       final cue = cueFromVadSegment(
         segmentStart: piece.start,
@@ -308,7 +314,10 @@ class SherpaAsrEngine implements AsrEngine {
     _samplesBeforeChunk += samples.length;
     // Whisper invente souvent du texte sur un silence. Sans parole
     // détectée, on ne lui donne pas le chunk entier.
-    if (!_whisper && cues.isEmpty && samples.length > sampleRate ~/ 2) {
+    if (!_whisper &&
+        cues.isEmpty &&
+        samples.length > sampleRate ~/ 2 &&
+        !(cancelled?.call() ?? false)) {
       final text = _decode(recognizer, samples, sampleRate);
       final fallback = cueFromVadSegment(
         segmentStart: 0,

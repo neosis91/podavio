@@ -781,5 +781,6 @@
   "{done} / {total}": "{done} / {total}",
   "Transcripts: {size}": "Расшифровки: {size}",
   "Delete all transcripts?": "Удалить все расшифровки?",
-  "The saved transcripts will be removed. The audio files stay.": "Сохранённые расшифровки будут удалены. Аудиофайлы останутся."
+  "The saved transcripts will be removed. The audio files stay.": "Сохранённые расшифровки будут удалены. Аудиофайлы останутся.",
+  "Stopping…": "Остановка…"
 }

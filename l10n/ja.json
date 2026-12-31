@@ -781,5 +781,6 @@
   "{done} / {total}": "{done} / {total}",
   "Transcripts: {size}": "文字起こし: {size}",
   "Delete all transcripts?": "すべての文字起こしを削除しますか？",
-  "The saved transcripts will be removed. The audio files stay.": "保存された文字起こしは削除されます。音声ファイルは残ります。"
+  "The saved transcripts will be removed. The audio files stay.": "保存された文字起こしは削除されます。音声ファイルは残ります。",
+  "Stopping…": "停止しています…"
 }

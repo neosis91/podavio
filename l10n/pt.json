@@ -781,5 +781,6 @@
   "{done} / {total}": "{done} / {total}",
   "Transcripts: {size}": "Transcrições: {size}",
   "Delete all transcripts?": "Eliminar todas as transcrições?",
-  "The saved transcripts will be removed. The audio files stay.": "As transcrições guardadas serão removidas. Os ficheiros de áudio ficam."
+  "The saved transcripts will be removed. The audio files stay.": "As transcrições guardadas serão removidas. Os ficheiros de áudio ficam.",
+  "Stopping…": "A parar…"
 }

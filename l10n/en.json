@@ -790,5 +790,6 @@
   "{done} / {total}": "{done} / {total}",
   "Transcripts: {size}": "Transcripts: {size}",
   "Delete all transcripts?": "Delete all transcripts?",
-  "The saved transcripts will be removed. The audio files stay.": "The saved transcripts will be removed. The audio files stay."
+  "The saved transcripts will be removed. The audio files stay.": "The saved transcripts will be removed. The audio files stay.",
+  "Stopping…": "Stopping…"
 }

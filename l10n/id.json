@@ -781,5 +781,6 @@
   "{done} / {total}": "{done} / {total}",
   "Transcripts: {size}": "Transkripsi: {size}",
   "Delete all transcripts?": "Hapus semua transkripsi?",
-  "The saved transcripts will be removed. The audio files stay.": "Transkripsi yang tersimpan akan dihapus. Berkas audio tetap ada."
+  "The saved transcripts will be removed. The audio files stay.": "Transkripsi yang tersimpan akan dihapus. Berkas audio tetap ada.",
+  "Stopping…": "Menghentikan…"
 }

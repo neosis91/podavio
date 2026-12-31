@@ -253,7 +253,12 @@ class _TranscriptPreviewCardState extends ConsumerState<TranscriptPreviewCard> {
                           setState(() => _showOffset = !_showOffset),
                       icon: const Icon(Icons.av_timer, size: 20),
                     ),
-                  if (meta?.status == 'generating')
+                  if (meta?.status == 'stopping')
+                    TextButton(
+                      onPressed: null,
+                      child: Text(context.tr('Stopping…')),
+                    )
+                  else if (meta?.status == 'generating')
                     TextButton(
                       onPressed: () =>
                           ref.read(localTranscriptionProvider).cancel(),
@@ -305,7 +310,7 @@ class _TranscriptPreviewCardState extends ConsumerState<TranscriptPreviewCard> {
                 ),
               ),
             TranscriptProgressNote(episodeId: episodeId, meta: meta),
-            if (meta?.status == 'generating')
+            if (meta?.status == 'generating' || meta?.status == 'stopping')
               LinearProgressIndicator(
                 value: (meta!.progressPermille / 1000).clamp(0, 1),
               ),
@@ -656,7 +661,7 @@ class _TranscriptFullscreenPageState
                       ),
                     ),
                   TranscriptProgressNote(episodeId: episodeId, meta: meta),
-                  if (meta?.status == 'generating')
+                  if (meta?.status == 'generating' || meta?.status == 'stopping')
                     LinearProgressIndicator(
                       value: (meta!.progressPermille / 1000).clamp(0, 1),
                     ),
@@ -905,6 +910,8 @@ class TranscriptStatusBody extends ConsumerWidget {
         onPressed: () => context.push(AppRoutes.transcriptionSettings),
         child: Text(context.tr('Open transcription settings')),
       );
+    } else if (status == 'stopping') {
+      message = context.tr('Stopping…');
     } else if (status == 'generating') {
       final percent = ((meta?.progressPermille ?? 0) / 10).round();
       message = context.tr('Generating transcript…');
@@ -973,7 +980,7 @@ Future<void> loadEpisodeTranscript(WidgetRef ref, int episodeId) async {
   await ref.read(feedServiceProvider).ensureFeedTranscript(episodeId);
   final database = ref.read(databaseProvider);
   final meta = await database.transcriptMeta(episodeId);
-  if (meta?.status != 'generating') return;
+  if (meta?.status != 'generating' && meta?.status != 'stopping') return;
   if (ref.read(localTranscriptionProvider).isRunning(episodeId)) return;
   await database.upsertTranscriptMeta(
     episodeId: episodeId,

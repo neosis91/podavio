@@ -5,7 +5,10 @@ import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:podavio/data/providers.dart';
+import 'package:podavio/l10n/l10n.dart';
+import 'package:podavio/ui/settings/transcription_management_page.dart';
 import 'package:podavio/settings/settings_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:podavio/data/app_database.dart';
@@ -45,6 +48,61 @@ class _FakeDecoder extends PcmDecoder {
   }
 }
 
+/// Deux segments par morceau. Le premier attend [releaseSegment].
+class _SegmentEngine implements AsrEngine {
+  _SegmentEngine({this.holdFirst = true});
+
+  final bool holdFirst;
+  final segmentStarted = Completer<void>();
+  final offsets = <int>[];
+  var segments = 0;
+  Completer<void>? _gate;
+
+  void releaseSegment() {
+    final gate = _gate;
+    if (gate != null && !gate.isCompleted) gate.complete();
+  }
+
+  @override
+  Future<void> open({
+    required AsrModelSpec model,
+    required String modelDir,
+    required String vadPath,
+    required String? language,
+    required int threads,
+  }) async {}
+
+  @override
+  Future<List<TranscriptCue>> transcribeChunk({
+    required Float32List samples,
+    required int sampleRate,
+    required int offsetMs,
+    int? chunkEndMs,
+    int? durationMs,
+    bool Function()? cancelled,
+  }) async {
+    offsets.add(offsetMs);
+    final cues = <TranscriptCue>[];
+    for (var segment = 0; segment < 2; segment++) {
+      if (segment > 0 && (cancelled?.call() ?? false)) return cues;
+      if (holdFirst && segments == 0) {
+        _gate = Completer<void>();
+        if (!segmentStarted.isCompleted) segmentStarted.complete();
+        await _gate!.future;
+      }
+      segments += 1;
+      final start = offsetMs + segment * 1000;
+      cues.add(
+        TranscriptCue(startMs: start, endMs: start + 1000, text: 'seg $start'),
+      );
+    }
+    return cues;
+  }
+
+  @override
+  Future<void> close() async {}
+}
+
 class _FakeEngine implements AsrEngine {
   _FakeEngine({this.fail = false, this.hold});
 
@@ -69,6 +127,7 @@ class _FakeEngine implements AsrEngine {
     required int offsetMs,
     int? chunkEndMs,
     int? durationMs,
+    bool Function()? cancelled,
   }) async {
     offsets.add(offsetMs);
     lengths.add(samples.length);
@@ -117,8 +176,7 @@ Future<({AppDatabase db, int episodeId})> _episode({
       ],
     ),
   )).podcastId;
-  final episode =
-      (await database.watchEpisodes(podcastId: podcastId).first).single.episode;
+  final episode = (await database.episodesForPodcast(podcastId)).single;
   if (downloadPath != null) {
     await database.setDownloadPath(episode.id, downloadPath);
   }
@@ -261,7 +319,10 @@ void main() {
     );
 
     final started = runner.ensure(episodeId: setup.episodeId, positionMs: 0);
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    for (var i = 0; i < 50 && engine.offsets.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(engine.offsets, isNotEmpty);
     await runner.cancel();
     hold.complete();
     await started;
@@ -272,6 +333,52 @@ void main() {
     expect((await setup.db.transcriptMeta(setup.episodeId))?.status, 'paused');
 
     final resume = _FakeEngine();
+    final again = LocalTranscription(
+      database: setup.db,
+      decoder: _FakeDecoder(_silencePcm(45000)),
+      engineFactory: () => resume,
+      downloadedIds: () async => [parakeetModelId],
+      modelDirectory: (_) async => '/tmp/model',
+      vadPath: () async => '/tmp/vad.onnx',
+    );
+    await again.ensure(episodeId: setup.episodeId, positionMs: 0);
+    expect(resume.offsets, isNot(contains(ranges.first.startMs)));
+    expect((await setup.db.transcriptMeta(setup.episodeId))?.status, 'ready');
+  });
+
+  test('stop ends within one segment, stays paused, and resume fills gaps', () async {
+    final setup = await _episode(language: 'en', durationSeconds: 45);
+    addTearDown(setup.db.close);
+    final engine = _SegmentEngine();
+    final runner = LocalTranscription(
+      database: setup.db,
+      decoder: _FakeDecoder(_silencePcm(45000)),
+      engineFactory: () => engine,
+      downloadedIds: () async => [parakeetModelId],
+      modelDirectory: (_) async => '/tmp/model',
+      vadPath: () async => '/tmp/vad.onnx',
+    );
+
+    final started = runner.ensure(episodeId: setup.episodeId, positionMs: 0);
+    await engine.segmentStarted.future;
+    final stopping = runner.cancel();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect((await setup.db.transcriptMeta(setup.episodeId))?.status, 'stopping');
+    engine.releaseSegment();
+    await stopping;
+    await started;
+
+    expect(engine.segments, 1);
+    expect(runner.isRunning(setup.episodeId), isFalse);
+    final ranges = await setup.db.transcriptRanges(setup.episodeId);
+    expect(ranges, isNotEmpty);
+    expect((await setup.db.transcriptMeta(setup.episodeId))?.status, 'paused');
+
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(engine.segments, 1);
+    expect((await setup.db.transcriptMeta(setup.episodeId))?.status, 'paused');
+
+    final resume = _SegmentEngine(holdFirst: false);
     final again = LocalTranscription(
       database: setup.db,
       decoder: _FakeDecoder(_silencePcm(45000)),
@@ -591,4 +698,101 @@ void main() {
       expect(await vtt.exists(), isFalse);
     },
   );
+
+  testWidgets('management stop pauses the running job and keeps it paused', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 914);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final setup = await _episode(language: 'en', durationSeconds: 45);
+    final engine = _SegmentEngine();
+    final runner = LocalTranscription(
+      database: setup.db,
+      decoder: _FakeDecoder(_silencePcm(45000)),
+      engineFactory: () => engine,
+      downloadedIds: () async => [parakeetModelId],
+      modelDirectory: (_) async => '/tmp/model',
+      vadPath: () async => '/tmp/vad.onnx',
+    );
+    addTearDown(engine.releaseSegment);
+    late final Future<void> started;
+    await tester.runAsync(() async {
+      started = runner.ensure(episodeId: setup.episodeId, positionMs: 0);
+      for (var i = 0; i < 50 && engine.offsets.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(engine.offsets, isNotEmpty);
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          databaseProvider.overrideWithValue(setup.db),
+          localTranscriptionProvider.overrideWithValue(runner),
+        ],
+        child: const InterfaceLocale(
+          locale: Locale('en'),
+          child: MaterialApp(home: TranscriptionManagementPage()),
+        ),
+      ),
+    );
+    await tester.pump();
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      if (find.byKey(const ValueKey('stop-running-transcript')).evaluate().isNotEmpty) {
+        break;
+      }
+    }
+    expect(find.byKey(const ValueKey('stop-running-transcript')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('stop-running-transcript')));
+    await tester.pump();
+    await tester.runAsync(() async {
+      for (var i = 0; i < 20; i++) {
+        final status = (await setup.db.transcriptMeta(setup.episodeId))?.status;
+        if (status == 'stopping') return;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    await tester.pump();
+    expect(find.text('Stopping…'), findsWidgets);
+    expect(
+      (await tester.runAsync(() => setup.db.transcriptMeta(setup.episodeId)))
+          ?.status,
+      'stopping',
+    );
+
+    engine.releaseSegment();
+    await tester.runAsync(() => started);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(engine.segments, 1);
+    expect(runner.isRunning(setup.episodeId), isFalse);
+    expect(
+      (await tester.runAsync(() => setup.db.transcriptMeta(setup.episodeId)))
+          ?.status,
+      'paused',
+    );
+    expect(find.text('Paused'), findsWidgets);
+    expect(find.text('Stopping…'), findsNothing);
+
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
+    expect(engine.segments, 1);
+    expect(
+      (await tester.runAsync(() => setup.db.transcriptMeta(setup.episodeId)))
+          ?.status,
+      'paused',
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.runAsync(setup.db.close);
+  });
 }

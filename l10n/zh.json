@@ -781,5 +781,6 @@
   "{done} / {total}": "{done} / {total}",
   "Transcripts: {size}": "转录：{size}",
   "Delete all transcripts?": "删除全部转录？",
-  "The saved transcripts will be removed. The audio files stay.": "已保存的转录将被删除。音频文件会保留。"
+  "The saved transcripts will be removed. The audio files stay.": "已保存的转录将被删除。音频文件会保留。",
+  "Stopping…": "正在停止…"
 }

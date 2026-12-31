@@ -125,12 +125,24 @@ final chaptersProvider = StreamProvider.family<List<EpisodeChapter>, int>((
   return ref.watch(databaseProvider).watchChapters(id);
 });
 
+/// Le travail en cours doit rester joignable si le provider est relu.
+LocalTranscription? _liveTranscription;
+
 final localTranscriptionProvider = Provider<LocalTranscription>((ref) {
-  return LocalTranscription(
-    database: ref.watch(databaseProvider),
+  final database = ref.watch(databaseProvider);
+  final live = _liveTranscription;
+  if (live != null && identical(live.database, database)) return live;
+  final created = LocalTranscription(
+    database: database,
     decoder: const PlatformPcmDecoder(),
     preferredModelId: () async => ref.read(settingsProvider).asrModelId,
   );
+  _liveTranscription = created;
+  ref.onDispose(() {
+    unawaited(created.cancelAll());
+    if (identical(_liveTranscription, created)) _liveTranscription = null;
+  });
+  return created;
 });
 
 final transcriptCuesProvider =

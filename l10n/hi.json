@@ -781,5 +781,6 @@
   "{done} / {total}": "{done} / {total}",
   "Transcripts: {size}": "प्रतिलेख: {size}",
   "Delete all transcripts?": "सभी प्रतिलेख हटाएँ?",
-  "The saved transcripts will be removed. The audio files stay.": "सहेजे गए प्रतिलेख हटा दिए जाएँगे। ऑडियो फ़ाइलें रहेंगी।"
+  "The saved transcripts will be removed. The audio files stay.": "सहेजे गए प्रतिलेख हटा दिए जाएँगे। ऑडियो फ़ाइलें रहेंगी।",
+  "Stopping…": "रोका जा रहा है…"
 }

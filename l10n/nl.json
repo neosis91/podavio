@@ -781,5 +781,6 @@
   "{done} / {total}": "{done} / {total}",
   "Transcripts: {size}": "Transcripties: {size}",
   "Delete all transcripts?": "Alle transcripties verwijderen?",
-  "The saved transcripts will be removed. The audio files stay.": "De bewaarde transcripties worden verwijderd. De audiobestanden blijven."
+  "The saved transcripts will be removed. The audio files stay.": "De bewaarde transcripties worden verwijderd. De audiobestanden blijven.",
+  "Stopping…": "Stoppen…"
 }

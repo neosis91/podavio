@@ -781,5 +781,6 @@
   "{done} / {total}": "{done} / {total}",
   "Transcripts: {size}": "Yazıya dökümler: {size}",
   "Delete all transcripts?": "Tüm yazıya dökümler silinsin mi?",
-  "The saved transcripts will be removed. The audio files stay.": "Kayıtlı yazıya dökümler silinir. Ses dosyaları kalır."
+  "The saved transcripts will be removed. The audio files stay.": "Kayıtlı yazıya dökümler silinir. Ses dosyaları kalır.",
+  "Stopping…": "Durduruluyor…"
 }

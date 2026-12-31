@@ -731,6 +731,7 @@ const _fr = <String, String>{
   'Stop the analyses': 'Arrêter les analyses',
   'Stop the analysis': 'Arrêter l’analyse',
   'Stop transcription': 'Arrêter la transcription',
+  'Stopping…': 'Arrêt…',
   'Stories for Kids': 'Histoires pour enfants',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -1614,6 +1615,7 @@ const _de = <String, String>{
   'Stop the analyses': 'Analysen anhalten',
   'Stop the analysis': 'Analyse anhalten',
   'Stop transcription': 'Transkription stoppen',
+  'Stopping…': 'Wird angehalten…',
   'Stories for Kids': 'Geschichten für Kinder',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -2497,6 +2499,7 @@ const _es = <String, String>{
   'Stop the analyses': 'Detener los análisis',
   'Stop the analysis': 'Detener el análisis',
   'Stop transcription': 'Detener la transcripción',
+  'Stopping…': 'Deteniendo…',
   'Stories for Kids': 'Cuentos para niños',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -3375,6 +3378,7 @@ const _it = <String, String>{
   'Stop the analyses': 'Interrompi le analisi',
   'Stop the analysis': 'Interrompi l’analisi',
   'Stop transcription': 'Interrompi la trascrizione',
+  'Stopping…': 'Arresto…',
   'Stories for Kids': 'Storie per bambini',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -4259,6 +4263,7 @@ const _pt = <String, String>{
   'Stop the analyses': 'Parar as análises',
   'Stop the analysis': 'Parar a análise',
   'Stop transcription': 'Parar a transcrição',
+  'Stopping…': 'A parar…',
   'Stories for Kids': 'Histórias para crianças',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -5138,6 +5143,7 @@ const _nl = <String, String>{
   'Stop the analyses': 'Analyses stoppen',
   'Stop the analysis': 'Analyse stoppen',
   'Stop transcription': 'Transcriptie stoppen',
+  'Stopping…': 'Stoppen…',
   'Stories for Kids': 'Verhalen voor kinderen',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -5999,6 +6005,7 @@ const _zh = <String, String>{
   'Stop the analyses': '停止各项分析',
   'Stop the analysis': '停止分析',
   'Stop transcription': '停止转录',
+  'Stopping…': '正在停止…',
   'Stories for Kids': '儿童故事',
   'Streaming': '流媒体',
   'Streaming needs an internet connection.': '串流需要互联网连接。',
@@ -6867,6 +6874,7 @@ const _hi = <String, String>{
   'Stop the analyses': 'सभी विश्लेषण रोकें',
   'Stop the analysis': 'विश्लेषण रोकें',
   'Stop transcription': 'प्रतिलेखन रोकें',
+  'Stopping…': 'रोका जा रहा है…',
   'Stories for Kids': 'बच्चों की कहानियाँ',
   'Streaming': 'स्ट्रीमिंग',
   'Streaming needs an internet connection.':
@@ -7748,6 +7756,7 @@ const _id = <String, String>{
   'Stop the analyses': 'Hentikan semua analisis',
   'Stop the analysis': 'Hentikan analisis',
   'Stop transcription': 'Hentikan transkripsi',
+  'Stopping…': 'Menghentikan…',
   'Stories for Kids': 'Cerita untuk anak',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -8619,6 +8628,7 @@ const _ja = <String, String>{
   'Stop the analyses': '分析をすべて停止',
   'Stop the analysis': '分析を停止',
   'Stop transcription': '文字起こしを停止',
+  'Stopping…': '停止しています…',
   'Stories for Kids': '子ども向けの物語',
   'Streaming': 'ストリーミング',
   'Streaming needs an internet connection.': 'ストリーミングにはインターネット接続が必要です。',
@@ -9482,6 +9492,7 @@ const _ko = <String, String>{
   'Stop the analyses': '분석 모두 중지',
   'Stop the analysis': '분석 중지',
   'Stop transcription': '전사 중지',
+  'Stopping…': '중지하는 중…',
   'Stories for Kids': '어린이 이야기',
   'Streaming': '스트리밍',
   'Streaming needs an internet connection.': '스트리밍에는 인터넷 연결이 필요합니다.',
@@ -10356,6 +10367,7 @@ const _ru = <String, String>{
   'Stop the analyses': 'Остановить анализы',
   'Stop the analysis': 'Остановить анализ',
   'Stop transcription': 'Остановить расшифровку',
+  'Stopping…': 'Остановка…',
   'Stories for Kids': 'Истории для детей',
   'Streaming': 'Потоковое воспроизведение',
   'Streaming needs an internet connection.':
@@ -11235,6 +11247,7 @@ const _tr = <String, String>{
   'Stop the analyses': 'Analizleri durdur',
   'Stop the analysis': 'Analizi durdur',
   'Stop transcription': 'Yazıya dökümü durdur',
+  'Stopping…': 'Durduruluyor…',
   'Stories for Kids': 'Çocuk hikâyeleri',
   'Streaming': 'Akış',
   'Streaming needs an internet connection.':
@@ -12112,6 +12125,7 @@ const _ar = <String, String>{
   'Stop the analyses': 'إيقاف التحليلات',
   'Stop the analysis': 'إيقاف التحليل',
   'Stop transcription': 'إيقاف التفريغ',
+  'Stopping…': 'جارٍ الإيقاف…',
   'Stories for Kids': 'قصص للأطفال',
   'Streaming': 'البث',
   'Streaming needs an internet connection.': 'يحتاج البث إلى اتصال بالإنترنت.',
@@ -12986,6 +13000,7 @@ const _pl = <String, String>{
   'Stop the analyses': 'Zatrzymaj analizy',
   'Stop the analysis': 'Zatrzymaj analizę',
   'Stop transcription': 'Zatrzymaj transkrypcję',
+  'Stopping…': 'Zatrzymywanie…',
   'Stories for Kids': 'Opowieści dla dzieci',
   'Streaming': 'Strumieniowanie',
   'Streaming needs an internet connection.':

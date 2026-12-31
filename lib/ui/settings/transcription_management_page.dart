@@ -98,7 +98,7 @@ final transcriptManageRowsProvider =
 
 int _statusRank(String status) {
   return switch (status) {
-    'generating' => 0,
+    'generating' || 'stopping' => 0,
     'paused' => 1,
     'error' => 2,
     _ => 3,
@@ -107,7 +107,7 @@ int _statusRank(String status) {
 
 AnalysisOverviewStatus transcriptManageStatus(String status) {
   return switch (status) {
-    'generating' => AnalysisOverviewStatus.inProgress,
+    'generating' || 'stopping' => AnalysisOverviewStatus.inProgress,
     'ready' => AnalysisOverviewStatus.analysed,
     'error' => AnalysisOverviewStatus.failed,
     _ => AnalysisOverviewStatus.pending,
@@ -117,6 +117,7 @@ AnalysisOverviewStatus transcriptManageStatus(String status) {
 String transcriptManageStatusLabel(String status) {
   return switch (status) {
     'generating' => 'In progress',
+    'stopping' => 'Stopping…',
     'ready' => 'Done',
     'error' => 'Error',
     _ => 'Paused',
@@ -164,7 +165,7 @@ class _ManagementBody extends ConsumerWidget {
     final totalBytes = items.fold<int>(0, (sum, row) => sum + row.bytes);
     TranscriptManageRow? running;
     for (final row in items) {
-      if (row.meta.status == 'generating') {
+      if (row.meta.status == 'generating' || row.meta.status == 'stopping') {
         running = row;
         break;
       }
@@ -248,7 +249,7 @@ class _RunningBanner extends ConsumerWidget {
           LinearProgressIndicator(
             value: progress,
             semanticsLabel:
-                '${context.tr('In progress')}, ${context.tr('{done} / {total}', {'done': transcriptClock(row.coveredMs), 'total': transcriptClock(row.durationMs)})}',
+                '${context.tr(row.meta.status == 'stopping' ? 'Stopping…' : 'In progress')}, ${context.tr('{done} / {total}', {'done': transcriptClock(row.coveredMs), 'total': transcriptClock(row.durationMs)})}',
           ),
           const SizedBox(height: 4),
           Text(
@@ -259,11 +260,17 @@ class _RunningBanner extends ConsumerWidget {
           ),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: const ValueKey('stop-running-transcript'),
-              onPressed: () => ref.read(localTranscriptionProvider).cancel(),
-              child: Text(context.tr('Stop transcription')),
-            ),
+            child: row.meta.status == 'stopping'
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(context.tr('Stopping…')),
+                  )
+                : TextButton(
+                    key: const ValueKey('stop-running-transcript'),
+                    onPressed: () =>
+                        ref.read(localTranscriptionProvider).cancel(),
+                    child: Text(context.tr('Stop transcription')),
+                  ),
           ),
         ],
       ),
@@ -353,6 +360,11 @@ class _TranscriptManageTile extends ConsumerWidget {
                 PopupMenuItem(
                   value: 'stop',
                   child: Text(context.tr('Stop transcription')),
+                ),
+              if (row.meta.status == 'stopping')
+                PopupMenuItem(
+                  enabled: false,
+                  child: Text(context.tr('Stopping…')),
                 ),
               PopupMenuItem(
                 value: 'open',

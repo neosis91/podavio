@@ -57,16 +57,40 @@ class LocalTranscription {
   Future<void> _tail = Future<void>.value();
   int? _active;
   var _cancel = false;
+  _AsrWorker? _worker;
 
-  Future<void> cancel() async {
+  bool _cancelled(int episodeId) =>
+      _cancel || _cancelRequested.contains(episodeId);
+
+  Future<void> cancel() {
     final active = _active;
-    if (active != null) _cancelRequested.add(active);
-    _cancel = true;
+    if (active != null) return _requestStop([active]);
+    return _requestStop(_inflight.keys);
   }
 
-  Future<void> cancelAll() async {
-    _cancelRequested.addAll(_inflight.keys);
+  Future<void> cancelAll() => _requestStop(_inflight.keys);
+
+  Future<void> _requestStop(Iterable<int> episodeIds) async {
+    final ids = episodeIds.toSet();
+    _cancelRequested.addAll(ids);
     _cancel = true;
+    _worker?.requestCancel();
+    // L’appel natif peut ne pas rendre la main tout de suite. L’état
+    // « stopping » est écrit sans l’attendre.
+    unawaited(decoder.cancel().catchError((_) {}));
+    for (final id in ids) {
+      final meta = await database.transcriptMeta(id);
+      if (meta == null) continue;
+      if (meta.status != 'generating' && meta.status != 'stopping') continue;
+      await database.upsertTranscriptMeta(
+        episodeId: id,
+        source: meta.source,
+        status: 'stopping',
+        language: meta.language,
+        modelId: meta.modelId,
+        progressPermille: meta.progressPermille,
+      );
+    }
   }
 
   bool isRunning(int episodeId) => _inflight.containsKey(episodeId);
@@ -78,12 +102,15 @@ class LocalTranscription {
   /// Une transcription à la fois, comme la file d’analyse audio.
   Future<void> ensure({required int episodeId, required int positionMs}) {
     _positionMs[episodeId] = positionMs;
-    _cancelRequested.remove(episodeId);
     final inflight = _inflight[episodeId];
     if (inflight != null) return inflight;
+    _cancelRequested.remove(episodeId);
     final future = _serialize(() async {
-      if (_cancelRequested.remove(episodeId)) return;
       _active = episodeId;
+      if (_cancelRequested.contains(episodeId)) {
+        await _markPaused(episodeId);
+        return;
+      }
       _cancel = false;
       try {
         await _run(episodeId);
@@ -95,6 +122,19 @@ class LocalTranscription {
     });
     _inflight[episodeId] = future;
     return future;
+  }
+
+  Future<void> _markPaused(int episodeId) async {
+    final meta = await database.transcriptMeta(episodeId);
+    final ranges = await database.transcriptRanges(episodeId);
+    await database.upsertTranscriptMeta(
+      episodeId: episodeId,
+      source: meta?.source ?? 'local',
+      status: ranges.isEmpty ? 'idle' : 'paused',
+      language: meta?.language,
+      modelId: meta?.modelId,
+      progressPermille: meta?.progressPermille ?? 0,
+    );
   }
 
   Future<void> _serialize(Future<void> Function() job) {
@@ -245,7 +285,20 @@ class LocalTranscription {
       progressPermille: _progress(covered, durationMs),
     );
 
+    if (_cancelled(episodeId)) {
+      await _markPaused(episodeId);
+      return;
+    }
     final pcmPath = await _decode(download, durationMs);
+    if (_cancelled(episodeId)) {
+      if (pcmPath != null) {
+        try {
+          await File(pcmPath).delete();
+        } catch (_) {}
+      }
+      await _markPaused(episodeId);
+      return;
+    }
     if (pcmPath == null) {
       await database.upsertTranscriptMeta(
         episodeId: episodeId,
@@ -259,7 +312,8 @@ class LocalTranscription {
       return;
     }
 
-    final worker = _AsrWorker(engineFactory);
+    final worker = _AsrWorker(engineFactory, () => _cancelled(episodeId));
+    _worker = worker;
     try {
       await worker.start(
         model: model,
@@ -269,7 +323,7 @@ class LocalTranscription {
         threads: _threadCount(),
       );
       var chunkIndex = 0;
-      while (!_cancel) {
+      while (!_cancelled(episodeId)) {
         pending = scheduleTranscriptGaps(
           durationMs: durationMs,
           positionMs: _positionMs[episodeId] ?? 0,
@@ -280,6 +334,7 @@ class LocalTranscription {
         final chunk = pending.first;
         chunkIndex += 1;
         final samples = await _readChunk(pcmPath, chunk);
+        if (_cancelled(episodeId)) break;
         final rawCues = await worker
             .transcribe(
               samples: samples,
@@ -305,23 +360,29 @@ class LocalTranscription {
               durationMs: durationMs,
             ),
         ];
-        await database.appendLocalTranscript(
-          episodeId: episodeId,
-          cues: [
-            for (var i = 0; i < cues.length; i++)
-              EpisodeTranscriptCuesCompanion.insert(
-                episodeId: episodeId,
-                startMs: cues[i].startMs,
-                endMs: cues[i].endMs,
-                body: cues[i].text,
-                sortIndex: Value(i),
-                timed: Value(cues[i].timed),
-              ),
-          ],
-          startMs: chunk.startMs,
-          endMs: chunk.endMs,
-          modelId: modelId,
-        );
+        final stopped = _cancelled(episodeId);
+        final coverEnd = stopped
+            ? (cues.isEmpty ? chunk.startMs : cues.last.endMs)
+            : chunk.endMs;
+        if (coverEnd > chunk.startMs || cues.isNotEmpty) {
+          await database.appendLocalTranscript(
+            episodeId: episodeId,
+            cues: [
+              for (var i = 0; i < cues.length; i++)
+                EpisodeTranscriptCuesCompanion.insert(
+                  episodeId: episodeId,
+                  startMs: cues[i].startMs,
+                  endMs: cues[i].endMs,
+                  body: cues[i].text,
+                  sortIndex: Value(i),
+                  timed: Value(cues[i].timed),
+                ),
+            ],
+            startMs: chunk.startMs,
+            endMs: coverEnd,
+            modelId: modelId,
+          );
+        }
         if (cues.isNotEmpty) {
           await _writeVtt(episodeId, download);
         }
@@ -334,6 +395,7 @@ class LocalTranscription {
               source: row.source,
             ),
         ]);
+        if (stopped) break;
         await database.upsertTranscriptMeta(
           episodeId: episodeId,
           source: 'local',
@@ -343,7 +405,7 @@ class LocalTranscription {
           progressPermille: _progress(covered, durationMs),
         );
       }
-      if (_cancel) {
+      if (_cancelled(episodeId)) {
         await database.upsertTranscriptMeta(
           episodeId: episodeId,
           source: 'local',
@@ -385,6 +447,7 @@ class LocalTranscription {
         progressPermille: _progress(covered, durationMs),
       );
     } finally {
+      if (identical(_worker, worker)) _worker = null;
       await worker.stop();
       try {
         await File(pcmPath).delete();
@@ -476,14 +539,24 @@ Duration chunkWatchdog(int chunkMs) {
 }
 
 class _AsrWorker {
-  _AsrWorker(this._factory);
+  _AsrWorker(this._factory, this._cancelled);
 
   final AsrEngine Function() _factory;
+  final bool Function() _cancelled;
   Isolate? _isolate;
   SendPort? _send;
+  SendPort? _cancelSend;
   AsrEngine? _local;
   ReceivePort? _isolateErrors;
   SendPort? _pendingReply;
+  var _cancel = false;
+
+  void requestCancel() {
+    _cancel = true;
+    _cancelSend?.send(true);
+  }
+
+  bool get cancelled => _cancel || _cancelled();
 
   Future<void> start({
     required AsrModelSpec model,
@@ -520,7 +593,9 @@ class _AsrWorker {
           reply.send({'ok': false, 'error': '$message'});
         }
       });
-      _send = await ready.first as SendPort;
+      final ports = await ready.first as List;
+      _send = ports[0] as SendPort;
+      _cancelSend = ports[1] as SendPort;
       ready.close();
       final reply = ReceivePort();
       _send!.send({
@@ -566,6 +641,7 @@ class _AsrWorker {
         offsetMs: offsetMs,
         chunkEndMs: chunkEndMs,
         durationMs: durationMs,
+        cancelled: () => cancelled,
       );
     }
     final reply = ReceivePort();
@@ -614,6 +690,7 @@ class _AsrWorker {
     _isolate?.kill(priority: Isolate.immediate);
     _isolate = null;
     _send = null;
+    _cancelSend = null;
     _isolateErrors?.close();
     _isolateErrors = null;
     _pendingReply = null;
@@ -622,7 +699,11 @@ class _AsrWorker {
 
 Future<void> _isolateMain(SendPort ready) async {
   final inbox = ReceivePort();
-  ready.send(inbox.sendPort);
+  var cancelled = false;
+  final cancelInbox = RawReceivePort((_) {
+    cancelled = true;
+  });
+  ready.send([inbox.sendPort, cancelInbox.sendPort]);
   AsrEngine? engine;
   await for (final raw in inbox) {
     if (raw is! Map) continue;
@@ -650,6 +731,7 @@ Future<void> _isolateMain(SendPort ready) async {
             offsetMs: raw['offsetMs'] as int,
             chunkEndMs: raw['chunkEndMs'] as int?,
             durationMs: raw['durationMs'] as int?,
+            cancelled: () => cancelled,
           );
           reply.send({
             'ok': true,
@@ -661,6 +743,7 @@ Future<void> _isolateMain(SendPort ready) async {
         case 'close':
           await engine?.close();
           reply.send({'ok': true});
+          cancelInbox.close();
           inbox.close();
           return;
       }

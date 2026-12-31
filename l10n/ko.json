@@ -781,5 +781,6 @@
   "{done} / {total}": "{done} / {total}",
   "Transcripts: {size}": "전사: {size}",
   "Delete all transcripts?": "모든 전사를 삭제할까요?",
-  "The saved transcripts will be removed. The audio files stay.": "저장된 전사가 삭제됩니다. 오디오 파일은 유지됩니다."
+  "The saved transcripts will be removed. The audio files stay.": "저장된 전사가 삭제됩니다. 오디오 파일은 유지됩니다.",
+  "Stopping…": "중지하는 중…"
 }
