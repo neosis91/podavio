@@ -3,10 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/transcript_inline_parts.dart';
 
 /// Nombre de lignes réservées sous le titre, à la taille de base.
-const transcriptInlineLineCount = 2;
+const transcriptInlineLineCount = 3;
+
+/// Taille de base de la ligne parlée, avant l’échelle du système.
+const transcriptInlineBaseFontSize = 20.0;
 
 /// Taille minimale avant de découper une ligne trop longue.
-const transcriptInlineMinFontSize = 11.0;
+const transcriptInlineMinFontSize = 16.0;
 
 /// Hauteur fixe de la ligne parlée, pour une style et une échelle données.
 double transcriptInlineBoxHeight(TextStyle style, TextScaler textScaler) {
@@ -41,7 +44,7 @@ TranscriptInlineFit fitTranscriptInline({
   required int endMs,
   double minFontSize = transcriptInlineMinFontSize,
 }) {
-  final baseSize = style.fontSize ?? 14;
+  final baseSize = style.fontSize ?? transcriptInlineBaseFontSize;
   if (text.isEmpty || maxWidth <= 0 || maxHeight <= 0) {
     return TranscriptInlineFit(
       fontSize: baseSize,

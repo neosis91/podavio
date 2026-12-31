@@ -118,7 +118,7 @@ class TranscriptInlineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelLarge ?? const TextStyle();
+    final style = transcriptInlineTextStyle(context);
     final scaler = MediaQuery.textScalerOf(context);
     final height = transcriptInlineBoxHeight(style, scaler);
     return Padding(
@@ -175,19 +175,32 @@ class TranscriptInlineBanner extends StatelessWidget {
   }
 }
 
+/// Style de la ligne parlée sous le titre. La taille suit l’échelle du système.
+TextStyle transcriptInlineTextStyle(BuildContext context) {
+  final base =
+      Theme.of(context).textTheme.titleLarge ??
+      const TextStyle(fontSize: transcriptInlineBaseFontSize);
+  return base.copyWith(
+    fontSize: transcriptInlineBaseFontSize,
+    fontWeight: FontWeight.w500,
+    height: 1.25,
+    color: Theme.of(context).colorScheme.onSurface,
+  );
+}
+
 /// Sept lignes du style actif, plus l’en-tête, selon l’échelle du texte.
 double transcriptPreviewCardHeight(BuildContext context) {
   final style =
       Theme.of(context).textTheme.headlineSmall ??
-      const TextStyle(fontSize: 24, height: 1.25);
+      const TextStyle(fontSize: 24, height: 1.35);
   final scaler = MediaQuery.textScalerOf(context);
   final painter = TextPainter(
-    text: TextSpan(text: 'Ag', style: style.copyWith(height: 1.25)),
+    text: TextSpan(text: 'Ag', style: style.copyWith(height: 1.35)),
     textDirection: TextDirection.ltr,
     textScaler: scaler,
     maxLines: 1,
   )..layout();
-  final row = painter.height + 16;
+  final row = painter.height + 20;
   final header = scaler.scale(60);
   return header + row * 7 + 24;
 }
@@ -321,6 +334,7 @@ class _TranscriptPreviewCardState extends ConsumerState<TranscriptPreviewCard> {
                               .read(playerProvider.notifier)
                               .seek(Duration(milliseconds: startMs)),
                           showTimes: false,
+                          preview: true,
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                         );
                       },

@@ -255,7 +255,7 @@ void main() {
             builder: (context) {
               height = transcriptPreviewCardHeight(context);
               final style = Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(height: 1.25, fontWeight: FontWeight.w700);
+                  ?.copyWith(height: 1.35, fontWeight: FontWeight.w700);
               return Align(
                 alignment: Alignment.topCenter,
                 child: SizedBox(
@@ -275,7 +275,7 @@ void main() {
                               for (var i = 0; i < 7; i++)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
-                                    vertical: 8,
+                                    vertical: 10,
                                   ),
                                   child: Text('Line $i', style: style),
                                 ),
@@ -357,15 +357,22 @@ void main() {
     for (final widget in texts) {
       expect(widget.overflow, isNot(TextOverflow.ellipsis));
       expect(widget.maxLines, isNull);
+      final size = widget.style?.fontSize;
+      if (size != null) {
+        expect(size, greaterThanOrEqualTo(16));
+      }
     }
     if (text.isNotEmpty) {
       final visible = texts.map((widget) => widget.data ?? '').join();
       expect(text.contains(visible.trim()) || visible.contains(text), isTrue);
+      final textSize = tester.getSize(find.byType(Text).first);
+      expect(textSize.height, lessThanOrEqualTo(box.height + 0.5));
     }
     final render = tester.renderObject<RenderBox>(
       find.byKey(const ValueKey('transcript-inline-box')),
     );
     expect(render.size.height, box.height);
+    expect(tester.takeException(), isNull);
     return box.height;
   }
 
@@ -373,6 +380,8 @@ void main() {
     const size = Size(390, 844);
     final empty = await pumpInline(tester, size: size, text: '');
     final short = await pumpInline(tester, size: size, text: 'Short line');
+    final shortStyle = tester.widget<Text>(find.text('Short line')).style;
+    expect(shortStyle?.fontSize, 20);
     final long = await pumpInline(
       tester,
       size: size,
@@ -380,6 +389,75 @@ void main() {
     );
     expect(short, empty);
     expect(long, empty);
+  });
+
+  testWidgets('inline line stays readable on a small phone with larger text', (
+    tester,
+  ) async {
+    const size = Size(360, 640);
+    final empty = await pumpInline(
+      tester,
+      size: size,
+      text: '',
+      textScale: 1.3,
+    );
+    final short = await pumpInline(
+      tester,
+      size: size,
+      text: 'Short line',
+      textScale: 1.3,
+    );
+    final long = await pumpInline(
+      tester,
+      size: size,
+      text: List.filled(48, 'spoken').join(' '),
+      textScale: 1.3,
+    );
+    expect(short, empty);
+    expect(long, empty);
+  });
+
+  testWidgets('small phone still peeks the card with larger text', (
+    tester,
+  ) async {
+    final collapseDeltas = <double>[];
+    await pumpPlayerScroll(
+      tester,
+      size: const Size(360, 640),
+      collapseDeltas: collapseDeltas,
+      textScale: 1.3,
+    );
+    expectCardPeek(tester);
+  });
+
+  testWidgets('preview card lines are large enough to read', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 420,
+            child: TranscriptLines(
+              cues: cues,
+              heardMs: 1500,
+              following: false,
+              preview: true,
+              showTimes: false,
+              onFollowingChanged: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final current = DefaultTextStyle.of(
+      tester.element(find.text('Second line')),
+    ).style;
+    final later = DefaultTextStyle.of(tester.element(find.text('Fifth line')))
+        .style;
+    expect(current.fontSize, greaterThan(later.fontSize!));
+    expect(later.fontSize, greaterThanOrEqualTo(16));
+    expect(current.fontWeight, FontWeight.w700);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('inline line height stays fixed on desktop with larger text', (

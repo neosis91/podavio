@@ -93,6 +93,7 @@ class TranscriptLines extends StatefulWidget {
     required this.onFollowingChanged,
     this.onSeek,
     this.showTimes = true,
+    this.preview = false,
     this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 24),
   });
 
@@ -102,6 +103,9 @@ class TranscriptLines extends StatefulWidget {
   final ValueChanged<bool> onFollowingChanged;
   final ValueChanged<int>? onSeek;
   final bool showTimes;
+
+  /// Carte sous le lecteur : lignes un peu plus grandes et plus aérées.
+  final bool preview;
   final EdgeInsets padding;
 
   @override
@@ -206,21 +210,19 @@ class TranscriptLinesState extends State<TranscriptLines> {
                     }
                   : null,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: EdgeInsets.symmetric(
+                  vertical: widget.preview ? 10 : 8,
+                ),
                 child: AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOut,
-                  style:
-                      (bold
-                              ? Theme.of(context).textTheme.headlineSmall
-                              : Theme.of(context).textTheme.titleMedium)!
-                          .copyWith(
-                            fontWeight: bold
-                                ? FontWeight.w700
-                                : FontWeight.w400,
-                            color: isCurrent ? ink : dim,
-                            height: 1.25,
-                          ),
+                  style: _lineStyle(
+                    context,
+                    bold: bold,
+                    current: isCurrent,
+                    ink: ink,
+                    dim: dim,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -239,6 +241,31 @@ class TranscriptLinesState extends State<TranscriptLines> {
           );
         },
       ),
+    );
+  }
+
+  TextStyle _lineStyle(
+    BuildContext context, {
+    required bool bold,
+    required bool current,
+    required Color ink,
+    required Color dim,
+  }) {
+    final theme = Theme.of(context).textTheme;
+    final TextStyle base;
+    if (widget.preview) {
+      base = bold
+          ? (theme.headlineSmall ?? const TextStyle(fontSize: 24))
+          : const TextStyle(fontSize: 17);
+    } else {
+      base =
+          (bold ? theme.headlineSmall : theme.titleMedium) ??
+          const TextStyle(fontSize: 16);
+    }
+    return base.copyWith(
+      fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+      color: current ? ink : dim,
+      height: widget.preview ? 1.35 : 1.25,
     );
   }
 }
