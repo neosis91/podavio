@@ -243,6 +243,7 @@ class PlayerPage extends ConsumerWidget {
                   if (!scrollTranscript) return player;
                   return PlayerTranscriptScroll(
                     player: player,
+                    episodeId: episodeId,
                     card: TranscriptPreviewCard(episodeId: episodeId),
                     onDragStart: onHeaderDragStart,
                     onDragUpdate: onHeaderDragUpdate,
@@ -686,6 +687,7 @@ class PlayerTranscriptScroll extends StatefulWidget {
     super.key,
     required this.player,
     required this.card,
+    this.episodeId,
     this.peek,
     this.onDragStart,
     this.onDragUpdate,
@@ -695,6 +697,9 @@ class PlayerTranscriptScroll extends StatefulWidget {
 
   final Widget player;
   final Widget card;
+
+  /// Un nouvel épisode ramène le lecteur en haut.
+  final int? episodeId;
 
   /// Espace laissé sous les commandes. Absent : calculé selon l’échelle du texte.
   final double? peek;
@@ -708,8 +713,29 @@ class PlayerTranscriptScroll extends StatefulWidget {
 }
 
 class _PlayerTranscriptScrollState extends State<PlayerTranscriptScroll> {
-  final _scroll = ScrollController();
+  final _scroll = ScrollController(keepScrollOffset: false);
   var _collapsing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _resetToTop();
+  }
+
+  @override
+  void didUpdateWidget(covariant PlayerTranscriptScroll oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.episodeId != oldWidget.episodeId) _resetToTop();
+  }
+
+  /// Le grand lecteur s’ouvre toujours en haut. Le suivi de la carte
+  /// ne doit pas déplacer ce défilement.
+  void _resetToTop() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      if (_scroll.offset != 0) _scroll.jumpTo(0);
+    });
+  }
 
   @override
   void dispose() {
@@ -761,6 +787,7 @@ class _PlayerTranscriptScrollState extends State<PlayerTranscriptScroll> {
           child: SingleChildScrollView(
             key: const ValueKey('player-transcript-scroll'),
             controller: _scroll,
+            primary: false,
             physics: const ClampingScrollPhysics(),
             child: Column(
               children: [

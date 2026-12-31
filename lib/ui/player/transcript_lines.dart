@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -150,9 +151,20 @@ class TranscriptLinesState extends State<TranscriptLines> {
     }
     final target = _keys[index]?.currentContext;
     if (target == null || !target.mounted) return;
-    await Scrollable.ensureVisible(
-      target,
-      alignment: 0.5,
+    final object = target.findRenderObject();
+    if (object == null || !object.attached) return;
+    // Ne faire défiler que cette liste. ensureVisible ferait aussi
+    // défiler le lecteur, dont la carte n’est qu’en partie visible.
+    final viewport = RenderAbstractViewport.maybeOf(object);
+    if (viewport == null) return;
+    final revealed = viewport.getOffsetToReveal(object, 0.5).offset;
+    final offset = revealed.clamp(
+      _scroll.position.minScrollExtent,
+      _scroll.position.maxScrollExtent,
+    );
+    if ((offset - _scroll.offset).abs() < 0.5) return;
+    await _scroll.animateTo(
+      offset,
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
     );
@@ -256,7 +268,9 @@ class TranscriptLinesState extends State<TranscriptLines> {
     if (widget.preview) {
       base = bold
           ? (theme.headlineSmall ?? const TextStyle(fontSize: 24))
-          : const TextStyle(fontSize: 17);
+          : (theme.titleMedium ?? const TextStyle(fontSize: 17)).copyWith(
+              fontSize: 17,
+            );
     } else {
       base =
           (bold ? theme.headlineSmall : theme.titleMedium) ??

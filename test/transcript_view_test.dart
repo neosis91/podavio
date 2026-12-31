@@ -430,6 +430,95 @@ void main() {
     expectCardPeek(tester);
   });
 
+  testWidgets('full player stays at the top until the user scrolls', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var open = true;
+    var episodeId = 1;
+    var heardMs = 1500;
+
+    Widget player() {
+      return MaterialApp(
+        home: Scaffold(
+          body: open
+              ? PlayerTranscriptScroll(
+                  episodeId: episodeId,
+                  player: const ColoredBox(
+                    key: ValueKey('player-page'),
+                    color: Color(0xFF222222),
+                    child: Center(child: Text('player-page')),
+                  ),
+                  card: SizedBox(
+                    key: const ValueKey('transcript-card'),
+                    height: 360,
+                    child: TranscriptLines(
+                      cues: cues,
+                      heardMs: heardMs,
+                      following: true,
+                      preview: true,
+                      showTimes: false,
+                      onFollowingChanged: (_) {},
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+      );
+    }
+
+    double outerOffset() {
+      final playerTop = tester.getTopLeft(
+        find.byKey(const ValueKey('player-page')),
+      );
+      final viewportTop = tester.getTopLeft(
+        find.byKey(const ValueKey('player-transcript-scroll')),
+      );
+      return viewportTop.dy - playerTop.dy;
+    }
+
+    await tester.pumpWidget(player());
+    await tester.pumpAndSettle();
+    expect(outerOffset(), 0);
+
+    heardMs = 5500;
+    await tester.pumpWidget(player());
+    await tester.pumpAndSettle();
+    expect(outerOffset(), 0);
+
+    await tester.drag(
+      find.byKey(const ValueKey('player-transcript-scroll')),
+      const Offset(0, -220),
+    );
+    await tester.pumpAndSettle();
+    expect(outerOffset(), greaterThan(0));
+
+    open = false;
+    await tester.pumpWidget(player());
+    await tester.pumpAndSettle();
+    open = true;
+    heardMs = 2500;
+    await tester.pumpWidget(player());
+    await tester.pumpAndSettle();
+    expect(outerOffset(), 0);
+
+    await tester.drag(
+      find.byKey(const ValueKey('player-transcript-scroll')),
+      const Offset(0, -220),
+    );
+    await tester.pumpAndSettle();
+    expect(outerOffset(), greaterThan(0));
+
+    episodeId = 2;
+    await tester.pumpWidget(player());
+    await tester.pumpAndSettle();
+    expect(outerOffset(), 0);
+  });
+
   testWidgets('preview card lines are large enough to read', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
