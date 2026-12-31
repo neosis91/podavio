@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format.dart';
+import '../../data/app_database.dart';
 import '../../data/asr_models.dart';
 import '../../data/model_store.dart';
 import '../../data/providers.dart';
 import '../../l10n/l10n.dart';
 import '../../settings/settings_controller.dart';
+import '../player/transcript_panel.dart';
 import 'settings_section_title.dart';
 
 class TranscriptionSettingsPage extends ConsumerStatefulWidget {
@@ -96,6 +99,7 @@ class _TranscriptionSettingsPageState
               onDownload: () => _download(model),
               onDelete: () => _delete(model),
             ),
+          const _TranscriptManagement(),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.all(16),
@@ -190,6 +194,101 @@ class _ModelTile extends StatelessWidget {
               onPressed: onDownload,
               child: Text(context.tr('Download')),
             ),
+    );
+  }
+}
+
+class _TranscriptManagement extends ConsumerWidget {
+  const _TranscriptManagement();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rows = ref.watch(localTranscriptsProvider).value ?? const [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsSectionTitle(context.tr('Transcription management')),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            context.tr(
+              'A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.',
+            ),
+          ),
+        ),
+        if (rows.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Text(context.tr('No local transcripts yet.')),
+          )
+        else ...[
+          for (final row in rows) _TranscriptManageTile(meta: row),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const ValueKey('delete-all-transcripts'),
+              onPressed: () async {
+                await ref.read(localTranscriptionProvider).cancelAll();
+                final database = ref.read(databaseProvider);
+                final current = await database.localTranscripts();
+                for (final item in current) {
+                  await deleteEpisodeTranscript(ref, item.episodeId);
+                }
+              },
+              child: Text(context.tr('Delete all transcripts')),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _TranscriptManageTile extends ConsumerWidget {
+  const _TranscriptManageTile({required this.meta});
+
+  final EpisodeTranscript meta;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entry = ref.watch(episodeProvider(meta.episodeId)).value;
+    final cues = ref.watch(transcriptCuesProvider(meta.episodeId)).value ?? const [];
+    final bytes = cues.fold<int>(0, (sum, cue) => sum + cue.body.length);
+    final model = asrModelById(meta.modelId ?? '');
+    final percent = (meta.progressPermille / 10).round();
+    return ListTile(
+      key: ValueKey('transcript-manage-${meta.episodeId}'),
+      title: Text(
+        entry?.episode.title ?? context.tr('Transcript'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(
+        [
+          if (model != null) context.tr(model.titleKey),
+          if (meta.status == 'generating')
+            context.tr('Generating transcript…')
+          else if (meta.status == 'paused')
+            context.tr('Resume transcription'),
+          context.tr('{percent} %', {'percent': '$percent'}),
+          formatBytes(bytes),
+        ].join(' · '),
+      ),
+      trailing: Wrap(
+        children: [
+          if (meta.status == 'generating')
+            IconButton(
+              tooltip: context.tr('Cancel transcription'),
+              onPressed: () => ref.read(localTranscriptionProvider).cancel(),
+              icon: const Icon(Icons.stop),
+            ),
+          IconButton(
+            tooltip: context.tr('Delete transcript'),
+            onPressed: () => deleteEpisodeTranscript(ref, meta.episodeId),
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ],
+      ),
     );
   }
 }

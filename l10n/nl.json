@@ -153,7 +153,6 @@
   "Copy link": "Link kopiëren",
   "Could not download a shareable APK. Check your connection and try again.": "Een deelbare APK kon niet worden gedownload. Controleer de verbinding en probeer het opnieuw.",
   "Could not export the database": "De database kon niet worden geëxporteerd",
-  "Could not export the transcript.": "Het transcript kon niet worden geëxporteerd.",
   "Could not find the installed APK on this device.": "De geïnstalleerde APK is op dit apparaat niet gevonden.",
   "Could not find this session.": "Deze sessie is niet gevonden.",
   "Could not import the database": "De database kon niet worden geïmporteerd",
@@ -243,7 +242,6 @@
   "Exit car mode": "Automodus sluiten",
   "Explore": "Ontdekken",
   "Explore needs an internet connection.": "Ontdekken heeft een internetverbinding nodig.",
-  "Export .vtt": ".vtt exporteren",
   "Export database": "Database exporteren",
   "Export favorites": "Favorieten exporteren",
   "Export favorites (HTML)": "Favorieten exporteren (HTML)",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "Het gekozen model dekt de taal van deze aflevering niet. {model} kan die transcriberen.",
   "Automatic (recommended)": "Automatisch (aanbevolen)",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "Automatisch: Parakeet voor de 25 Europese talen die het kent, Whisper voor de andere.",
-  "Download {model} for this language.": "Download {model} voor deze taal."
+  "Download {model} for this language.": "Download {model} voor deze taal.",
+  "Generate transcript": "Transcript maken",
+  "Generate a transcript with {model}.": "Transcript maken met {model}.",
+  "Resume transcription": "Transcriptie hervatten",
+  "Cancel transcription": "Transcriptie annuleren",
+  "Transcribed until {time}": "Getranscribeerd tot {time}",
+  "Transcription management": "Transcriptiebeheer",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Een transcript start alleen als u erom vraagt. Al gemaakte delen blijven bewaard als u stopt en hervat.",
+  "No local transcripts yet.": "Nog geen lokale transcripten.",
+  "Delete all transcripts": "Alle transcripten verwijderen"
 }

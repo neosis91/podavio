@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podavio/data/asr_engine.dart';
 import 'package:podavio/data/asr_models.dart';
+import 'package:podavio/data/local_transcription.dart';
 import 'package:podavio/data/transcript_parser.dart';
 import 'package:podavio/data/transcript_ranges.dart';
 
@@ -103,6 +104,26 @@ void main() {
     );
     expect(normalizeAsrModelId(null), automaticAsrModelId);
     expect(normalizeAsrModelId(parakeetModelId), parakeetModelId);
+  });
+
+  test('feed language fr-FR maps to the Whisper code fr', () {
+    expect(languageCode('fr-FR'), 'fr');
+    expect(languageCode('FR'), 'fr');
+  });
+
+  test('nearby speech pieces merge without crossing the Whisper window', () {
+    final a = SpeechPiece(start: 0, samples: Float32List(16000));
+    final b = SpeechPiece(start: 16800, samples: Float32List(16000));
+    final merged = mergeSpeechPieces([a, b], 16000);
+    expect(merged, hasLength(1));
+    expect(merged.single.samples.length, 32800);
+    final far = SpeechPiece(start: 40000, samples: Float32List(1600));
+    expect(mergeSpeechPieces([a, far], 16000), hasLength(2));
+  });
+
+  test('chunk watchdog stays finite', () {
+    expect(chunkWatchdog(20000), const Duration(seconds: 160));
+    expect(chunkWatchdog(1000).inSeconds, 60);
   });
 
   test('automatic model follows the episode language', () {

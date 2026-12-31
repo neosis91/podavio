@@ -153,7 +153,6 @@
   "Copy link": "نسخ الرابط",
   "Could not download a shareable APK. Check your connection and try again.": "تعذّر تنزيل ملف APK قابل للمشاركة. تحقق من الاتصال وحاول مرة أخرى.",
   "Could not export the database": "تعذّر تصدير قاعدة البيانات",
-  "Could not export the transcript.": "تعذر تصدير النص.",
   "Could not find the installed APK on this device.": "تعذّر العثور على ملف APK المثبّت على هذا الجهاز.",
   "Could not find this session.": "تعذر العثور على هذه الجلسة.",
   "Could not import the database": "تعذّر استيراد قاعدة البيانات",
@@ -243,7 +242,6 @@
   "Exit car mode": "الخروج من وضع السيارة",
   "Explore": "استكشاف",
   "Explore needs an internet connection.": "الاستكشاف يحتاج إلى اتصال بالإنترنت.",
-  "Export .vtt": "تصدير .vtt",
   "Export database": "تصدير قاعدة البيانات",
   "Export favorites": "تصدير المفضلة",
   "Export favorites (HTML)": "تصدير المفضلة (HTML)",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "النموذج المختار لا يغطي لغة هذه الحلقة. يمكن لـ {model} تفريغها.",
   "Automatic (recommended)": "تلقائي (موصى به)",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "تلقائي: Parakeet للغات الأوروبية الخمس والعشرين التي يعرفها، وWhisper للغات الأخرى.",
-  "Download {model} for this language.": "نزّل {model} لهذه اللغة."
+  "Download {model} for this language.": "نزّل {model} لهذه اللغة.",
+  "Generate transcript": "إنشاء النص",
+  "Generate a transcript with {model}.": "إنشاء نص باستخدام {model}.",
+  "Resume transcription": "متابعة التفريغ",
+  "Cancel transcription": "إلغاء التفريغ",
+  "Transcribed until {time}": "تم التفريغ حتى {time}",
+  "Transcription management": "إدارة النصوص",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "لا يبدأ التفريغ إلا عندما تطلبه. تبقى الأجزاء المنجزة إذا أوقفت ثم تابعت.",
+  "No local transcripts yet.": "لا توجد نصوص محلية بعد.",
+  "Delete all transcripts": "حذف كل النصوص"
 }

@@ -153,7 +153,6 @@
   "Copy link": "Link kopieren",
   "Could not download a shareable APK. Check your connection and try again.": "Eine teilbare APK konnte nicht heruntergeladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
   "Could not export the database": "Die Datenbank konnte nicht exportiert werden",
-  "Could not export the transcript.": "Die Transkription konnte nicht exportiert werden.",
   "Could not find the installed APK on this device.": "Die installierte APK wurde auf diesem Gerät nicht gefunden.",
   "Could not find this session.": "Diese Sitzung wurde nicht gefunden.",
   "Could not import the database": "Die Datenbank konnte nicht importiert werden",
@@ -243,7 +242,6 @@
   "Exit car mode": "Auto-Modus beenden",
   "Explore": "Entdecken",
   "Explore needs an internet connection.": "Entdecken braucht eine Internetverbindung.",
-  "Export .vtt": ".vtt exportieren",
   "Export database": "Datenbank exportieren",
   "Export favorites": "Favoriten exportieren",
   "Export favorites (HTML)": "Favoriten exportieren (HTML)",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "Das gewählte Modell deckt die Sprache dieser Folge nicht ab. {model} kann sie transkribieren.",
   "Automatic (recommended)": "Automatisch (empfohlen)",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "Automatisch: Parakeet für die 25 europäischen Sprachen, die es kennt, Whisper für die übrigen.",
-  "Download {model} for this language.": "Laden Sie {model} für diese Sprache herunter."
+  "Download {model} for this language.": "Laden Sie {model} für diese Sprache herunter.",
+  "Generate transcript": "Transkript erzeugen",
+  "Generate a transcript with {model}.": "Transkript mit {model} erzeugen.",
+  "Resume transcription": "Transkription fortsetzen",
+  "Cancel transcription": "Transkription abbrechen",
+  "Transcribed until {time}": "Transkribiert bis {time}",
+  "Transcription management": "Transkriptionsverwaltung",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Ein Transkript startet nur, wenn Sie es anfordern. Bereits erfasste Teile bleiben erhalten, wenn Sie anhalten und fortsetzen.",
+  "No local transcripts yet.": "Noch keine lokalen Transkripte.",
+  "Delete all transcripts": "Alle Transkripte löschen"
 }

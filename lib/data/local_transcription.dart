@@ -4,6 +4,7 @@ import 'dart:isolate';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'app_database.dart';
 import 'asr_engine.dart';
@@ -52,26 +53,57 @@ class LocalTranscription {
 
   final _inflight = <int, Future<void>>{};
   final _positionMs = <int, int>{};
+  final _cancelRequested = <int>{};
+  Future<void> _tail = Future<void>.value();
+  int? _active;
   var _cancel = false;
 
   Future<void> cancel() async {
+    final active = _active;
+    if (active != null) _cancelRequested.add(active);
     _cancel = true;
   }
+
+  Future<void> cancelAll() async {
+    _cancelRequested.addAll(_inflight.keys);
+    _cancel = true;
+  }
+
+  bool isRunning(int episodeId) => _inflight.containsKey(episodeId);
 
   void notePosition(int episodeId, int positionMs) {
     _positionMs[episodeId] = positionMs;
   }
 
+  /// Une transcription à la fois, comme la file d’analyse audio.
   Future<void> ensure({required int episodeId, required int positionMs}) {
     _positionMs[episodeId] = positionMs;
+    _cancelRequested.remove(episodeId);
     final inflight = _inflight[episodeId];
     if (inflight != null) return inflight;
-    _cancel = false;
-    final future = _run(episodeId).whenComplete(() {
+    final future = _serialize(() async {
+      if (_cancelRequested.remove(episodeId)) return;
+      _active = episodeId;
+      _cancel = false;
+      try {
+        await _run(episodeId);
+      } finally {
+        if (_active == episodeId) _active = null;
+      }
+    }).whenComplete(() {
       _inflight.remove(episodeId);
     });
     _inflight[episodeId] = future;
     return future;
+  }
+
+  Future<void> _serialize(Future<void> Function() job) {
+    final previous = _tail;
+    final done = Completer<void>();
+    _tail = done.future;
+    return previous.catchError((_) {}).then((_) => job()).whenComplete(() {
+      if (!done.isCompleted) done.complete();
+    });
   }
 
   Future<void> _run(int episodeId) async {
@@ -236,16 +268,34 @@ class LocalTranscription {
         language: podcast?.language,
         threads: _threadCount(),
       );
-      while (pending.isNotEmpty && !_cancel) {
-        final chunk = pending.first;
-        final samples = await _readChunk(pcmPath, chunk);
-        final rawCues = await worker.transcribe(
-          samples: samples,
-          sampleRate: asrSampleRate,
-          offsetMs: chunk.startMs,
-          chunkEndMs: chunk.endMs,
+      var chunkIndex = 0;
+      while (!_cancel) {
+        pending = scheduleTranscriptGaps(
           durationMs: durationMs,
+          positionMs: _positionMs[episodeId] ?? 0,
+          covered: covered,
+          speech: speech,
         );
+        if (pending.isEmpty) break;
+        final chunk = pending.first;
+        chunkIndex += 1;
+        final samples = await _readChunk(pcmPath, chunk);
+        final rawCues = await worker
+            .transcribe(
+              samples: samples,
+              sampleRate: asrSampleRate,
+              offsetMs: chunk.startMs,
+              chunkEndMs: chunk.endMs,
+              durationMs: durationMs,
+            )
+            .timeout(
+              chunkWatchdog(chunk.endMs - chunk.startMs),
+              onTimeout: () {
+                throw TimeoutException(
+                  'Transcription chunk timed out (${model.id}, chunk $chunkIndex)',
+                );
+              },
+            );
         final cues = [
           for (final cue in rawCues)
             ?clampTranscriptCue(
@@ -292,14 +342,17 @@ class LocalTranscription {
           modelId: modelId,
           progressPermille: _progress(covered, durationMs),
         );
-        pending = scheduleTranscriptGaps(
-          durationMs: durationMs,
-          positionMs: _positionMs[episodeId] ?? 0,
-          covered: covered,
-          speech: speech,
-        );
       }
-      if (!_cancel) {
+      if (_cancel) {
+        await database.upsertTranscriptMeta(
+          episodeId: episodeId,
+          source: 'local',
+          status: covered.isEmpty ? 'idle' : 'paused',
+          language: podcast?.language,
+          modelId: modelId,
+          progressPermille: _progress(covered, durationMs),
+        );
+      } else {
         await database.upsertTranscriptMeta(
           episodeId: episodeId,
           source: 'local',
@@ -311,6 +364,17 @@ class LocalTranscription {
       }
     } catch (error, stack) {
       debugPrint('Local transcription: $error\n$stack');
+      await Sentry.captureException(
+        error,
+        stackTrace: stack,
+        withScope: (scope) {
+          scope.setTag('asr_model', modelId);
+          scope.setContexts('transcription', {
+            'language': language ?? '',
+            'model': modelId,
+          });
+        },
+      );
       await database.upsertTranscriptMeta(
         episodeId: episodeId,
         source: 'local',
@@ -400,8 +464,15 @@ class LocalTranscription {
   int _threadCount() {
     final n = Platform.numberOfProcessors;
     if (n <= 2) return 1;
-    return (n - 1).clamp(2, 4);
+    return n.clamp(2, 4);
   }
+}
+
+/// Délai d’un morceau : assez large pour un téléphone lent, fini si ça bloque.
+Duration chunkWatchdog(int chunkMs) {
+  final scaled = chunkMs * 8;
+  final ms = scaled < 60000 ? 60000 : scaled;
+  return Duration(milliseconds: ms > 180000 ? 180000 : ms);
 }
 
 class _AsrWorker {
@@ -411,6 +482,8 @@ class _AsrWorker {
   Isolate? _isolate;
   SendPort? _send;
   AsrEngine? _local;
+  ReceivePort? _isolateErrors;
+  SendPort? _pendingReply;
 
   Future<void> start({
     required AsrModelSpec model,
@@ -433,7 +506,20 @@ class _AsrWorker {
     }
     try {
       final ready = ReceivePort();
-      _isolate = await Isolate.spawn(_isolateMain, ready.sendPort);
+      final errors = ReceivePort();
+      _isolateErrors = errors;
+      _isolate = await Isolate.spawn(
+        _isolateMain,
+        ready.sendPort,
+        onError: errors.sendPort,
+        errorsAreFatal: true,
+      );
+      errors.listen((message) {
+        final reply = _pendingReply;
+        if (reply != null) {
+          reply.send({'ok': false, 'error': '$message'});
+        }
+      });
       _send = await ready.first as SendPort;
       ready.close();
       final reply = ReceivePort();
@@ -483,6 +569,7 @@ class _AsrWorker {
       );
     }
     final reply = ReceivePort();
+    _pendingReply = reply.sendPort;
     _send!.send({
       'cmd': 'transcribe',
       'reply': reply.sendPort,
@@ -494,6 +581,7 @@ class _AsrWorker {
     });
     final result = await reply.first;
     reply.close();
+    _pendingReply = null;
     if (result is Map && result['ok'] == true) {
       return [
         for (final item in result['cues'] as List)
@@ -526,6 +614,9 @@ class _AsrWorker {
     _isolate?.kill(priority: Isolate.immediate);
     _isolate = null;
     _send = null;
+    _isolateErrors?.close();
+    _isolateErrors = null;
+    _pendingReply = null;
   }
 }
 

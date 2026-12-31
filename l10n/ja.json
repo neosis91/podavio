@@ -153,7 +153,6 @@
   "Copy link": "リンクをコピー",
   "Could not download a shareable APK. Check your connection and try again.": "共有できる APK をダウンロードできませんでした。接続を確認して、もう一度試してください。",
   "Could not export the database": "データベースを書き出せませんでした",
-  "Could not export the transcript.": "文字起こしを書き出せませんでした。",
   "Could not find the installed APK on this device.": "このデバイスにインストールされた APK が見つかりません。",
   "Could not find this session.": "このセッションは見つかりません。",
   "Could not import the database": "データベースを読み込めませんでした",
@@ -243,7 +242,6 @@
   "Exit car mode": "車載モードを終了",
   "Explore": "探す",
   "Explore needs an internet connection.": "探すにはインターネット接続が必要です。",
-  "Export .vtt": ".vtt を書き出す",
   "Export database": "データベースを書き出す",
   "Export favorites": "お気に入りを書き出す",
   "Export favorites (HTML)": "お気に入りを書き出す（HTML）",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "選択中のモデルはこのエピソードの言語に対応していません。{model} なら文字起こしできます。",
   "Automatic (recommended)": "自動（推奨）",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "自動：対応するヨーロッパ言語 25 種は Parakeet、それ以外は Whisper。",
-  "Download {model} for this language.": "この言語には {model} をダウンロードしてください。"
+  "Download {model} for this language.": "この言語には {model} をダウンロードしてください。",
+  "Generate transcript": "文字起こしを作成",
+  "Generate a transcript with {model}.": "{model} で文字起こしを作成します。",
+  "Resume transcription": "文字起こしを再開",
+  "Cancel transcription": "文字起こしをキャンセル",
+  "Transcribed until {time}": "{time} まで文字起こし済み",
+  "Transcription management": "文字起こしの管理",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "文字起こしは依頼したときだけ始まります。止めて再開しても、済んだ部分は残ります。",
+  "No local transcripts yet.": "ローカルの文字起こしはまだありません。",
+  "Delete all transcripts": "すべての文字起こしを削除"
 }

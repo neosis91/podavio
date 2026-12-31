@@ -153,7 +153,6 @@
   "Copy link": "Bağlantıyı kopyala",
   "Could not download a shareable APK. Check your connection and try again.": "Paylaşılabilir bir APK indirilemedi. Bağlantınızı kontrol edip yeniden deneyin.",
   "Could not export the database": "Veritabanı dışa aktarılamadı",
-  "Could not export the transcript.": "Döküm dışa aktarılamadı.",
   "Could not find the installed APK on this device.": "Yüklü APK bu cihazda bulunamadı.",
   "Could not find this session.": "Bu oturum bulunamadı.",
   "Could not import the database": "Veritabanı içe aktarılamadı",
@@ -243,7 +242,6 @@
   "Exit car mode": "Araç modundan çık",
   "Explore": "Keşfet",
   "Explore needs an internet connection.": "Keşfet için internet bağlantısı gerekir.",
-  "Export .vtt": ".vtt dışa aktar",
   "Export database": "Veritabanını dışa aktar",
   "Export favorites": "Favorileri dışa aktar",
   "Export favorites (HTML)": "Favorileri dışa aktar (HTML)",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "Seçilen model bu bölümün dilini kapsamıyor. {model} yazıya dökebilir.",
   "Automatic (recommended)": "Otomatik (önerilen)",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "Otomatik: Parakeet bildiği 25 Avrupa dili için, diğerleri için Whisper.",
-  "Download {model} for this language.": "Bu dil için {model} indirin."
+  "Download {model} for this language.": "Bu dil için {model} indirin.",
+  "Generate transcript": "Transkript oluştur",
+  "Generate a transcript with {model}.": "{model} ile transkript oluştur.",
+  "Resume transcription": "Transkripsiyona devam et",
+  "Cancel transcription": "Transkripsiyonu iptal et",
+  "Transcribed until {time}": "{time} noktasına kadar yazıya döküldü",
+  "Transcription management": "Transkript yönetimi",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Transkript yalnızca siz istediğinizde başlar. Durdurup devam ederseniz biten kısımlar kalır.",
+  "No local transcripts yet.": "Henüz yerel transkript yok.",
+  "Delete all transcripts": "Tüm transkriptleri sil"
 }

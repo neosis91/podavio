@@ -153,7 +153,6 @@
   "Copy link": "Salin tautan",
   "Could not download a shareable APK. Check your connection and try again.": "Tidak dapat mengunduh APK yang dapat dibagikan. Periksa koneksi dan coba lagi.",
   "Could not export the database": "Tidak dapat mengekspor basis data",
-  "Could not export the transcript.": "Transkrip tidak dapat diekspor.",
   "Could not find the installed APK on this device.": "Tidak dapat menemukan APK yang terpasang di perangkat ini.",
   "Could not find this session.": "Sesi ini tidak ditemukan.",
   "Could not import the database": "Tidak dapat mengimpor basis data",
@@ -243,7 +242,6 @@
   "Exit car mode": "Keluar dari mode mobil",
   "Explore": "Jelajahi",
   "Explore needs an internet connection.": "Jelajahi memerlukan koneksi internet.",
-  "Export .vtt": "Ekspor .vtt",
   "Export database": "Ekspor basis data",
   "Export favorites": "Ekspor favorit",
   "Export favorites (HTML)": "Ekspor favorit (HTML)",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "Model yang dipilih tidak mencakup bahasa episode ini. {model} dapat mentranskripsinya.",
   "Automatic (recommended)": "Otomatis (disarankan)",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "Otomatis: Parakeet untuk 25 bahasa Eropa yang diketahuinya, Whisper untuk bahasa lainnya.",
-  "Download {model} for this language.": "Unduh {model} untuk bahasa ini."
+  "Download {model} for this language.": "Unduh {model} untuk bahasa ini.",
+  "Generate transcript": "Buat transkrip",
+  "Generate a transcript with {model}.": "Buat transkrip dengan {model}.",
+  "Resume transcription": "Lanjutkan transkripsi",
+  "Cancel transcription": "Batalkan transkripsi",
+  "Transcribed until {time}": "Ditranskripsi hingga {time}",
+  "Transcription management": "Pengelolaan transkrip",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Transkrip hanya dimulai saat Anda memintanya. Bagian yang sudah selesai tetap ada jika Anda berhenti lalu melanjutkan.",
+  "No local transcripts yet.": "Belum ada transkrip lokal.",
+  "Delete all transcripts": "Hapus semua transkrip"
 }

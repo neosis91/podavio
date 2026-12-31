@@ -137,6 +137,24 @@ List<TranscriptChunk> scheduleTranscriptGaps({
   return [...ahead, ...behind];
 }
 
+/// Fin de la plage déjà transcrite autour de la position, sinon la plus avancée.
+int transcribedUntilMs({
+  required List<CoveredRange> covered,
+  required int positionMs,
+}) {
+  final merged = mergeCoveredRanges(covered);
+  for (final range in merged) {
+    if (range.endMs > positionMs && range.startMs <= positionMs + 20000) {
+      return range.endMs;
+    }
+  }
+  var end = 0;
+  for (final range in merged) {
+    if (range.endMs > end) end = range.endMs;
+  }
+  return end;
+}
+
 /// Plages musicales d’un trou : à marquer couvertes sans relancer le modèle.
 List<TranscriptChunk> nonspeechChunks({
   required int durationMs,

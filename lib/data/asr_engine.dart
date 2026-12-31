@@ -128,6 +128,45 @@ List<TranscriptCue> dropRepeatedTranscriptCues(List<TranscriptCue> cues) {
   return out;
 }
 
+class SpeechPiece {
+  const SpeechPiece({required this.start, required this.samples});
+
+  final int start;
+  final Float32List samples;
+}
+
+/// Regroupe les passages de parole proches, sans dépasser la fenêtre Whisper.
+List<SpeechPiece> mergeSpeechPieces(
+  List<SpeechPiece> pieces,
+  int sampleRate, {
+  int maxGapMs = 400,
+  int maxMs = 28000,
+}) {
+  if (pieces.isEmpty || sampleRate <= 0) return pieces;
+  final maxGap = maxGapMs * sampleRate ~/ 1000;
+  final maxSamples = maxMs * sampleRate ~/ 1000;
+  final out = <SpeechPiece>[];
+  var start = pieces.first.start;
+  var samples = pieces.first.samples;
+  for (var i = 1; i < pieces.length; i++) {
+    final next = pieces[i];
+    final gap = next.start - (start + samples.length);
+    final combined = next.start + next.samples.length - start;
+    if (gap <= maxGap && combined <= maxSamples && gap >= 0) {
+      final merged = Float32List(combined);
+      merged.setRange(0, samples.length, samples);
+      merged.setRange(combined - next.samples.length, combined, next.samples);
+      samples = merged;
+    } else {
+      out.add(SpeechPiece(start: start, samples: samples));
+      start = next.start;
+      samples = next.samples;
+    }
+  }
+  out.add(SpeechPiece(start: start, samples: samples));
+  return out;
+}
+
 /// Moteur local. Les tests fournissent une implémentation factice.
 abstract class AsrEngine {
   Future<void> open({
@@ -171,7 +210,11 @@ class SherpaAsrEngine implements AsrEngine {
     _whisper = model.kind == AsrModelKind.whisper;
     await sherpa.initBindingsAsync();
     final nThreads = threads.clamp(1, 4);
-    final providers = <String>[if (Platform.isAndroid) 'nnapi', 'cpu'];
+    // Whisper reste sur le CPU : le fournisseur Android peut bloquer le premier morceau.
+    final providers = <String>[
+      if (Platform.isAndroid && model.kind != AsrModelKind.whisper) 'nnapi',
+      'cpu',
+    ];
     Object? lastError;
     for (final provider in providers) {
       try {
@@ -232,38 +275,36 @@ class SherpaAsrEngine implements AsrEngine {
     vad.reset();
     final samplesBefore = _samplesBeforeChunk;
     final cues = <TranscriptCue>[];
+    final speech = <SpeechPiece>[];
     final window = 512;
     var cursor = 0;
     while (cursor + window <= samples.length) {
       vad.acceptWaveform(
         Float32List.sublistView(samples, cursor, cursor + window),
       );
-      _drain(
-        vad,
-        recognizer,
-        sampleRate,
-        offsetMs,
-        chunkEnd,
-        episodeMs,
-        samplesBefore,
-        cues,
-      );
+      _collect(vad, samplesBefore, samples.length, speech);
       cursor += window;
     }
     if (cursor < samples.length) {
       vad.acceptWaveform(Float32List.sublistView(samples, cursor));
     }
     vad.flush();
-    _drain(
-      vad,
-      recognizer,
-      sampleRate,
-      offsetMs,
-      chunkEnd,
-      episodeMs,
-      samplesBefore,
-      cues,
-    );
+    _collect(vad, samplesBefore, samples.length, speech);
+    final pieces = _whisper ? mergeSpeechPieces(speech, sampleRate) : speech;
+    for (final piece in pieces) {
+      final text = _decode(recognizer, piece.samples, sampleRate);
+      final cue = cueFromVadSegment(
+        segmentStart: piece.start,
+        segmentSamples: piece.samples.length,
+        samplesBeforeChunk: 0,
+        sampleRate: sampleRate,
+        chunkStartMs: offsetMs,
+        chunkEndMs: chunkEnd,
+        durationMs: episodeMs,
+        text: text,
+      );
+      if (cue != null) cues.add(cue);
+    }
     _samplesBeforeChunk += samples.length;
     // Whisper invente souvent du texte sur un silence. Sans parole
     // détectée, on ne lui donne pas le chunk entier.
@@ -296,30 +337,20 @@ class SherpaAsrEngine implements AsrEngine {
     _samplesBeforeChunk = 0;
   }
 
-  void _drain(
+  void _collect(
     sherpa.VoiceActivityDetector vad,
-    sherpa.OfflineRecognizer recognizer,
-    int sampleRate,
-    int offsetMs,
-    int chunkEndMs,
-    int durationMs,
     int samplesBeforeChunk,
-    List<TranscriptCue> cues,
+    int chunkSamples,
+    List<SpeechPiece> speech,
   ) {
     while (!vad.isEmpty()) {
       final segment = vad.front();
-      final text = _decode(recognizer, segment.samples, sampleRate);
-      final cue = cueFromVadSegment(
+      final start = vadSampleInChunk(
         segmentStart: segment.start,
-        segmentSamples: segment.samples.length,
         samplesBeforeChunk: samplesBeforeChunk,
-        sampleRate: sampleRate,
-        chunkStartMs: offsetMs,
-        chunkEndMs: chunkEndMs,
-        durationMs: durationMs,
-        text: text,
+        chunkSamples: chunkSamples,
       );
-      if (cue != null) cues.add(cue);
+      speech.add(SpeechPiece(start: start, samples: segment.samples));
       vad.pop();
     }
   }
@@ -330,6 +361,12 @@ class SherpaAsrEngine implements AsrEngine {
     int sampleRate,
   ) {
     final stream = recognizer.createStream();
+    if (_whisper) {
+      final seconds = sampleRate <= 0 ? 1.0 : samples.length / sampleRate;
+      final cap = (seconds * 6).ceil().clamp(8, 224);
+      stream.setOption(key: 'max_tokens_per_second', value: '6');
+      stream.setOption(key: 'max_context_tokens', value: '$cap');
+    }
     stream.acceptWaveform(samples: samples, sampleRate: sampleRate);
     recognizer.decode(stream);
     final text = recognizer.getResult(stream).text.trim();
@@ -352,12 +389,14 @@ class SherpaAsrEngine implements AsrEngine {
           ? 'base'
           : 'small';
       return sherpa.OfflineRecognizerConfig(
+        decodingMethod: 'greedy_search',
         model: sherpa.OfflineModelConfig(
           whisper: sherpa.OfflineWhisperModelConfig(
             encoder: path('$prefix-encoder.int8.onnx'),
             decoder: path('$prefix-decoder.int8.onnx'),
             language: languageCode(language),
             task: 'transcribe',
+            tailPaddings: 50,
           ),
           tokens: path('$prefix-tokens.txt'),
           modelType: 'whisper',

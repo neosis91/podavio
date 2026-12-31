@@ -145,6 +145,15 @@ final transcriptMetaProvider = StreamProvider.family<EpisodeTranscript?, int>((
   return ref.watch(databaseProvider).watchTranscriptMeta(id);
 });
 
+final transcriptRangesProvider =
+    StreamProvider.family<List<EpisodeTranscriptRange>, int>((ref, id) {
+      return ref.watch(databaseProvider).watchTranscriptRanges(id);
+    });
+
+final localTranscriptsProvider = StreamProvider<List<EpisodeTranscript>>((ref) {
+  return ref.watch(databaseProvider).watchLocalTranscripts();
+});
+
 final downloadedAsrModelsProvider = FutureProvider<List<String>>((ref) {
   return downloadedAsrModelIds();
 });

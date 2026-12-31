@@ -154,7 +154,6 @@
   "Copy link": "Copy link",
   "Could not download a shareable APK. Check your connection and try again.": "Could not download a shareable APK. Check your connection and try again.",
   "Could not export the database": "Could not export the database",
-  "Could not export the transcript.": "Could not export the transcript.",
   "Could not find the installed APK on this device.": "Could not find the installed APK on this device.",
   "Could not find this session.": "Could not find this session.",
   "Could not import the database": "Could not import the database",
@@ -245,7 +244,6 @@
   "Exit car mode": "Exit car mode",
   "Explore": "Explore",
   "Explore needs an internet connection.": "Explore needs an internet connection.",
-  "Export .vtt": "Export .vtt",
   "Export database": "Export database",
   "Export favorites": "Export favorites",
   "Export favorites (HTML)": "Export favorites (HTML)",
@@ -774,5 +772,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "The selected model does not cover this episode’s language. {model} can transcribe it.",
   "Automatic (recommended)": "Automatic (recommended)",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.",
-  "Download {model} for this language.": "Download {model} for this language."
+  "Download {model} for this language.": "Download {model} for this language.",
+  "Generate transcript": "Generate transcript",
+  "Generate a transcript with {model}.": "Generate a transcript with {model}.",
+  "Resume transcription": "Resume transcription",
+  "Cancel transcription": "Cancel transcription",
+  "Transcribed until {time}": "Transcribed until {time}",
+  "Transcription management": "Transcription management",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.",
+  "No local transcripts yet.": "No local transcripts yet.",
+  "Delete all transcripts": "Delete all transcripts"
 }

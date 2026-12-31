@@ -153,7 +153,6 @@
   "Copy link": "Kopiuj link",
   "Could not download a shareable APK. Check your connection and try again.": "Nie udało się pobrać udostępnialnego pliku APK. Sprawdź połączenie i spróbuj ponownie.",
   "Could not export the database": "Nie udało się wyeksportować bazy danych",
-  "Could not export the transcript.": "Nie udało się wyeksportować transkrypcji.",
   "Could not find the installed APK on this device.": "Nie znaleziono zainstalowanego pliku APK na tym urządzeniu.",
   "Could not find this session.": "Nie znaleziono tej sesji.",
   "Could not import the database": "Nie udało się zaimportować bazy danych",
@@ -243,7 +242,6 @@
   "Exit car mode": "Wyjdź z trybu samochodowego",
   "Explore": "Odkrywaj",
   "Explore needs an internet connection.": "Odkrywanie wymaga połączenia z internetem.",
-  "Export .vtt": "Eksportuj .vtt",
   "Export database": "Eksportuj bazę danych",
   "Export favorites": "Eksportuj ulubione",
   "Export favorites (HTML)": "Eksportuj ulubione (HTML)",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "Wybrany model nie obejmuje języka tego odcinka. {model} może go przepisać.",
   "Automatic (recommended)": "Automatycznie (zalecane)",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "Automatycznie: Parakeet dla 25 języków europejskich, które zna, Whisper dla pozostałych.",
-  "Download {model} for this language.": "Pobierz {model} dla tego języka."
+  "Download {model} for this language.": "Pobierz {model} dla tego języka.",
+  "Generate transcript": "Utwórz transkrypcję",
+  "Generate a transcript with {model}.": "Utwórz transkrypcję za pomocą {model}.",
+  "Resume transcription": "Wznów transkrypcję",
+  "Cancel transcription": "Anuluj transkrypcję",
+  "Transcribed until {time}": "Przetranskrybowano do {time}",
+  "Transcription management": "Zarządzanie transkrypcjami",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Transkrypcja zaczyna się tylko na Twoją prośbę. Gotowe fragmenty zostają, gdy zatrzymasz i wznowisz.",
+  "No local transcripts yet.": "Nie ma jeszcze lokalnych transkrypcji.",
+  "Delete all transcripts": "Usuń wszystkie transkrypcje"
 }

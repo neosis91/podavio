@@ -1,14 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:path/path.dart' as p;
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/cover_tone.dart';
 import '../../core/format.dart';
@@ -17,6 +11,7 @@ import '../../data/asr_models.dart';
 import '../../data/feed_service.dart';
 import '../../data/providers.dart';
 import '../../data/transcript_feed.dart';
+import '../../data/transcript_ranges.dart';
 import '../../data/transcript_inline_parts.dart';
 import '../../data/transcript_parser.dart';
 import '../../data/transcript_sync.dart';
@@ -25,10 +20,8 @@ import '../../l10n/l10n.dart';
 import '../../player/player_controller.dart';
 import '../../settings/settings_controller.dart';
 import '../router.dart';
-import '../widgets/app_bottom_sheet.dart';
 import '../widgets/brand.dart';
 import '../widgets/cover.dart';
-import '../widgets/messages.dart';
 import 'player_panel.dart';
 import 'transcript_inline_fit.dart';
 import 'transcript_lines.dart';
@@ -222,8 +215,7 @@ class _TranscriptPreviewCardState extends ConsumerState<TranscriptPreviewCard> {
       _following = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        final positionMs = ref.read(playerProvider).position.inMilliseconds;
-        unawaited(ensureEpisodeTranscript(ref, episodeId, positionMs));
+        unawaited(loadEpisodeTranscript(ref, episodeId));
       });
     }
 
@@ -261,15 +253,32 @@ class _TranscriptPreviewCardState extends ConsumerState<TranscriptPreviewCard> {
                           setState(() => _showOffset = !_showOffset),
                       icon: const Icon(Icons.av_timer, size: 20),
                     ),
-                  if (cues.isNotEmpty)
-                    IconButton(
-                      tooltip: context.tr('Export .vtt'),
-                      onPressed: () => exportTranscriptVtt(
-                        context,
-                        cues: cues,
-                        entry: entry,
-                      ),
-                      icon: const Icon(Icons.ios_share, size: 20),
+                  if (meta?.status == 'generating')
+                    TextButton(
+                      onPressed: () =>
+                          ref.read(localTranscriptionProvider).cancel(),
+                      child: Text(context.tr('Cancel transcription')),
+                    )
+                  else if (parsed.isNotEmpty &&
+                      meta?.source == 'local' &&
+                      meta?.status != 'ready')
+                    TextButton(
+                      key: const ValueKey('generate-transcript'),
+                      onPressed: () {
+                        final positionMs = ref
+                            .read(playerProvider)
+                            .position
+                            .inMilliseconds;
+                        unawaited(
+                          ref
+                              .read(localTranscriptionProvider)
+                              .ensure(
+                                episodeId: episodeId,
+                                positionMs: positionMs,
+                              ),
+                        );
+                      },
+                      child: Text(context.tr('Resume transcription')),
                     ),
                   TextButton(
                     key: const ValueKey('transcript-show'),
@@ -295,6 +304,7 @@ class _TranscriptPreviewCardState extends ConsumerState<TranscriptPreviewCard> {
                   child: TranscriptOffsetBar(episodeId: episodeId),
                 ),
               ),
+            TranscriptProgressNote(episodeId: episodeId, meta: meta),
             if (meta?.status == 'generating')
               LinearProgressIndicator(
                 value: (meta!.progressPermille / 1000).clamp(0, 1),
@@ -629,16 +639,6 @@ class _TranscriptFullscreenPageState
                           ),
                         if (cues.isNotEmpty)
                           IconButton(
-                            tooltip: context.tr('Export .vtt'),
-                            onPressed: () => exportTranscriptVtt(
-                              context,
-                              cues: cues,
-                              entry: entry,
-                            ),
-                            icon: const Icon(Icons.ios_share),
-                          ),
-                        if (cues.isNotEmpty)
-                          IconButton(
                             tooltip: context.tr('Delete transcript'),
                             onPressed: () =>
                                 deleteEpisodeTranscript(ref, episodeId),
@@ -655,6 +655,7 @@ class _TranscriptFullscreenPageState
                         child: TranscriptOffsetBar(episodeId: episodeId),
                       ),
                     ),
+                  TranscriptProgressNote(episodeId: episodeId, meta: meta),
                   if (meta?.status == 'generating')
                     LinearProgressIndicator(
                       value: (meta!.progressPermille / 1000).clamp(0, 1),
@@ -907,19 +908,50 @@ class TranscriptStatusBody extends ConsumerWidget {
     } else if (status == 'generating') {
       final percent = ((meta?.progressPermille ?? 0) / 10).round();
       message = context.tr('Generating transcript…');
-      action = Text(context.tr('{percent} %', {'percent': '$percent'}));
+      action = TextButton(
+        onPressed: () => ref.read(localTranscriptionProvider).cancel(),
+        child: Text(context.tr('Cancel transcription')),
+      );
+      message = '${context.tr('Generating transcript…')} ${context.tr('{percent} %', {'percent': '$percent'})}';
     } else if (status == 'error' ||
         (feedRefs.isNotEmpty && (entry?.episode.transcriptFetched ?? false))) {
       message = context.tr('Could not load the transcript.');
-    } else if (feedRefs.isEmpty &&
-        (entry?.episode.transcriptFetched ?? false)) {
-      message = context.tr('No transcript for this episode.');
+    } else if (feedRefs.isEmpty) {
+      final choice = resolveAsrChoice(
+        language: language,
+        preferredId: preferred,
+        downloadedIds: downloaded,
+      );
+      final model = asrModelById(choice.modelId ?? '');
+      message = model == null
+          ? context.tr('Download a transcription model')
+          : context.tr('Generate a transcript with {model}.', {
+              'model': context.tr(model.titleKey),
+            });
       action = FilledButton(
-        onPressed: () => context.push(AppRoutes.transcriptionSettings),
-        child: Text(context.tr('Open transcription settings')),
+        key: const ValueKey('generate-transcript'),
+        onPressed: () {
+          if (model == null) {
+            context.push(AppRoutes.transcriptionSettings);
+            return;
+          }
+          final positionMs = ref.read(playerProvider).position.inMilliseconds;
+          unawaited(
+            ref
+                .read(localTranscriptionProvider)
+                .ensure(episodeId: episodeId, positionMs: positionMs),
+          );
+        },
+        child: Text(
+          context.tr(
+            status == 'paused' || (meta?.progressPermille ?? 0) > 0
+                ? 'Resume transcription'
+                : 'Generate transcript',
+          ),
+        ),
       );
     } else {
-      message = context.tr('Generating transcript…');
+      message = context.tr('No transcript for this episode.');
     }
 
     return Center(
@@ -937,19 +969,66 @@ class TranscriptStatusBody extends ConsumerWidget {
   }
 }
 
-Future<void> ensureEpisodeTranscript(
-  WidgetRef ref,
-  int episodeId,
-  int positionMs,
-) async {
-  final feed = ref.read(feedServiceProvider);
-  await feed.ensureFeedTranscript(episodeId);
-  final episode = await ref.read(databaseProvider).episodeById(episodeId);
-  if (episode == null) return;
-  if (decodeFeedTranscripts(episode.transcriptsJson).isNotEmpty) return;
-  await ref
-      .read(localTranscriptionProvider)
-      .ensure(episodeId: episodeId, positionMs: positionMs);
+Future<void> loadEpisodeTranscript(WidgetRef ref, int episodeId) async {
+  await ref.read(feedServiceProvider).ensureFeedTranscript(episodeId);
+  final database = ref.read(databaseProvider);
+  final meta = await database.transcriptMeta(episodeId);
+  if (meta?.status != 'generating') return;
+  if (ref.read(localTranscriptionProvider).isRunning(episodeId)) return;
+  await database.upsertTranscriptMeta(
+    episodeId: episodeId,
+    source: meta!.source,
+    status: 'paused',
+    language: meta.language,
+    modelId: meta.modelId,
+    progressPermille: meta.progressPermille,
+  );
+}
+
+class TranscriptProgressNote extends ConsumerWidget {
+  const TranscriptProgressNote({
+    super.key,
+    required this.episodeId,
+    required this.meta,
+  });
+
+  final int episodeId;
+  final EpisodeTranscript? meta;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (meta?.source != 'local') return const SizedBox.shrink();
+    final ranges = ref.watch(transcriptRangesProvider(episodeId)).value ?? const [];
+    if (ranges.isEmpty) return const SizedBox.shrink();
+    final positionMs = ref.watch(
+      playerProvider.select((state) => state.position.inMilliseconds),
+    );
+    final until = transcribedUntilMs(
+      covered: [
+        for (final row in ranges)
+          CoveredRange(
+            startMs: row.startMs,
+            endMs: row.endMs,
+            modelId: row.modelId,
+            source: row.source,
+          ),
+      ],
+      positionMs: positionMs,
+    );
+    if (until <= 0) return const SizedBox.shrink();
+    final clock = formatClock(Duration(milliseconds: until));
+    final padded = clock.contains(':') && clock.indexOf(':') == 1
+        ? '0$clock'
+        : clock;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      child: Text(
+        context.tr('Transcribed until {time}', {'time': padded}),
+        key: const ValueKey('transcript-until'),
+        style: Theme.of(context).textTheme.labelSmall,
+      ),
+    );
+  }
 }
 
 Future<void> deleteEpisodeTranscript(WidgetRef ref, int episodeId) async {
@@ -962,62 +1041,3 @@ Future<void> deleteEpisodeTranscript(WidgetRef ref, int episodeId) async {
   );
 }
 
-Future<void> exportTranscriptVtt(
-  BuildContext context, {
-  required List<EpisodeTranscriptCue> cues,
-  required EpisodeEntry? entry,
-}) async {
-  final body = writeVtt(transcriptCuesOf(cues));
-  final audioName =
-      entry?.episode.downloadPath ?? entry?.episode.title ?? 'transcript';
-  final fileName = vttFileName(
-    audioName.startsWith('content://')
-        ? '${entry?.episode.title ?? 'transcript'}.mp3'
-        : audioName,
-  );
-  final choice = await showAppModalBottomSheet<String>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.share),
-            title: Text(context.tr('Share')),
-            onTap: () => Navigator.pop(context, 'share'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.save_alt),
-            title: Text(context.tr('Save')),
-            onTap: () => Navigator.pop(context, 'save'),
-          ),
-        ],
-      ),
-    ),
-  );
-  if (choice == null || !context.mounted) return;
-  try {
-    if (choice == 'save') {
-      await FilePicker.saveFile(
-        dialogTitle: context.tr('Export .vtt'),
-        fileName: fileName,
-        bytes: Uint8List.fromList(utf8.encode(body)),
-        mimeType: 'text/vtt',
-      );
-      return;
-    }
-    final file = File(p.join(Directory.systemTemp.path, fileName));
-    await file.writeAsString(body, encoding: utf8, flush: true);
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path, mimeType: 'text/vtt', name: fileName)],
-        title: fileName,
-      ),
-    );
-  } catch (_) {
-    if (context.mounted) {
-      showMessage(context, context.tr('Could not export the transcript.'));
-    }
-  }
-}

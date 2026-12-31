@@ -175,6 +175,29 @@ mixin _TranscriptQueries on _$AppDatabase {
     }
   }
 
+  Stream<List<EpisodeTranscript>> watchLocalTranscripts() {
+    final query = select(episodeTranscripts)
+      ..where((row) => row.source.equals('local'))
+      ..orderBy([(row) => OrderingTerm.desc(row.updatedAt)]);
+    return query.watch();
+  }
+
+  Future<List<EpisodeTranscript>> localTranscripts() {
+    final query = select(episodeTranscripts)
+      ..where((row) => row.source.equals('local'))
+      ..orderBy([(row) => OrderingTerm.desc(row.updatedAt)]);
+    return query.get();
+  }
+
+  Future<void> deleteAllLocalTranscripts() async {
+    final rows = await (select(
+      episodeTranscripts,
+    )..where((row) => row.source.equals('local'))).get();
+    for (final row in rows) {
+      await deleteEpisodeTranscript(row.episodeId);
+    }
+  }
+
   Future<void> deleteEpisodeTranscript(int episodeId) {
     return transaction(() async {
       await (delete(

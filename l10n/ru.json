@@ -153,7 +153,6 @@
   "Copy link": "Копировать ссылку",
   "Could not download a shareable APK. Check your connection and try again.": "Не удалось загрузить APK для передачи. Проверьте соединение и повторите попытку.",
   "Could not export the database": "Не удалось экспортировать базу данных",
-  "Could not export the transcript.": "Не удалось экспортировать расшифровку.",
   "Could not find the installed APK on this device.": "Не удалось найти установленный APK на этом устройстве.",
   "Could not find this session.": "Эта сессия не найдена.",
   "Could not import the database": "Не удалось импортировать базу данных",
@@ -243,7 +242,6 @@
   "Exit car mode": "Выйти из режима автомобиля",
   "Explore": "Обзор",
   "Explore needs an internet connection.": "Для обзора нужно подключение к интернету.",
-  "Export .vtt": "Экспорт .vtt",
   "Export database": "Экспортировать базу данных",
   "Export favorites": "Экспортировать избранное",
   "Export favorites (HTML)": "Экспортировать избранное (HTML)",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "Выбранная модель не поддерживает язык этого выпуска. {model} может его расшифровать.",
   "Automatic (recommended)": "Автоматически (рекомендуется)",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "Автоматически: Parakeet для 25 европейских языков, которые он знает, Whisper для остальных.",
-  "Download {model} for this language.": "Скачайте {model} для этого языка."
+  "Download {model} for this language.": "Скачайте {model} для этого языка.",
+  "Generate transcript": "Создать расшифровку",
+  "Generate a transcript with {model}.": "Создать расшифровку с помощью {model}.",
+  "Resume transcription": "Продолжить расшифровку",
+  "Cancel transcription": "Отменить расшифровку",
+  "Transcribed until {time}": "Расшифровано до {time}",
+  "Transcription management": "Управление расшифровками",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Расшифровка начинается только по вашей просьбе. Уже готовые части сохраняются, если остановить и продолжить.",
+  "No local transcripts yet.": "Локальных расшифровок пока нет.",
+  "Delete all transcripts": "Удалить все расшифровки"
 }

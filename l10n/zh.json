@@ -153,7 +153,6 @@
   "Copy link": "复制链接",
   "Could not download a shareable APK. Check your connection and try again.": "无法下载可分享的 APK。请检查网络后重试。",
   "Could not export the database": "无法导出数据库",
-  "Could not export the transcript.": "无法导出文字稿。",
   "Could not find the installed APK on this device.": "在此设备上找不到已安装的 APK。",
   "Could not find this session.": "找不到这个会话。",
   "Could not import the database": "无法导入数据库",
@@ -243,7 +242,6 @@
   "Exit car mode": "退出车载模式",
   "Explore": "发现",
   "Explore needs an internet connection.": "发现需要网络连接。",
-  "Export .vtt": "导出 .vtt",
   "Export database": "导出数据库",
   "Export favorites": "导出收藏",
   "Export favorites (HTML)": "导出收藏（HTML）",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "所选模型不支持这一集的语言。{model} 可以转录。",
   "Automatic (recommended)": "自动（推荐）",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "自动：Parakeet 用于它支持的 25 种欧洲语言，其他语言使用 Whisper。",
-  "Download {model} for this language.": "请下载 {model} 以转录这种语言。"
+  "Download {model} for this language.": "请下载 {model} 以转录这种语言。",
+  "Generate transcript": "生成文字稿",
+  "Generate a transcript with {model}.": "使用 {model} 生成文字稿。",
+  "Resume transcription": "继续转录",
+  "Cancel transcription": "取消转录",
+  "Transcribed until {time}": "已转录至 {time}",
+  "Transcription management": "文字稿管理",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "只有在你要求时才会开始转录。停止后再继续时，已完成的部分会保留。",
+  "No local transcripts yet.": "还没有本地文字稿。",
+  "Delete all transcripts": "删除全部文字稿"
 }

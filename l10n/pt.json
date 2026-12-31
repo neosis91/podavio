@@ -153,7 +153,6 @@
   "Copy link": "Copiar a ligação",
   "Could not download a shareable APK. Check your connection and try again.": "Não foi possível transferir um APK partilhável. Verifique a ligação e tente novamente.",
   "Could not export the database": "Não foi possível exportar a base de dados",
-  "Could not export the transcript.": "Não foi possível exportar a transcrição.",
   "Could not find the installed APK on this device.": "Não foi possível encontrar o APK instalado neste dispositivo.",
   "Could not find this session.": "Esta sessão não foi encontrada.",
   "Could not import the database": "Não foi possível importar a base de dados",
@@ -243,7 +242,6 @@
   "Exit car mode": "Sair do modo carro",
   "Explore": "Explorar",
   "Explore needs an internet connection.": "Explorar precisa de uma ligação à internet.",
-  "Export .vtt": "Exportar .vtt",
   "Export database": "Exportar a base de dados",
   "Export favorites": "Exportar os favoritos",
   "Export favorites (HTML)": "Exportar os favoritos (HTML)",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "O modelo escolhido não cobre o idioma deste episódio. {model} pode transcrevê-lo.",
   "Automatic (recommended)": "Automático (recomendado)",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "Automático: Parakeet para os 25 idiomas europeus que conhece, Whisper para os outros.",
-  "Download {model} for this language.": "Transfira {model} para este idioma."
+  "Download {model} for this language.": "Transfira {model} para este idioma.",
+  "Generate transcript": "Gerar a transcrição",
+  "Generate a transcript with {model}.": "Gerar uma transcrição com {model}.",
+  "Resume transcription": "Retomar a transcrição",
+  "Cancel transcription": "Cancelar a transcrição",
+  "Transcribed until {time}": "Transcrito até {time}",
+  "Transcription management": "Gestão das transcrições",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Uma transcrição só começa quando a pede. As partes já feitas mantêm-se se parar e retomar.",
+  "No local transcripts yet.": "Ainda não há transcrições locais.",
+  "Delete all transcripts": "Eliminar todas as transcrições"
 }

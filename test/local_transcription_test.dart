@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -45,6 +46,10 @@ class _FakeDecoder extends PcmDecoder {
 }
 
 class _FakeEngine implements AsrEngine {
+  _FakeEngine({this.fail = false, this.hold});
+
+  final bool fail;
+  final Completer<void>? hold;
   final offsets = <int>[];
   final lengths = <int>[];
 
@@ -67,6 +72,9 @@ class _FakeEngine implements AsrEngine {
   }) async {
     offsets.add(offsetMs);
     lengths.add(samples.length);
+    final gate = hold;
+    if (gate != null) await gate.future;
+    if (fail) throw StateError('decode failed');
     return [
       TranscriptCue(
         startMs: offsetMs,
@@ -236,6 +244,117 @@ void main() {
     final cues = await setup.db.transcriptCues(setup.episodeId);
     expect(cues, isNotEmpty);
     expect((await setup.db.transcriptMeta(setup.episodeId))?.status, 'ready');
+  });
+
+  test('cancel keeps covered ranges and resume fills the rest', () async {
+    final setup = await _episode(language: 'en', durationSeconds: 45);
+    addTearDown(setup.db.close);
+    final hold = Completer<void>();
+    final engine = _FakeEngine(hold: hold);
+    final runner = LocalTranscription(
+      database: setup.db,
+      decoder: _FakeDecoder(_silencePcm(45000)),
+      engineFactory: () => engine,
+      downloadedIds: () async => [parakeetModelId],
+      modelDirectory: (_) async => '/tmp/model',
+      vadPath: () async => '/tmp/vad.onnx',
+    );
+
+    final started = runner.ensure(episodeId: setup.episodeId, positionMs: 0);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await runner.cancel();
+    hold.complete();
+    await started;
+
+    final ranges = await setup.db.transcriptRanges(setup.episodeId);
+    expect(ranges, isNotEmpty);
+    expect(ranges.length, lessThan(3));
+    expect((await setup.db.transcriptMeta(setup.episodeId))?.status, 'paused');
+
+    final resume = _FakeEngine();
+    final again = LocalTranscription(
+      database: setup.db,
+      decoder: _FakeDecoder(_silencePcm(45000)),
+      engineFactory: () => resume,
+      downloadedIds: () async => [parakeetModelId],
+      modelDirectory: (_) async => '/tmp/model',
+      vadPath: () async => '/tmp/vad.onnx',
+    );
+    await again.ensure(episodeId: setup.episodeId, positionMs: 0);
+    expect(resume.offsets, isNot(contains(ranges.first.startMs)));
+    expect((await setup.db.transcriptMeta(setup.episodeId))?.status, 'ready');
+  });
+
+  test('a second episode waits until the first transcription finishes', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    Future<int> save(String guid) async {
+      final podcastId = (await database.saveFeed(
+        FeedDraft(
+          feedUrl: 'https://example.com/$guid.xml',
+          title: guid,
+          author: 'A',
+          description: '',
+          language: 'en',
+          episodes: [
+            EpisodeDraft(
+              guid: guid,
+              title: guid,
+              description: '',
+              audioUrl: 'https://example.com/$guid.mp3',
+              durationSeconds: 20,
+            ),
+          ],
+        ),
+      )).podcastId;
+      final episode = (await database.episodesForPodcast(podcastId)).single;
+      await database.setDownloadPath(episode.id, '/tmp/$guid.mp3');
+      return episode.id;
+    }
+
+    final firstId = await save('one');
+    final secondId = await save('two');
+    final hold = Completer<void>();
+    final engine = _FakeEngine(hold: hold);
+    final runner = LocalTranscription(
+      database: database,
+      decoder: _FakeDecoder(_silencePcm(20000)),
+      engineFactory: () => engine,
+      downloadedIds: () async => [parakeetModelId],
+      modelDirectory: (_) async => '/tmp/model',
+      vadPath: () async => '/tmp/vad.onnx',
+    );
+
+    final first = runner.ensure(episodeId: firstId, positionMs: 0);
+    final second = runner.ensure(episodeId: secondId, positionMs: 0);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(runner.isRunning(firstId), isTrue);
+    expect(runner.isRunning(secondId), isTrue);
+    expect(engine.offsets, isNotEmpty);
+    expect(await database.transcriptMeta(secondId), isNull);
+
+    hold.complete();
+    await first;
+    await second;
+    expect((await database.transcriptMeta(firstId))?.status, 'ready');
+    expect((await database.transcriptMeta(secondId))?.status, 'ready');
+  });
+
+  test('an engine error becomes the transcript error state', () async {
+    final setup = await _episode(language: 'en', durationSeconds: 20);
+    addTearDown(setup.db.close);
+    final runner = LocalTranscription(
+      database: setup.db,
+      decoder: _FakeDecoder(_silencePcm(20000)),
+      engineFactory: () => _FakeEngine(fail: true),
+      downloadedIds: () async => [parakeetModelId],
+      modelDirectory: (_) async => '/tmp/model',
+      vadPath: () async => '/tmp/vad.onnx',
+    );
+    await runner.ensure(episodeId: setup.episodeId, positionMs: 0);
+    final meta = await setup.db.transcriptMeta(setup.episodeId);
+    expect(meta?.status, 'error');
+    expect(meta?.error, contains('decode failed'));
   });
 
   test('automatic uses Whisper for a language outside Parakeet', () async {

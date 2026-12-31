@@ -153,7 +153,6 @@
   "Copy link": "Copia il link",
   "Could not download a shareable APK. Check your connection and try again.": "Impossibile scaricare un APK condivisibile. Controlla la connessione e riprova.",
   "Could not export the database": "Impossibile esportare il database",
-  "Could not export the transcript.": "Impossibile esportare la trascrizione.",
   "Could not find the installed APK on this device.": "Impossibile trovare l’APK installato su questo dispositivo.",
   "Could not find this session.": "Questa sessione non si trova.",
   "Could not import the database": "Impossibile importare il database",
@@ -243,7 +242,6 @@
   "Exit car mode": "Esci dalla modalità auto",
   "Explore": "Esplora",
   "Explore needs an internet connection.": "Esplora ha bisogno di una connessione internet.",
-  "Export .vtt": "Esporta .vtt",
   "Export database": "Esporta il database",
   "Export favorites": "Esporta i preferiti",
   "Export favorites (HTML)": "Esporta i preferiti (HTML)",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "Il modello scelto non copre la lingua di questo episodio. {model} può trascriverlo.",
   "Automatic (recommended)": "Automatico (consigliato)",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "Automatico: Parakeet per le 25 lingue europee che conosce, Whisper per le altre.",
-  "Download {model} for this language.": "Scarica {model} per questa lingua."
+  "Download {model} for this language.": "Scarica {model} per questa lingua.",
+  "Generate transcript": "Genera la trascrizione",
+  "Generate a transcript with {model}.": "Genera una trascrizione con {model}.",
+  "Resume transcription": "Riprendi la trascrizione",
+  "Cancel transcription": "Annulla la trascrizione",
+  "Transcribed until {time}": "Trascritto fino a {time}",
+  "Transcription management": "Gestione delle trascrizioni",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Una trascrizione parte solo quando la chiedi. Le parti già fatte restano se interrompi e riprendi.",
+  "No local transcripts yet.": "Nessuna trascrizione locale per ora.",
+  "Delete all transcripts": "Elimina tutte le trascrizioni"
 }

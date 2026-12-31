@@ -153,7 +153,6 @@
   "Copy link": "लिंक कॉपी करें",
   "Could not download a shareable APK. Check your connection and try again.": "साझा करने योग्य APK डाउनलोड नहीं हो सका। कनेक्शन जाँचें और फिर कोशिश करें।",
   "Could not export the database": "डेटाबेस निर्यात नहीं हो सका",
-  "Could not export the transcript.": "प्रतिलेख निर्यात नहीं हो सका।",
   "Could not find the installed APK on this device.": "इस डिवाइस पर स्थापित APK नहीं मिला।",
   "Could not find this session.": "यह सत्र नहीं मिला।",
   "Could not import the database": "डेटाबेस आयात नहीं हो सका",
@@ -243,7 +242,6 @@
   "Exit car mode": "कार मोड बंद करें",
   "Explore": "खोजें",
   "Explore needs an internet connection.": "खोजें के लिए इंटरनेट कनेक्शन चाहिए।",
-  "Export .vtt": ".vtt निर्यात करें",
   "Export database": "डेटाबेस निर्यात करें",
   "Export favorites": "पसंदीदा निर्यात करें",
   "Export favorites (HTML)": "पसंदीदा निर्यात करें (HTML)",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "चुना गया मॉडल इस एपिसोड की भाषा नहीं समझता। {model} इसका प्रतिलेखन कर सकता है।",
   "Automatic (recommended)": "स्वचालित (अनुशंसित)",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "स्वचालित: Parakeet उन 25 यूरोपीय भाषाओं के लिए जिन्हें वह जानता है, बाकी के लिए Whisper।",
-  "Download {model} for this language.": "इस भाषा के लिए {model} डाउनलोड करें।"
+  "Download {model} for this language.": "इस भाषा के लिए {model} डाउनलोड करें।",
+  "Generate transcript": "ट्रांसक्रिप्ट बनाएँ",
+  "Generate a transcript with {model}.": "{model} से ट्रांसक्रिप्ट बनाएँ।",
+  "Resume transcription": "ट्रांसक्रिप्शन फिर शुरू करें",
+  "Cancel transcription": "ट्रांसक्रिप्शन रद्द करें",
+  "Transcribed until {time}": "{time} तक ट्रांसक्राइब किया गया",
+  "Transcription management": "ट्रांसक्रिप्ट प्रबंधन",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "ट्रांसक्रिप्ट तभी शुरू होता है जब आप माँगते हैं। रोककर फिर शुरू करने पर पहले वाला हिस्सा रहता है।",
+  "No local transcripts yet.": "अभी कोई स्थानीय ट्रांसक्रिप्ट नहीं है।",
+  "Delete all transcripts": "सभी ट्रांसक्रिप्ट हटाएँ"
 }

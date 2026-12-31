@@ -153,7 +153,6 @@
   "Copy link": "Copiar el enlace",
   "Could not download a shareable APK. Check your connection and try again.": "No se ha podido descargar un APK para compartir. Compruebe la conexión e inténtelo de nuevo.",
   "Could not export the database": "No se ha podido exportar la base de datos",
-  "Could not export the transcript.": "No se pudo exportar la transcripción.",
   "Could not find the installed APK on this device.": "No se ha encontrado el APK instalado en este dispositivo.",
   "Could not find this session.": "No se encuentra esta sesión.",
   "Could not import the database": "No se ha podido importar la base de datos",
@@ -243,7 +242,6 @@
   "Exit car mode": "Salir del modo coche",
   "Explore": "Explorar",
   "Explore needs an internet connection.": "Explorar necesita una conexión a internet.",
-  "Export .vtt": "Exportar .vtt",
   "Export database": "Exportar la base de datos",
   "Export favorites": "Exportar favoritos",
   "Export favorites (HTML)": "Exportar favoritos (HTML)",
@@ -765,5 +763,14 @@
   "The selected model does not cover this episode’s language. {model} can transcribe it.": "El modelo elegido no cubre el idioma de este episodio. {model} puede transcribirlo.",
   "Automatic (recommended)": "Automático (recomendado)",
   "Automatic: Parakeet for the 25 European languages it knows, Whisper for the others.": "Automático: Parakeet para los 25 idiomas europeos que conoce, Whisper para los demás.",
-  "Download {model} for this language.": "Descarga {model} para este idioma."
+  "Download {model} for this language.": "Descarga {model} para este idioma.",
+  "Generate transcript": "Generar la transcripción",
+  "Generate a transcript with {model}.": "Generar una transcripción con {model}.",
+  "Resume transcription": "Reanudar la transcripción",
+  "Cancel transcription": "Cancelar la transcripción",
+  "Transcribed until {time}": "Transcrito hasta {time}",
+  "Transcription management": "Gestión de transcripciones",
+  "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Una transcripción solo empieza cuando la pides. Las partes ya hechas se conservan si paras y reanudas.",
+  "No local transcripts yet.": "Aún no hay transcripciones locales.",
+  "Delete all transcripts": "Eliminar todas las transcripciones"
 }

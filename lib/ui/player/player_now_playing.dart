@@ -104,11 +104,13 @@ class PlayerNowPlaying extends ConsumerWidget {
                 // Ne pas utiliser shortestSide seul : dans un Expanded haut,
                 // un SizedBox(height: side) est forcé à minHeight = maxHeight
                 // et la cover s’étire en rectangle.
-                final side = math
-                    .min(constraints.maxHeight, sideCap)
-                    .clamp(0.0, sideCap)
-                    .toDouble();
-                if (side < 48) return const SizedBox.shrink();
+                const minSide = 96.0;
+                final available = constraints.maxHeight;
+                final fitted = math.min(
+                  available > 0 ? available : minSide,
+                  sideCap,
+                );
+                final side = math.max(fitted, math.min(minSide, sideCap));
                 // Center assouplit les contraintes du Expanded (sinon la
                 // hauteur min = zone entière et casse le carré).
                 return Center(
@@ -218,8 +220,10 @@ class PlayerNowPlaying extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final height = constraints.maxHeight;
-        // Pendant l’animation d’ouverture, la hauteur peut être très faible.
-        if (height < 240) {
+        // Sous cette hauteur, la jaquette n’a plus la place de rester
+        // lisible à côté du titre et de la ligne parlée.
+        final reserved = MediaQuery.textScalerOf(context).scale(220);
+        if (height < 96 + reserved) {
           return ClipRect(
             child: FittedBox(
               fit: BoxFit.scaleDown,
