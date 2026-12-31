@@ -49,25 +49,6 @@ List<TranscriptCue> transcriptCuesOf(List<EpisodeTranscriptCue> cues) {
   ];
 }
 
-class TranscriptAction extends ConsumerWidget {
-  const TranscriptAction({super.key, required this.episodeId});
-
-  final int? episodeId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final open = ref.watch(playerPanelProvider) == PlayerPanel.transcript;
-    return IconButton(
-      tooltip: context.tr('Transcript'),
-      isSelected: open,
-      onPressed: episodeId == null
-          ? null
-          : () => ref.read(playerPanelProvider.notifier).toggleTranscript(),
-      icon: const Icon(Icons.subject),
-    );
-  }
-}
-
 /// Ligne en cours, sous le titre du grand lecteur.
 class TranscriptInlineLine extends ConsumerWidget {
   const TranscriptInlineLine({super.key, required this.episodeId});

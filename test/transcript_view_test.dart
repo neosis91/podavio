@@ -1,10 +1,15 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podavio/data/providers.dart';
 import 'package:podavio/data/transcript_parser.dart';
 import 'package:podavio/l10n/l10n.dart';
+import 'package:podavio/player/player_controller.dart';
+import 'package:podavio/ui/player/player_controls.dart';
 import 'package:podavio/ui/player/player_scaffold.dart';
 import 'package:podavio/ui/player/transcript_panel.dart';
 import 'package:podavio/ui/player/transcript_lines.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const cues = [
@@ -650,4 +655,36 @@ void main() {
     expect(short, empty);
     expect(long, empty);
   });
+
+  testWidgets('full player controls have no transcript button', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          playerProvider.overrideWith(_StubPlayer.new),
+          hasNextInQueueProvider.overrideWith((ref) => Stream.value(false)),
+        ],
+        child: const MaterialApp(
+          home: InterfaceLocale(
+            locale: Locale('en'),
+            child: Scaffold(body: PlayerTransport()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byIcon(Icons.subject), findsNothing);
+    expect(find.byTooltip('Transcript'), findsNothing);
+    expect(find.byTooltip('Notes'), findsOneWidget);
+    expect(find.byTooltip('Audio effects'), findsOneWidget);
+    expect(find.byTooltip('Queue'), findsOneWidget);
+  });
+}
+
+class _StubPlayer extends PlayerNotifier {
+  @override
+  PlayerUiState build() => const PlayerUiState();
 }
