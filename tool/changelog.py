@@ -178,6 +178,18 @@ def windows_product_version(base, beta=0, previous=None):
     return f"{py % 100}.{pm}.{build}"
 
 
+def release_build_ids(version, windows=False):
+    """Code Android, et numéro Windows seulement si la compilation Windows le demande."""
+    base, beta_number = split_release(version)
+    android = android_version_code(base, beta_number)
+    if not windows:
+        return android, None
+    previous = None
+    if beta_number and version_parts(base)[2] == 0:
+        previous = previous_version(load(), base)
+    return android, windows_product_version(base, beta_number, previous)
+
+
 def previous_version(releases, base):
     seen = False
     for version, _notes in releases:
@@ -441,6 +453,7 @@ def main():
 
     ids = sub.add_parser("build-ids")
     ids.add_argument("version")
+    ids.add_argument("--windows", action="store_true")
 
     args = parser.parse_args()
     if args.command == "check":
@@ -489,12 +502,10 @@ def main():
         )
         return
     if args.command == "build-ids":
-        base, beta_number = split_release(args.version)
-        previous = None
-        if beta_number and version_parts(base)[2] == 0:
-            previous = previous_version(load(), base)
-        print(android_version_code(base, beta_number))
-        print(windows_product_version(base, beta_number, previous))
+        android, windows = release_build_ids(args.version, windows=args.windows)
+        print(android)
+        if windows is not None:
+            print(windows)
         return
     check_release()
 
