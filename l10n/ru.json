@@ -772,5 +772,14 @@
   "Transcription management": "Управление расшифровками",
   "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Расшифровка начинается только по вашей просьбе. Уже готовые части сохраняются, если остановить и продолжить.",
   "No local transcripts yet.": "Локальных расшифровок пока нет.",
-  "Delete all transcripts": "Удалить все расшифровки"
+  "Delete all transcripts": "Удалить все расшифровки",
+  "Paused": "На паузе",
+  "Done": "Готово",
+  "Error": "Ошибка",
+  "Open episode": "Открыть выпуск",
+  "Stop transcription": "Остановить расшифровку",
+  "{done} / {total}": "{done} / {total}",
+  "Transcripts: {size}": "Расшифровки: {size}",
+  "Delete all transcripts?": "Удалить все расшифровки?",
+  "The saved transcripts will be removed. The audio files stay.": "Сохранённые расшифровки будут удалены. Аудиофайлы останутся."
 }

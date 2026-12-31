@@ -235,6 +235,7 @@ const _fr = <String, String>{
   'Delete': 'Supprimer',
   'Delete after playback': 'Supprimer après la lecture',
   'Delete all transcripts': 'Supprimer toutes les transcriptions',
+  'Delete all transcripts?': 'Supprimer toutes les transcriptions ?',
   'Delete this occurrence only?': 'Supprimer seulement cette occurrence ?',
   'Delete this passage and the ones found from it?':
       'Supprimer ce passage et ceux retrouvés à partir de lui ?',
@@ -252,6 +253,7 @@ const _fr = <String, String>{
   'Discover, organize, and listen your way.':
       'Découvrez, organisez et écoutez à votre façon.',
   'Documentary': 'Documentaire',
+  'Done': 'Terminé',
   'Download': 'Télécharger',
   'Download a transcription model': 'Téléchargez un modèle de transcription',
   'Download errors': 'Erreurs de téléchargement',
@@ -297,6 +299,7 @@ const _fr = <String, String>{
   'Episodes from this list will appear here.':
       'Les épisodes de cette liste apparaîtront ici.',
   'Episodes unavailable': 'Épisodes indisponibles',
+  'Error': 'Erreur',
   'Errors': 'Erreurs',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       'Tous les 3 jours. Conserve les 5 sauvegardes les plus récentes.{folder}',
@@ -518,6 +521,7 @@ const _fr = <String, String>{
       'Sur le même Wi-Fi. Podavio ne passe par aucun serveur.',
   'On the server, link this device to the others so they stay together.': 'Sur le serveur, reliez cet appareil aux autres pour qu’ils restent ensemble.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Uniquement si le cache est plein, avant un téléchargement automatique. Les favoris sont conservés.',
+  'Open episode': 'Ouvrir l’épisode',
   'Open the browser': 'Ouvrir le navigateur',
   'Open transcription settings': 'Ouvrir les réglages de transcription',
   'Open website': 'Ouvrir le site web',
@@ -541,6 +545,7 @@ const _fr = <String, String>{
   'Password': 'Mot de passe',
   'Pause': 'Pause',
   'Pause (Space)': 'Pause (Espace)',
+  'Paused': 'En pause',
   'Pending': 'En attente',
   'Performing Arts': 'Arts du spectacle',
   'Personal Journals': 'Journaux personnels',
@@ -725,6 +730,7 @@ const _fr = <String, String>{
   'Stop sharing': 'Arrêter le partage',
   'Stop the analyses': 'Arrêter les analyses',
   'Stop the analysis': 'Arrêter l’analyse',
+  'Stop transcription': 'Arrêter la transcription',
   'Stories for Kids': 'Histoires pour enfants',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -771,6 +777,7 @@ const _fr = <String, String>{
   'The podcast is not kept up to date.':
       'Ce podcast n’est pas maintenu à jour.',
   'The queue is empty': 'La file d’attente est vide',
+  'The saved transcripts will be removed. The audio files stay.': 'Les transcriptions enregistrées seront supprimées. Les fichiers audio restent.',
   'The search failed.': 'La recherche a échoué.',
   'The selected model does not cover this episode’s language. {model} can transcribe it.': 'Le modèle choisi ne couvre pas la langue de cet épisode. {model} peut le transcrire.',
   'The session ended.': 'La session est terminée.',
@@ -816,6 +823,7 @@ const _fr = <String, String>{
   'Transcription management': 'Gestion des transcriptions',
   'Transcription model': 'Modèle de transcription',
   'Transcription models': 'Modèles de transcription',
+  'Transcripts: {size}': 'Transcriptions : {size}',
   'True Crime': 'Criminologie',
   'Try again': 'Réessayer',
   'Turn on New episodes in Notifications.':
@@ -892,6 +900,7 @@ const _fr = <String, String>{
   '{count} people are listening.': '{count} personnes écoutent.',
   '{count} podcasts to refresh': '{count} podcasts à actualiser',
   '{count} waiting': '{count} en attente',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours} h {minutes} min {seconds} s',
   '{milliseconds} ms': '{milliseconds} ms',
   '{minutes} min {seconds} s': '{minutes} min {seconds} s',
@@ -1120,6 +1129,7 @@ const _de = <String, String>{
   'Delete': 'Löschen',
   'Delete after playback': 'Nach der Wiedergabe löschen',
   'Delete all transcripts': 'Alle Transkripte löschen',
+  'Delete all transcripts?': 'Alle Transkripte löschen?',
   'Delete this occurrence only?': 'Nur dieses Vorkommen löschen?',
   'Delete this passage and the ones found from it?':
       'Diesen Abschnitt und die dazu gefundenen Stellen löschen?',
@@ -1137,6 +1147,7 @@ const _de = <String, String>{
   'Discover, organize, and listen your way.':
       'Entdecken, ordnen und hören Sie auf Ihre Art.',
   'Documentary': 'Dokumentation',
+  'Done': 'Fertig',
   'Download': 'Herunterladen',
   'Download a transcription model':
       'Laden Sie ein Transkriptionsmodell herunter',
@@ -1184,6 +1195,7 @@ const _de = <String, String>{
   'Episodes from this list will appear here.':
       'Die Episoden dieser Liste erscheinen hier.',
   'Episodes unavailable': 'Episoden nicht verfügbar',
+  'Error': 'Fehler',
   'Errors': 'Fehler',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       'Alle 3 Tage. Behält die 5 neuesten Sicherungen.{folder}',
@@ -1397,6 +1409,7 @@ const _de = <String, String>{
       'Im selben WLAN. Podavio nutzt keinen Server.',
   'On the server, link this device to the others so they stay together.': 'Verknüpfen Sie dieses Gerät auf dem Server mit den anderen, damit sie zusammenbleiben.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Nur wenn der Cache voll ist, vor einem automatischen Download. Favoriten bleiben erhalten.',
+  'Open episode': 'Episode öffnen',
   'Open the browser': 'Browser öffnen',
   'Open transcription settings': 'Transkriptionseinstellungen öffnen',
   'Open website': 'Website öffnen',
@@ -1419,6 +1432,7 @@ const _de = <String, String>{
   'Password': 'Passwort',
   'Pause': 'Pause',
   'Pause (Space)': 'Pause (Leertaste)',
+  'Paused': 'Pausiert',
   'Pending': 'Ausstehend',
   'Performing Arts': 'Darstellende Kunst',
   'Personal Journals': 'Persönliche Tagebücher',
@@ -1599,6 +1613,7 @@ const _de = <String, String>{
   'Stop sharing': 'Teilen beenden',
   'Stop the analyses': 'Analysen anhalten',
   'Stop the analysis': 'Analyse anhalten',
+  'Stop transcription': 'Transkription stoppen',
   'Stories for Kids': 'Geschichten für Kinder',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -1644,6 +1659,7 @@ const _de = <String, String>{
   'The podcast is not kept up to date.':
       'Dieser Podcast wird nicht aktualisiert.',
   'The queue is empty': 'Die Warteschlange ist leer',
+  'The saved transcripts will be removed. The audio files stay.': 'Die gespeicherten Transkripte werden entfernt. Die Audiodateien bleiben.',
   'The search failed.': 'Die Suche ist fehlgeschlagen.',
   'The selected model does not cover this episode’s language. {model} can transcribe it.': 'Das gewählte Modell deckt die Sprache dieser Folge nicht ab. {model} kann sie transkribieren.',
   'The session ended.': 'Die Sitzung ist beendet.',
@@ -1689,6 +1705,7 @@ const _de = <String, String>{
   'Transcription management': 'Transkriptionsverwaltung',
   'Transcription model': 'Transkriptionsmodell',
   'Transcription models': 'Transkriptionsmodelle',
+  'Transcripts: {size}': 'Transkripte: {size}',
   'True Crime': 'True Crime',
   'Try again': 'Erneut versuchen',
   'Turn on New episodes in Notifications.':
@@ -1765,6 +1782,7 @@ const _de = <String, String>{
   '{count} people are listening.': '{count} Personen hören zu.',
   '{count} podcasts to refresh': '{count} Podcasts zu aktualisieren',
   '{count} waiting': '{count} wartend',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours} h {minutes} min {seconds} s',
   '{milliseconds} ms': '{milliseconds} ms',
   '{minutes} min {seconds} s': '{minutes} min {seconds} s',
@@ -1990,6 +2008,7 @@ const _es = <String, String>{
   'Delete': 'Eliminar',
   'Delete after playback': 'Eliminar tras la reproducción',
   'Delete all transcripts': 'Eliminar todas las transcripciones',
+  'Delete all transcripts?': '¿Eliminar todas las transcripciones?',
   'Delete this occurrence only?': '¿Eliminar solo esta aparición?',
   'Delete this passage and the ones found from it?':
       '¿Eliminar este pasaje y los encontrados a partir de él?',
@@ -2007,6 +2026,7 @@ const _es = <String, String>{
   'Discover, organize, and listen your way.':
       'Descubre, organiza y escucha a tu manera.',
   'Documentary': 'Documental',
+  'Done': 'Terminado',
   'Download': 'Descargar',
   'Download a transcription model': 'Descarga un modelo de transcripción',
   'Download errors': 'Errores de descarga',
@@ -2053,6 +2073,7 @@ const _es = <String, String>{
   'Episodes from this list will appear here.':
       'Los episodios de esta lista aparecerán aquí.',
   'Episodes unavailable': 'Episodios no disponibles',
+  'Error': 'Error',
   'Errors': 'Errores',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       'Cada 3 días. Conserva las 5 copias más recientes.{folder}',
@@ -2270,6 +2291,7 @@ const _es = <String, String>{
       'En la misma Wi-Fi. Podavio no usa ningún servidor.',
   'On the server, link this device to the others so they stay together.': 'En el servidor, vincule este dispositivo con los demás para que sigan juntos.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Solo si la caché está llena, antes de una descarga automática. Los favoritos se conservan.',
+  'Open episode': 'Abrir el episodio',
   'Open the browser': 'Abrir el navegador',
   'Open transcription settings': 'Abrir los ajustes de transcripción',
   'Open website': 'Abrir el sitio web',
@@ -2293,6 +2315,7 @@ const _es = <String, String>{
   'Password': 'Contraseña',
   'Pause': 'Pausa',
   'Pause (Space)': 'Pausa (Espacio)',
+  'Paused': 'En pausa',
   'Pending': 'Pendiente',
   'Performing Arts': 'Artes escénicas',
   'Personal Journals': 'Diarios personales',
@@ -2473,6 +2496,7 @@ const _es = <String, String>{
   'Stop sharing': 'Dejar de compartir',
   'Stop the analyses': 'Detener los análisis',
   'Stop the analysis': 'Detener el análisis',
+  'Stop transcription': 'Detener la transcripción',
   'Stories for Kids': 'Cuentos para niños',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -2518,6 +2542,7 @@ const _es = <String, String>{
   'The podcast is not kept up to date.':
       'Este podcast no se mantiene actualizado.',
   'The queue is empty': 'La cola está vacía',
+  'The saved transcripts will be removed. The audio files stay.': 'Se eliminarán las transcripciones guardadas. Los archivos de audio se conservan.',
   'The search failed.': 'La búsqueda ha fallado.',
   'The selected model does not cover this episode’s language. {model} can transcribe it.': 'El modelo elegido no cubre el idioma de este episodio. {model} puede transcribirlo.',
   'The session ended.': 'La sesión ha terminado.',
@@ -2564,6 +2589,7 @@ const _es = <String, String>{
   'Transcription management': 'Gestión de transcripciones',
   'Transcription model': 'Modelo de transcripción',
   'Transcription models': 'Modelos de transcripción',
+  'Transcripts: {size}': 'Transcripciones: {size}',
   'True Crime': 'True crime',
   'Try again': 'Reintentar',
   'Turn on New episodes in Notifications.':
@@ -2640,6 +2666,7 @@ const _es = <String, String>{
   '{count} people are listening.': '{count} personas están escuchando.',
   '{count} podcasts to refresh': '{count} podcasts por actualizar',
   '{count} waiting': '{count} en espera',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours} h {minutes} min {seconds} s',
   '{milliseconds} ms': '{milliseconds} ms',
   '{minutes} min {seconds} s': '{minutes} min {seconds} s',
@@ -2865,6 +2892,7 @@ const _it = <String, String>{
   'Delete': 'Elimina',
   'Delete after playback': 'Elimina dopo la riproduzione',
   'Delete all transcripts': 'Elimina tutte le trascrizioni',
+  'Delete all transcripts?': 'Eliminare tutte le trascrizioni?',
   'Delete this occurrence only?': 'Eliminare solo questa occorrenza?',
   'Delete this passage and the ones found from it?':
       'Eliminare questo passaggio e quelli trovati da esso?',
@@ -2882,6 +2910,7 @@ const _it = <String, String>{
   'Discover, organize, and listen your way.':
       'Scopri, organizza e ascolta a modo tuo.',
   'Documentary': 'Documentario',
+  'Done': 'Completata',
   'Download': 'Scarica',
   'Download a transcription model': 'Scarica un modello di trascrizione',
   'Download errors': 'Errori di download',
@@ -2927,6 +2956,7 @@ const _it = <String, String>{
   'Episodes from this list will appear here.':
       'Gli episodi di questo elenco compariranno qui.',
   'Episodes unavailable': 'Episodi non disponibili',
+  'Error': 'Errore',
   'Errors': 'Errori',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       'Ogni 3 giorni. Conserva le 5 copie più recenti.{folder}',
@@ -3142,6 +3172,7 @@ const _it = <String, String>{
       'Sulla stessa rete Wi-Fi. Podavio non usa alcun server.',
   'On the server, link this device to the others so they stay together.': 'Sul server, collega questo dispositivo agli altri perché restino insieme.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Solo se la cache è piena, prima di un download automatico. I preferiti vengono conservati.',
+  'Open episode': 'Apri l’episodio',
   'Open the browser': 'Apri il browser',
   'Open transcription settings': 'Apri le impostazioni di trascrizione',
   'Open website': 'Apri il sito',
@@ -3165,6 +3196,7 @@ const _it = <String, String>{
   'Password': 'Password',
   'Pause': 'Pausa',
   'Pause (Space)': 'Pausa (Spazio)',
+  'Paused': 'In pausa',
   'Pending': 'In attesa',
   'Performing Arts': 'Arti performative',
   'Personal Journals': 'Diari personali',
@@ -3342,6 +3374,7 @@ const _it = <String, String>{
   'Stop sharing': 'Interrompi la condivisione',
   'Stop the analyses': 'Interrompi le analisi',
   'Stop the analysis': 'Interrompi l’analisi',
+  'Stop transcription': 'Interrompi la trascrizione',
   'Stories for Kids': 'Storie per bambini',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -3387,6 +3420,8 @@ const _it = <String, String>{
       'Il lettore e la parte alta della home seguono la copertina',
   'The podcast is not kept up to date.': 'Questo podcast non viene aggiornato.',
   'The queue is empty': 'La coda è vuota',
+  'The saved transcripts will be removed. The audio files stay.':
+      'Le trascrizioni salvate verranno rimosse. I file audio restano.',
   'The search failed.': 'La ricerca non è riuscita.',
   'The selected model does not cover this episode’s language. {model} can transcribe it.': 'Il modello scelto non copre la lingua di questo episodio. {model} può trascriverlo.',
   'The session ended.': 'La sessione è terminata.',
@@ -3432,6 +3467,7 @@ const _it = <String, String>{
   'Transcription management': 'Gestione delle trascrizioni',
   'Transcription model': 'Modello di trascrizione',
   'Transcription models': 'Modelli di trascrizione',
+  'Transcripts: {size}': 'Trascrizioni: {size}',
   'True Crime': 'True crime',
   'Try again': 'Riprova',
   'Turn on New episodes in Notifications.':
@@ -3507,6 +3543,7 @@ const _it = <String, String>{
   '{count} people are listening.': '{count} persone stanno ascoltando.',
   '{count} podcasts to refresh': '{count} podcast da aggiornare',
   '{count} waiting': '{count} in attesa',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours} h {minutes} min {seconds} s',
   '{milliseconds} ms': '{milliseconds} ms',
   '{minutes} min {seconds} s': '{minutes} min {seconds} s',
@@ -3734,6 +3771,7 @@ const _pt = <String, String>{
   'Delete': 'Eliminar',
   'Delete after playback': 'Eliminar após a reprodução',
   'Delete all transcripts': 'Eliminar todas as transcrições',
+  'Delete all transcripts?': 'Eliminar todas as transcrições?',
   'Delete this occurrence only?': 'Eliminar apenas esta ocorrência?',
   'Delete this passage and the ones found from it?':
       'Eliminar esta passagem e as encontradas a partir dela?',
@@ -3751,6 +3789,7 @@ const _pt = <String, String>{
   'Discover, organize, and listen your way.':
       'Descubra, organize e ouça à sua maneira.',
   'Documentary': 'Documentário',
+  'Done': 'Concluído',
   'Download': 'Transferir',
   'Download a transcription model': 'Descarregue um modelo de transcrição',
   'Download errors': 'Erros de transferência',
@@ -3797,6 +3836,7 @@ const _pt = <String, String>{
   'Episodes from this list will appear here.':
       'Os episódios desta lista aparecerão aqui.',
   'Episodes unavailable': 'Episódios indisponíveis',
+  'Error': 'Erro',
   'Errors': 'Erros',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       'A cada 3 dias. Conserva as 5 cópias mais recentes.{folder}',
@@ -4013,6 +4053,7 @@ const _pt = <String, String>{
   'On the server, link this device to the others so they stay together.':
       'No servidor, ligue este aparelho aos outros para ficarem juntos.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Apenas quando a cache está cheia, antes de uma transferência automática. Os favoritos são mantidos.',
+  'Open episode': 'Abrir o episódio',
   'Open the browser': 'Abrir o navegador',
   'Open transcription settings': 'Abrir as definições de transcrição',
   'Open website': 'Abrir o site',
@@ -4036,6 +4077,7 @@ const _pt = <String, String>{
   'Password': 'Palavra-passe',
   'Pause': 'Pausa',
   'Pause (Space)': 'Pausa (Espaço)',
+  'Paused': 'Em pausa',
   'Pending': 'Pendente',
   'Performing Arts': 'Artes performativas',
   'Personal Journals': 'Diários pessoais',
@@ -4216,6 +4258,7 @@ const _pt = <String, String>{
   'Stop sharing': 'Parar a partilha',
   'Stop the analyses': 'Parar as análises',
   'Stop the analysis': 'Parar a análise',
+  'Stop transcription': 'Parar a transcrição',
   'Stories for Kids': 'Histórias para crianças',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -4261,6 +4304,8 @@ const _pt = <String, String>{
   'The podcast is not kept up to date.':
       'Este podcast não é mantido atualizado.',
   'The queue is empty': 'A fila está vazia',
+  'The saved transcripts will be removed. The audio files stay.':
+      'As transcrições guardadas serão removidas. Os ficheiros de áudio ficam.',
   'The search failed.': 'A pesquisa falhou.',
   'The selected model does not cover this episode’s language. {model} can transcribe it.': 'O modelo escolhido não cobre o idioma deste episódio. {model} pode transcrevê-lo.',
   'The session ended.': 'A sessão terminou.',
@@ -4307,6 +4352,7 @@ const _pt = <String, String>{
   'Transcription management': 'Gestão das transcrições',
   'Transcription model': 'Modelo de transcrição',
   'Transcription models': 'Modelos de transcrição',
+  'Transcripts: {size}': 'Transcrições: {size}',
   'True Crime': 'True crime',
   'Try again': 'Tentar novamente',
   'Turn on New episodes in Notifications.':
@@ -4385,6 +4431,7 @@ const _pt = <String, String>{
   '{count} people are listening.': '{count} pessoas estão a ouvir.',
   '{count} podcasts to refresh': '{count} podcasts para atualizar',
   '{count} waiting': '{count} em espera',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours} h {minutes} min {seconds} s',
   '{milliseconds} ms': '{milliseconds} ms',
   '{minutes} min {seconds} s': '{minutes} min {seconds} s',
@@ -4608,6 +4655,7 @@ const _nl = <String, String>{
   'Delete': 'Verwijderen',
   'Delete after playback': 'Verwijderen na afspelen',
   'Delete all transcripts': 'Alle transcripten verwijderen',
+  'Delete all transcripts?': 'Alle transcripties verwijderen?',
   'Delete this occurrence only?': 'Alleen dit voorkomen verwijderen?',
   'Delete this passage and the ones found from it?':
       'Dit fragment en de gevonden exemplaren verwijderen?',
@@ -4625,6 +4673,7 @@ const _nl = <String, String>{
   'Discover, organize, and listen your way.':
       'Ontdek, orden en luister op jouw manier.',
   'Documentary': 'Documentaire',
+  'Done': 'Klaar',
   'Download': 'Downloaden',
   'Download a transcription model': 'Download een transcriptiemodel',
   'Download errors': 'Downloadfouten',
@@ -4671,6 +4720,7 @@ const _nl = <String, String>{
   'Episodes from this list will appear here.':
       'De afleveringen van deze lijst verschijnen hier.',
   'Episodes unavailable': 'Afleveringen niet beschikbaar',
+  'Error': 'Fout',
   'Errors': 'Fouten',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       'Elke 3 dagen. Bewaart de 5 recentste back-ups.{folder}',
@@ -4885,6 +4935,7 @@ const _nl = <String, String>{
       'Op hetzelfde wifi-netwerk. Podavio gebruikt geen server.',
   'On the server, link this device to the others so they stay together.': 'Koppel dit apparaat op de server aan de andere, zodat ze bij elkaar blijven.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Alleen als de cache vol is, vóór een automatische download. Favorieten blijven bewaard.',
+  'Open episode': 'Aflevering openen',
   'Open the browser': 'Browser openen',
   'Open transcription settings': 'Transcriptie-instellingen openen',
   'Open website': 'Website openen',
@@ -4908,6 +4959,7 @@ const _nl = <String, String>{
   'Password': 'Wachtwoord',
   'Pause': 'Pauze',
   'Pause (Space)': 'Pauze (spatie)',
+  'Paused': 'Gepauzeerd',
   'Pending': 'In afwachting',
   'Performing Arts': 'Podiumkunsten',
   'Personal Journals': 'Persoonlijke dagboeken',
@@ -5085,6 +5137,7 @@ const _nl = <String, String>{
   'Stop sharing': 'Delen stoppen',
   'Stop the analyses': 'Analyses stoppen',
   'Stop the analysis': 'Analyse stoppen',
+  'Stop transcription': 'Transcriptie stoppen',
   'Stories for Kids': 'Verhalen voor kinderen',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -5129,6 +5182,8 @@ const _nl = <String, String>{
       'De speler en de bovenkant van de startpagina volgen de cover',
   'The podcast is not kept up to date.': 'Deze podcast wordt niet bijgewerkt.',
   'The queue is empty': 'De wachtrij is leeg',
+  'The saved transcripts will be removed. The audio files stay.':
+      'De bewaarde transcripties worden verwijderd. De audiobestanden blijven.',
   'The search failed.': 'De zoekopdracht is mislukt.',
   'The selected model does not cover this episode’s language. {model} can transcribe it.': 'Het gekozen model dekt de taal van deze aflevering niet. {model} kan die transcriberen.',
   'The session ended.': 'De sessie is afgelopen.',
@@ -5174,6 +5229,7 @@ const _nl = <String, String>{
   'Transcription management': 'Transcriptiebeheer',
   'Transcription model': 'Transcriptiemodel',
   'Transcription models': 'Transcriptiemodellen',
+  'Transcripts: {size}': 'Transcripties: {size}',
   'True Crime': 'True crime',
   'Try again': 'Opnieuw proberen',
   'Turn on New episodes in Notifications.':
@@ -5248,6 +5304,7 @@ const _nl = <String, String>{
   '{count} people are listening.': '{count} personen luisteren.',
   '{count} podcasts to refresh': '{count} podcasts te vernieuwen',
   '{count} waiting': '{count} in de wachtrij',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours} u {minutes} min {seconds} s',
   '{milliseconds} ms': '{milliseconds} ms',
   '{minutes} min {seconds} s': '{minutes} min {seconds} s',
@@ -5462,6 +5519,7 @@ const _zh = <String, String>{
   'Delete': '删除',
   'Delete after playback': '播放结束后删除',
   'Delete all transcripts': '删除全部文字稿',
+  'Delete all transcripts?': '删除全部转录？',
   'Delete this occurrence only?': '仅删除这一处？',
   'Delete this passage and the ones found from it?': '删除此片段以及据此找到的片段？',
   'Delete this passage?': '删除此片段？',
@@ -5479,6 +5537,7 @@ const _zh = <String, String>{
   'Disconnect': '解除关联',
   'Discover, organize, and listen your way.': '按你的方式发现、整理和收听。',
   'Documentary': '纪录片',
+  'Done': '已完成',
   'Download': '下载',
   'Download a transcription model': '请下载转录模型',
   'Download errors': '下载错误',
@@ -5523,6 +5582,7 @@ const _zh = <String, String>{
   'Episodes': '单集',
   'Episodes from this list will appear here.': '此列表中的正片会显示在这里。',
   'Episodes unavailable': '正片不可用',
+  'Error': '错误',
   'Errors': '错误',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       '每 3 天一次。保留最近的 5 份备份。{folder}',
@@ -5743,6 +5803,7 @@ const _zh = <String, String>{
       '在服务器上把此设备和其他设备关联起来，让它们保持同步。',
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       '仅在缓存已满时，于自动下载之前。收藏会保留。',
+  'Open episode': '打开单集',
   'Open the browser': '打开浏览器',
   'Open transcription settings': '打开转录设置',
   'Open website': '打开网站',
@@ -5767,6 +5828,7 @@ const _zh = <String, String>{
   'Password': '密码',
   'Pause': '暂停',
   'Pause (Space)': '暂停 (空格)',
+  'Paused': '已暂停',
   'Pending': '等待中',
   'Performing Arts': '表演艺术',
   'Personal Journals': '个人日记',
@@ -5936,6 +5998,7 @@ const _zh = <String, String>{
   'Stop sharing': '停止分享',
   'Stop the analyses': '停止各项分析',
   'Stop the analysis': '停止分析',
+  'Stop transcription': '停止转录',
   'Stories for Kids': '儿童故事',
   'Streaming': '流媒体',
   'Streaming needs an internet connection.': '串流需要互联网连接。',
@@ -5975,6 +6038,8 @@ const _zh = <String, String>{
   'The player and the top of the home follow the cover': '播放器和首页顶部跟随封面颜色',
   'The podcast is not kept up to date.': '此播客未保持更新。',
   'The queue is empty': '播放队列是空的',
+  'The saved transcripts will be removed. The audio files stay.':
+      '已保存的转录将被删除。音频文件会保留。',
   'The search failed.': '搜索失败。',
   'The selected model does not cover this episode’s language. {model} can transcribe it.':
       '所选模型不支持这一集的语言。{model} 可以转录。',
@@ -6019,6 +6084,7 @@ const _zh = <String, String>{
   'Transcription management': '文字稿管理',
   'Transcription model': '转录模型',
   'Transcription models': '转录模型',
+  'Transcripts: {size}': '转录：{size}',
   'True Crime': '真实罪案',
   'Try again': '重试',
   'Turn on New episodes in Notifications.': '请在通知中打开新单集。',
@@ -6091,6 +6157,7 @@ const _zh = <String, String>{
   '{count} people are listening.': '{count} 人正在收听。',
   '{count} podcasts to refresh': '{count} 个播客待刷新',
   '{count} waiting': '{count} 个等待',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours} 小时 {minutes} 分 {seconds} 秒',
   '{milliseconds} ms': '{milliseconds} 毫秒',
   '{minutes} min {seconds} s': '{minutes} 分 {seconds} 秒',
@@ -6313,6 +6380,7 @@ const _hi = <String, String>{
   'Delete': 'हटाएँ',
   'Delete after playback': 'चलाने के बाद हटाएँ',
   'Delete all transcripts': 'सभी ट्रांसक्रिप्ट हटाएँ',
+  'Delete all transcripts?': 'सभी प्रतिलेख हटाएँ?',
   'Delete this occurrence only?': 'केवल यह उपस्थिति हटाएँ?',
   'Delete this passage and the ones found from it?':
       'यह अंश और इससे मिले अंश हटाएँ?',
@@ -6331,6 +6399,7 @@ const _hi = <String, String>{
   'Discover, organize, and listen your way.':
       'अपने तरीके से खोजें, व्यवस्थित करें और सुनें।',
   'Documentary': 'वृत्तचित्र',
+  'Done': 'पूर्ण',
   'Download': 'डाउनलोड करें',
   'Download a transcription model': 'प्रतिलेखन मॉडल डाउनलोड करें',
   'Download errors': 'डाउनलोड त्रुटियाँ',
@@ -6377,6 +6446,7 @@ const _hi = <String, String>{
   'Episodes from this list will appear here.':
       'इस सूची के एपिसोड यहाँ दिखाई देंगे।',
   'Episodes unavailable': 'एपिसोड उपलब्ध नहीं',
+  'Error': 'त्रुटि',
   'Errors': 'त्रुटियाँ',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       'हर 3 दिन। सबसे नए 5 बैकअप रखता है।{folder}',
@@ -6596,6 +6666,7 @@ const _hi = <String, String>{
       'सर्वर पर इस डिवाइस को बाकी डिवाइसों से जोड़ें, ताकि वे साथ रहें।',
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       'केवल जब कैश भरा हो, स्वचालित डाउनलोड से पहले। पसंदीदा बने रहते हैं।',
+  'Open episode': 'एपिसोड खोलें',
   'Open the browser': 'ब्राउज़र खोलें',
   'Open transcription settings': 'प्रतिलेखन सेटिंग खोलें',
   'Open website': 'वेबसाइट खोलें',
@@ -6618,6 +6689,7 @@ const _hi = <String, String>{
   'Password': 'पासवर्ड',
   'Pause': 'विराम',
   'Pause (Space)': 'विराम (स्पेस)',
+  'Paused': 'रुका हुआ',
   'Pending': 'लंबित',
   'Performing Arts': 'प्रदर्शन कला',
   'Personal Journals': 'निजी पत्रिकाएँ',
@@ -6794,6 +6866,7 @@ const _hi = <String, String>{
   'Stop sharing': 'साझाकरण रोकें',
   'Stop the analyses': 'सभी विश्लेषण रोकें',
   'Stop the analysis': 'विश्लेषण रोकें',
+  'Stop transcription': 'प्रतिलेखन रोकें',
   'Stories for Kids': 'बच्चों की कहानियाँ',
   'Streaming': 'स्ट्रीमिंग',
   'Streaming needs an internet connection.':
@@ -6837,6 +6910,8 @@ const _hi = <String, String>{
       'प्लेयर और होम का ऊपरी हिस्सा कवर का रंग लेते हैं',
   'The podcast is not kept up to date.': 'यह पॉडकास्ट अपडेट नहीं होता।',
   'The queue is empty': 'कतार खाली है',
+  'The saved transcripts will be removed. The audio files stay.':
+      'सहेजे गए प्रतिलेख हटा दिए जाएँगे। ऑडियो फ़ाइलें रहेंगी।',
   'The search failed.': 'खोज असफल रही।',
   'The selected model does not cover this episode’s language. {model} can transcribe it.': 'चुना गया मॉडल इस एपिसोड की भाषा नहीं समझता। {model} इसका प्रतिलेखन कर सकता है।',
   'The session ended.': 'सत्र समाप्त हो गया।',
@@ -6883,6 +6958,7 @@ const _hi = <String, String>{
   'Transcription management': 'ट्रांसक्रिप्ट प्रबंधन',
   'Transcription model': 'प्रतिलेखन मॉडल',
   'Transcription models': 'प्रतिलेखन मॉडल',
+  'Transcripts: {size}': 'प्रतिलेख: {size}',
   'True Crime': 'सच के अपराध',
   'Try again': 'फिर कोशिश करें',
   'Turn on New episodes in Notifications.': 'सूचनाएँ में नए एपिसोड चालू करें।',
@@ -6958,6 +7034,7 @@ const _hi = <String, String>{
   '{count} people are listening.': '{count} लोग सुन रहे हैं।',
   '{count} podcasts to refresh': '{count} पॉडकास्ट अपडेट करने हैं',
   '{count} waiting': '{count} प्रतीक्षा में',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours} घं {minutes} मि {seconds} से',
   '{milliseconds} ms': '{milliseconds} मि.से.',
   '{minutes} min {seconds} s': '{minutes} मि {seconds} से',
@@ -7180,6 +7257,7 @@ const _id = <String, String>{
   'Delete': 'Hapus',
   'Delete after playback': 'Hapus setelah pemutaran',
   'Delete all transcripts': 'Hapus semua transkrip',
+  'Delete all transcripts?': 'Hapus semua transkripsi?',
   'Delete this occurrence only?': 'Hapus kemunculan ini saja?',
   'Delete this passage and the ones found from it?':
       'Hapus bagian ini dan yang ditemukan darinya?',
@@ -7198,6 +7276,7 @@ const _id = <String, String>{
   'Discover, organize, and listen your way.':
       'Temukan, atur, dan dengarkan dengan cara Anda.',
   'Documentary': 'Dokumenter',
+  'Done': 'Selesai',
   'Download': 'Unduh',
   'Download a transcription model': 'Unduh model transkripsi',
   'Download errors': 'Kesalahan unduhan',
@@ -7244,6 +7323,7 @@ const _id = <String, String>{
   'Episodes from this list will appear here.':
       'Episode dari daftar ini akan muncul di sini.',
   'Episodes unavailable': 'Episode tidak tersedia',
+  'Error': 'Kesalahan',
   'Errors': 'Kesalahan',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       'Setiap 3 hari. Menyimpan 5 cadangan terbaru.{folder}',
@@ -7463,6 +7543,7 @@ const _id = <String, String>{
   'On the server, link this device to the others so they stay together.':
       'Di server, tautkan perangkat ini dengan yang lain agar tetap bersama.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Hanya saat cache penuh, sebelum unduhan otomatis. Favorit tetap disimpan.',
+  'Open episode': 'Buka episode',
   'Open the browser': 'Buka peramban',
   'Open transcription settings': 'Buka pengaturan transkripsi',
   'Open website': 'Buka situs web',
@@ -7486,6 +7567,7 @@ const _id = <String, String>{
   'Password': 'Kata sandi',
   'Pause': 'Jeda',
   'Pause (Space)': 'Jeda (Spasi)',
+  'Paused': 'Dijeda',
   'Pending': 'Tertunda',
   'Performing Arts': 'Seni pertunjukan',
   'Personal Journals': 'Jurnal pribadi',
@@ -7665,6 +7747,7 @@ const _id = <String, String>{
   'Stop sharing': 'Hentikan berbagi',
   'Stop the analyses': 'Hentikan semua analisis',
   'Stop the analysis': 'Hentikan analisis',
+  'Stop transcription': 'Hentikan transkripsi',
   'Stories for Kids': 'Cerita untuk anak',
   'Streaming': 'Streaming',
   'Streaming needs an internet connection.':
@@ -7709,6 +7792,8 @@ const _id = <String, String>{
       'Pemutar dan bagian atas beranda mengikuti sampul',
   'The podcast is not kept up to date.': 'Podcast ini tidak diperbarui.',
   'The queue is empty': 'Antrean kosong',
+  'The saved transcripts will be removed. The audio files stay.':
+      'Transkripsi yang tersimpan akan dihapus. Berkas audio tetap ada.',
   'The search failed.': 'Pencarian gagal.',
   'The selected model does not cover this episode’s language. {model} can transcribe it.': 'Model yang dipilih tidak mencakup bahasa episode ini. {model} dapat mentranskripsinya.',
   'The session ended.': 'Sesi telah berakhir.',
@@ -7755,6 +7840,7 @@ const _id = <String, String>{
   'Transcription management': 'Pengelolaan transkrip',
   'Transcription model': 'Model transkripsi',
   'Transcription models': 'Model transkripsi',
+  'Transcripts: {size}': 'Transkripsi: {size}',
   'True Crime': 'Kejahatan nyata',
   'Try again': 'Coba lagi',
   'Turn on New episodes in Notifications.':
@@ -7830,6 +7916,7 @@ const _id = <String, String>{
   '{count} people are listening.': '{count} orang sedang mendengarkan.',
   '{count} podcasts to refresh': '{count} podcast untuk diperbarui',
   '{count} waiting': '{count} menunggu',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s':
       '{hours} jam {minutes} mnt {seconds} dtk',
   '{milliseconds} ms': '{milliseconds} md',
@@ -8048,6 +8135,7 @@ const _ja = <String, String>{
   'Delete': '削除',
   'Delete after playback': '再生後に削除',
   'Delete all transcripts': 'すべての文字起こしを削除',
+  'Delete all transcripts?': 'すべての文字起こしを削除しますか？',
   'Delete this occurrence only?': 'この出現だけを削除しますか？',
   'Delete this passage and the ones found from it?':
       'この区間と、そこから見つかった区間を削除しますか？',
@@ -8065,6 +8153,7 @@ const _ja = <String, String>{
   'Disconnect': '解除',
   'Discover, organize, and listen your way.': '自分のやり方で見つけて、整理して、聴く。',
   'Documentary': 'ドキュメンタリー',
+  'Done': '完了',
   'Download': 'ダウンロード',
   'Download a transcription model': '文字起こしモデルをダウンロードしてください',
   'Download errors': 'ダウンロードのエラー',
@@ -8109,6 +8198,7 @@ const _ja = <String, String>{
   'Episodes': 'エピソード',
   'Episodes from this list will appear here.': 'このリストの本編がここに表示されます。',
   'Episodes unavailable': '本編を利用できません',
+  'Error': 'エラー',
   'Errors': 'エラー',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       '3 日ごと。最新のバックアップを 5 件残します。{folder}',
@@ -8330,6 +8420,7 @@ const _ja = <String, String>{
       'サーバー上でこの端末を他の端末と結び、まとめて同期します。',
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       'キャッシュがいっぱいのときだけ、自動ダウンロードの前に。お気に入りは残します。',
+  'Open episode': 'エピソードを開く',
   'Open the browser': 'ブラウザーを開く',
   'Open transcription settings': '文字起こし設定を開く',
   'Open website': 'ウェブサイトを開く',
@@ -8354,6 +8445,7 @@ const _ja = <String, String>{
   'Password': 'パスワード',
   'Pause': '一時停止',
   'Pause (Space)': '一時停止 (スペース)',
+  'Paused': '一時停止',
   'Pending': '保留中',
   'Performing Arts': '舞台芸術',
   'Personal Journals': '個人の日記',
@@ -8526,6 +8618,7 @@ const _ja = <String, String>{
   'Stop sharing': '共有を停止',
   'Stop the analyses': '分析をすべて停止',
   'Stop the analysis': '分析を停止',
+  'Stop transcription': '文字起こしを停止',
   'Stories for Kids': '子ども向けの物語',
   'Streaming': 'ストリーミング',
   'Streaming needs an internet connection.': 'ストリーミングにはインターネット接続が必要です。',
@@ -8566,6 +8659,8 @@ const _ja = <String, String>{
       'プレーヤーとホーム上部がカバーの色に合わせます',
   'The podcast is not kept up to date.': 'このポッドキャストは更新されません。',
   'The queue is empty': 'キューは空です',
+  'The saved transcripts will be removed. The audio files stay.':
+      '保存された文字起こしは削除されます。音声ファイルは残ります。',
   'The search failed.': '検索に失敗しました。',
   'The selected model does not cover this episode’s language. {model} can transcribe it.':
       '選択中のモデルはこのエピソードの言語に対応していません。{model} なら文字起こしできます。',
@@ -8608,6 +8703,7 @@ const _ja = <String, String>{
   'Transcription management': '文字起こしの管理',
   'Transcription model': '文字起こしモデル',
   'Transcription models': '文字起こしモデル',
+  'Transcripts: {size}': '文字起こし: {size}',
   'True Crime': '実録犯罪',
   'Try again': '再試行',
   'Turn on New episodes in Notifications.': '通知で新しいエピソードをオンにしてください。',
@@ -8682,6 +8778,7 @@ const _ja = <String, String>{
   '{count} people are listening.': '{count} 人が聴いています。',
   '{count} podcasts to refresh': '更新するポッドキャスト {count} 件',
   '{count} waiting': '{count} 件待機',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours} 時間 {minutes} 分 {seconds} 秒',
   '{milliseconds} ms': '{milliseconds} ミリ秒',
   '{minutes} min {seconds} s': '{minutes} 分 {seconds} 秒',
@@ -8902,6 +8999,7 @@ const _ko = <String, String>{
   'Delete': '삭제',
   'Delete after playback': '재생 후 삭제',
   'Delete all transcripts': '모든 스크립트 삭제',
+  'Delete all transcripts?': '모든 전사를 삭제할까요?',
   'Delete this occurrence only?': '이 항목만 삭제할까요?',
   'Delete this passage and the ones found from it?': '이 구간과 여기서 찾은 구간을 삭제할까요?',
   'Delete this passage?': '이 구간을 삭제할까요?',
@@ -8918,6 +9016,7 @@ const _ko = <String, String>{
   'Disconnect': '연결 해제',
   'Discover, organize, and listen your way.': '원하는 방식으로 찾고, 정리하고, 들으세요.',
   'Documentary': '다큐멘터리',
+  'Done': '완료',
   'Download': '다운로드',
   'Download a transcription model': '전사 모델을 다운로드하세요',
   'Download errors': '다운로드 오류',
@@ -8962,6 +9061,7 @@ const _ko = <String, String>{
   'Episodes': '에피소드',
   'Episodes from this list will appear here.': '이 목록의 본편이 여기에 나타납니다.',
   'Episodes unavailable': '본편을 사용할 수 없습니다',
+  'Error': '오류',
   'Errors': '오류',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       '3일마다. 최근 백업 5개를 보관합니다.{folder}',
@@ -9183,6 +9283,7 @@ const _ko = <String, String>{
       '서버에서 이 기기를 다른 기기와 연결해 함께 유지하세요.',
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       '캐시가 가득 찼을 때만, 자동 다운로드 전에. 즐겨찾기는 남깁니다.',
+  'Open episode': '에피소드 열기',
   'Open the browser': '브라우저 열기',
   'Open transcription settings': '전사 설정 열기',
   'Open website': '웹사이트 열기',
@@ -9207,6 +9308,7 @@ const _ko = <String, String>{
   'Password': '비밀번호',
   'Pause': '일시정지',
   'Pause (Space)': '일시정지 (스페이스)',
+  'Paused': '일시중지',
   'Pending': '대기 중',
   'Performing Arts': '공연 예술',
   'Personal Journals': '개인 일기',
@@ -9379,6 +9481,7 @@ const _ko = <String, String>{
   'Stop sharing': '공유 중지',
   'Stop the analyses': '분석 모두 중지',
   'Stop the analysis': '분석 중지',
+  'Stop transcription': '전사 중지',
   'Stories for Kids': '어린이 이야기',
   'Streaming': '스트리밍',
   'Streaming needs an internet connection.': '스트리밍에는 인터넷 연결이 필요합니다.',
@@ -9419,6 +9522,8 @@ const _ko = <String, String>{
       '플레이어와 홈 상단이 커버 색을 따릅니다',
   'The podcast is not kept up to date.': '이 팟캐스트는 업데이트되지 않습니다.',
   'The queue is empty': '대기열이 비어 있습니다',
+  'The saved transcripts will be removed. The audio files stay.':
+      '저장된 전사가 삭제됩니다. 오디오 파일은 유지됩니다.',
   'The search failed.': '검색에 실패했습니다.',
   'The selected model does not cover this episode’s language. {model} can transcribe it.':
       '선택한 모델은 이 에피소드의 언어를 지원하지 않습니다. {model}로 전사할 수 있습니다.',
@@ -9461,6 +9566,7 @@ const _ko = <String, String>{
   'Transcription management': '스크립트 관리',
   'Transcription model': '전사 모델',
   'Transcription models': '전사 모델',
+  'Transcripts: {size}': '전사: {size}',
   'True Crime': '실제 범죄',
   'Try again': '다시 시도',
   'Turn on New episodes in Notifications.': '알림에서 새 에피소드를 켜세요.',
@@ -9535,6 +9641,7 @@ const _ko = <String, String>{
   '{count} people are listening.': '{count}명이 듣고 있습니다.',
   '{count} podcasts to refresh': '새로고침할 팟캐스트 {count}개',
   '{count} waiting': '대기 {count}개',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours}시간 {minutes}분 {seconds}초',
   '{milliseconds} ms': '{milliseconds}밀리초',
   '{minutes} min {seconds} s': '{minutes}분 {seconds}초',
@@ -9761,6 +9868,7 @@ const _ru = <String, String>{
   'Delete': 'Удалить',
   'Delete after playback': 'Удалять после прослушивания',
   'Delete all transcripts': 'Удалить все расшифровки',
+  'Delete all transcripts?': 'Удалить все расшифровки?',
   'Delete this occurrence only?': 'Удалить только это вхождение?',
   'Delete this passage and the ones found from it?':
       'Удалить этот фрагмент и найденные по нему?',
@@ -9779,6 +9887,7 @@ const _ru = <String, String>{
   'Discover, organize, and listen your way.':
       'Находите, упорядочивайте и слушайте по-своему.',
   'Documentary': 'Документалистика',
+  'Done': 'Готово',
   'Download': 'Загрузить',
   'Download a transcription model': 'Скачайте модель расшифровки',
   'Download errors': 'Ошибки загрузки',
@@ -9825,6 +9934,7 @@ const _ru = <String, String>{
   'Episodes from this list will appear here.':
       'Выпуски этого списка появятся здесь.',
   'Episodes unavailable': 'Выпуски недоступны',
+  'Error': 'Ошибка',
   'Errors': 'Ошибки',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       'Каждые 3 дня. Хранит 5 последних копий.{folder}',
@@ -10042,6 +10152,7 @@ const _ru = <String, String>{
   'On the server, link this device to the others so they stay together.': 'На сервере свяжите это устройство с остальными, чтобы они оставались вместе.',
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       'Только когда кэш заполнен, перед автозагрузкой. Избранное сохраняется.',
+  'Open episode': 'Открыть выпуск',
   'Open the browser': 'Открыть браузер',
   'Open transcription settings': 'Открыть настройки расшифровки',
   'Open website': 'Открыть сайт',
@@ -10064,6 +10175,7 @@ const _ru = <String, String>{
   'Password': 'Пароль',
   'Pause': 'Пауза',
   'Pause (Space)': 'Пауза (пробел)',
+  'Paused': 'На паузе',
   'Pending': 'Ожидание',
   'Performing Arts': 'Исполнительские искусства',
   'Personal Journals': 'Личные дневники',
@@ -10243,6 +10355,7 @@ const _ru = <String, String>{
   'Stop sharing': 'Остановить передачу',
   'Stop the analyses': 'Остановить анализы',
   'Stop the analysis': 'Остановить анализ',
+  'Stop transcription': 'Остановить расшифровку',
   'Stories for Kids': 'Истории для детей',
   'Streaming': 'Потоковое воспроизведение',
   'Streaming needs an internet connection.':
@@ -10286,6 +10399,8 @@ const _ru = <String, String>{
       'Плеер и верх главной страницы следуют за обложкой',
   'The podcast is not kept up to date.': 'Этот подкаст не обновляется.',
   'The queue is empty': 'Очередь пуста',
+  'The saved transcripts will be removed. The audio files stay.':
+      'Сохранённые расшифровки будут удалены. Аудиофайлы останутся.',
   'The search failed.': 'Поиск не удался.',
   'The selected model does not cover this episode’s language. {model} can transcribe it.': 'Выбранная модель не поддерживает язык этого выпуска. {model} может его расшифровать.',
   'The session ended.': 'Сессия закончилась.',
@@ -10333,6 +10448,7 @@ const _ru = <String, String>{
   'Transcription management': 'Управление расшифровками',
   'Transcription model': 'Модель расшифровки',
   'Transcription models': 'Модели расшифровки',
+  'Transcripts: {size}': 'Расшифровки: {size}',
   'True Crime': 'Реальные преступления',
   'Try again': 'Повторить',
   'Turn on New episodes in Notifications.':
@@ -10407,6 +10523,7 @@ const _ru = <String, String>{
   '{count} people are listening.': 'Слушают {count} человек.',
   '{count} podcasts to refresh': '{count} подкастов для обновления',
   '{count} waiting': '{count} в очереди',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours} ч {minutes} мин {seconds} с',
   '{milliseconds} ms': '{milliseconds} мс',
   '{minutes} min {seconds} s': '{minutes} мин {seconds} с',
@@ -10632,6 +10749,7 @@ const _tr = <String, String>{
   'Delete': 'Sil',
   'Delete after playback': 'Dinledikten sonra sil',
   'Delete all transcripts': 'Tüm transkriptleri sil',
+  'Delete all transcripts?': 'Tüm yazıya dökümler silinsin mi?',
   'Delete this occurrence only?': 'Yalnızca bu geçiş silinsin mi?',
   'Delete this passage and the ones found from it?':
       'Bu bölüm ve ondan bulunanlar silinsin mi?',
@@ -10650,6 +10768,7 @@ const _tr = <String, String>{
   'Discover, organize, and listen your way.':
       'Keşfedin, düzenleyin ve kendi tarzınızda dinleyin.',
   'Documentary': 'Belgesel',
+  'Done': 'Bitti',
   'Download': 'İndir',
   'Download a transcription model': 'Bir yazıya döküm modeli indirin',
   'Download errors': 'İndirme hataları',
@@ -10696,6 +10815,7 @@ const _tr = <String, String>{
   'Episodes from this list will appear here.':
       'Bu listenin bölümleri burada görünecek.',
   'Episodes unavailable': 'Bölümler kullanılamıyor',
+  'Error': 'Hata',
   'Errors': 'Hatalar',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       '3 günde bir. En yeni 5 yedeği tutar.{folder}',
@@ -10914,6 +11034,7 @@ const _tr = <String, String>{
       'Sunucuda bu aygıtı diğerlerine bağlayın, böylece birlikte kalırlar.',
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       'Yalnızca önbellek doluyken, otomatik indirmeden önce. Favoriler kalır.',
+  'Open episode': 'Bölümü aç',
   'Open the browser': 'Tarayıcıyı aç',
   'Open transcription settings': 'Yazıya döküm ayarlarını aç',
   'Open website': 'Web sitesini aç',
@@ -10937,6 +11058,7 @@ const _tr = <String, String>{
   'Password': 'Parola',
   'Pause': 'Duraklat',
   'Pause (Space)': 'Duraklat (Boşluk)',
+  'Paused': 'Duraklatıldı',
   'Pending': 'Beklemede',
   'Performing Arts': 'Sahne sanatları',
   'Personal Journals': 'Kişisel günlükler',
@@ -11112,6 +11234,7 @@ const _tr = <String, String>{
   'Stop sharing': 'Paylaşımı durdur',
   'Stop the analyses': 'Analizleri durdur',
   'Stop the analysis': 'Analizi durdur',
+  'Stop transcription': 'Yazıya dökümü durdur',
   'Stories for Kids': 'Çocuk hikâyeleri',
   'Streaming': 'Akış',
   'Streaming needs an internet connection.':
@@ -11155,6 +11278,8 @@ const _tr = <String, String>{
       'Oynatıcı ve ana sayfanın üstü kapağı izler',
   'The podcast is not kept up to date.': 'Bu podcast güncel tutulmuyor.',
   'The queue is empty': 'Kuyruk boş',
+  'The saved transcripts will be removed. The audio files stay.':
+      'Kayıtlı yazıya dökümler silinir. Ses dosyaları kalır.',
   'The search failed.': 'Arama başarısız oldu.',
   'The selected model does not cover this episode’s language. {model} can transcribe it.':
       'Seçilen model bu bölümün dilini kapsamıyor. {model} yazıya dökebilir.',
@@ -11199,6 +11324,7 @@ const _tr = <String, String>{
   'Transcription management': 'Transkript yönetimi',
   'Transcription model': 'Yazıya döküm modeli',
   'Transcription models': 'Yazıya döküm modelleri',
+  'Transcripts: {size}': 'Yazıya dökümler: {size}',
   'True Crime': 'Gerçek suç',
   'Try again': 'Yeniden dene',
   'Turn on New episodes in Notifications.':
@@ -11274,6 +11400,7 @@ const _tr = <String, String>{
   '{count} people are listening.': '{count} kişi dinliyor.',
   '{count} podcasts to refresh': 'yenilenecek {count} podcast',
   '{count} waiting': '{count} bekliyor',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours} sa {minutes} dk {seconds} sn',
   '{milliseconds} ms': '{milliseconds} ms',
   '{minutes} min {seconds} s': '{minutes} dk {seconds} sn',
@@ -11496,6 +11623,7 @@ const _ar = <String, String>{
   'Delete': 'حذف',
   'Delete after playback': 'الحذف بعد التشغيل',
   'Delete all transcripts': 'حذف كل النصوص',
+  'Delete all transcripts?': 'حذف كل التفريغات؟',
   'Delete this occurrence only?': 'هل تريد حذف هذا الظهور فقط؟',
   'Delete this passage and the ones found from it?':
       'هل تريد حذف هذا المقطع والمقاطع التي عُثر عليها منه؟',
@@ -11513,6 +11641,7 @@ const _ar = <String, String>{
   'Disconnect': 'إلغاء الربط',
   'Discover, organize, and listen your way.': 'اكتشف ونظّم واستمع على طريقتك.',
   'Documentary': 'وثائقي',
+  'Done': 'مكتمل',
   'Download': 'تنزيل',
   'Download a transcription model': 'نزّل نموذج تفريغ',
   'Download errors': 'أخطاء التنزيل',
@@ -11558,6 +11687,7 @@ const _ar = <String, String>{
   'Episodes': 'الحلقات',
   'Episodes from this list will appear here.': 'ستظهر حلقات هذه القائمة هنا.',
   'Episodes unavailable': 'الحلقات غير متاحة',
+  'Error': 'خطأ',
   'Errors': 'الأخطاء',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       'كل 3 أيام. يحتفظ بأحدث 5 نسخ.{folder}',
@@ -11777,6 +11907,7 @@ const _ar = <String, String>{
       'على الخادم، اربط هذا الجهاز بالأجهزة الأخرى لتبقى معًا.',
   'Only when the cache is full, before an automatic download. Favorites are kept.':
       'فقط عندما تمتلئ الذاكرة، قبل تنزيل تلقائي. تُحفظ المفضلة.',
+  'Open episode': 'فتح الحلقة',
   'Open the browser': 'فتح المتصفح',
   'Open transcription settings': 'فتح إعدادات التفريغ',
   'Open website': 'فتح الموقع',
@@ -11800,6 +11931,7 @@ const _ar = <String, String>{
   'Password': 'كلمة المرور',
   'Pause': 'إيقاف مؤقت',
   'Pause (Space)': 'إيقاف مؤقت (مسافة)',
+  'Paused': 'متوقف مؤقتًا',
   'Pending': 'قيد الانتظار',
   'Performing Arts': 'فنون الأداء',
   'Personal Journals': 'يوميات شخصية',
@@ -11979,6 +12111,7 @@ const _ar = <String, String>{
   'Stop sharing': 'إيقاف المشاركة',
   'Stop the analyses': 'إيقاف التحليلات',
   'Stop the analysis': 'إيقاف التحليل',
+  'Stop transcription': 'إيقاف التفريغ',
   'Stories for Kids': 'قصص للأطفال',
   'Streaming': 'البث',
   'Streaming needs an internet connection.': 'يحتاج البث إلى اتصال بالإنترنت.',
@@ -12018,6 +12151,8 @@ const _ar = <String, String>{
       'يتبع المشغّل وأعلى الصفحة الرئيسية الغلاف',
   'The podcast is not kept up to date.': 'هذا البودكاست لا يُحدَّث.',
   'The queue is empty': 'قائمة الانتظار فارغة',
+  'The saved transcripts will be removed. The audio files stay.':
+      'ستُحذف التفريغات المحفوظة. تبقى ملفات الصوت.',
   'The search failed.': 'فشل البحث.',
   'The selected model does not cover this episode’s language. {model} can transcribe it.':
       'النموذج المختار لا يغطي لغة هذه الحلقة. يمكن لـ {model} تفريغها.',
@@ -12062,6 +12197,7 @@ const _ar = <String, String>{
   'Transcription management': 'إدارة النصوص',
   'Transcription model': 'نموذج التفريغ',
   'Transcription models': 'نماذج التفريغ',
+  'Transcripts: {size}': 'التفريغات: {size}',
   'True Crime': 'جرائم حقيقية',
   'Try again': 'أعد المحاولة',
   'Turn on New episodes in Notifications.':
@@ -12138,6 +12274,7 @@ const _ar = <String, String>{
   '{count} people are listening.': '{count} أشخاص يستمعون.',
   '{count} podcasts to refresh': '{count} بودكاست للتحديث',
   '{count} waiting': '{count} في الانتظار',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s': '{hours} س {minutes} د {seconds} ث',
   '{milliseconds} ms': '{milliseconds} مللي ثانية',
   '{minutes} min {seconds} s': '{minutes} د {seconds} ث',
@@ -12366,6 +12503,7 @@ const _pl = <String, String>{
   'Delete': 'Usuń',
   'Delete after playback': 'Usuń po odtworzeniu',
   'Delete all transcripts': 'Usuń wszystkie transkrypcje',
+  'Delete all transcripts?': 'Usunąć wszystkie transkrypcje?',
   'Delete this occurrence only?': 'Usunąć tylko to wystąpienie?',
   'Delete this passage and the ones found from it?':
       'Usunąć ten fragment i znalezione na jego podstawie?',
@@ -12384,6 +12522,7 @@ const _pl = <String, String>{
   'Discover, organize, and listen your way.':
       'Odkrywaj, porządkuj i słuchaj po swojemu.',
   'Documentary': 'Dokument',
+  'Done': 'Gotowe',
   'Download': 'Pobierz',
   'Download a transcription model': 'Pobierz model transkrypcji',
   'Download errors': 'Błędy pobierania',
@@ -12430,6 +12569,7 @@ const _pl = <String, String>{
   'Episodes from this list will appear here.':
       'Odcinki z tej listy pojawią się tutaj.',
   'Episodes unavailable': 'Odcinki niedostępne',
+  'Error': 'Błąd',
   'Errors': 'Błędy',
   'Every 3 days. Keeps the 5 most recent backups.{folder}':
       'Co 3 dni. Zachowuje 5 najnowszych kopii.{folder}',
@@ -12645,6 +12785,7 @@ const _pl = <String, String>{
   'On the server, link this device to the others so they stay together.':
       'Na serwerze połącz to urządzenie z pozostałymi, żeby zostały razem.',
   'Only when the cache is full, before an automatic download. Favorites are kept.': 'Tylko gdy pamięć jest pełna, przed automatycznym pobraniem. Ulubione zostają.',
+  'Open episode': 'Otwórz odcinek',
   'Open the browser': 'Otwórz przeglądarkę',
   'Open transcription settings': 'Otwórz ustawienia transkrypcji',
   'Open website': 'Otwórz stronę',
@@ -12667,6 +12808,7 @@ const _pl = <String, String>{
   'Password': 'Hasło',
   'Pause': 'Pauza',
   'Pause (Space)': 'Pauza (spacja)',
+  'Paused': 'Wstrzymano',
   'Pending': 'Oczekuje',
   'Performing Arts': 'Sztuki performatywne',
   'Personal Journals': 'Osobiste dzienniki',
@@ -12843,6 +12985,7 @@ const _pl = <String, String>{
   'Stop sharing': 'Zatrzymaj udostępnianie',
   'Stop the analyses': 'Zatrzymaj analizy',
   'Stop the analysis': 'Zatrzymaj analizę',
+  'Stop transcription': 'Zatrzymaj transkrypcję',
   'Stories for Kids': 'Opowieści dla dzieci',
   'Streaming': 'Strumieniowanie',
   'Streaming needs an internet connection.':
@@ -12886,6 +13029,8 @@ const _pl = <String, String>{
       'Odtwarzacz i góra ekranu startowego podążają za okładką',
   'The podcast is not kept up to date.': 'Ten podcast nie jest aktualizowany.',
   'The queue is empty': 'Kolejka jest pusta',
+  'The saved transcripts will be removed. The audio files stay.':
+      'Zapisane transkrypcje zostaną usunięte. Pliki audio zostaną.',
   'The search failed.': 'Wyszukiwanie nie powiodło się.',
   'The selected model does not cover this episode’s language. {model} can transcribe it.': 'Wybrany model nie obejmuje języka tego odcinka. {model} może go przepisać.',
   'The session ended.': 'Sesja się skończyła.',
@@ -12933,6 +13078,7 @@ const _pl = <String, String>{
   'Transcription management': 'Zarządzanie transkrypcjami',
   'Transcription model': 'Model transkrypcji',
   'Transcription models': 'Modele transkrypcji',
+  'Transcripts: {size}': 'Transkrypcje: {size}',
   'True Crime': 'Prawdziwe zbrodnie',
   'Try again': 'Spróbuj ponownie',
   'Turn on New episodes in Notifications.':
@@ -13009,6 +13155,7 @@ const _pl = <String, String>{
   '{count} people are listening.': 'Słucha {count} osób.',
   '{count} podcasts to refresh': '{count} podcastów do odświeżenia',
   '{count} waiting': '{count} w kolejce',
+  '{done} / {total}': '{done} / {total}',
   '{hours} h {minutes} min {seconds} s':
       '{hours} godz. {minutes} min {seconds} s',
   '{milliseconds} ms': '{milliseconds} ms',

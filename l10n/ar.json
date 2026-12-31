@@ -772,5 +772,14 @@
   "Transcription management": "إدارة النصوص",
   "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "لا يبدأ التفريغ إلا عندما تطلبه. تبقى الأجزاء المنجزة إذا أوقفت ثم تابعت.",
   "No local transcripts yet.": "لا توجد نصوص محلية بعد.",
-  "Delete all transcripts": "حذف كل النصوص"
+  "Delete all transcripts": "حذف كل النصوص",
+  "Paused": "متوقف مؤقتًا",
+  "Done": "مكتمل",
+  "Error": "خطأ",
+  "Open episode": "فتح الحلقة",
+  "Stop transcription": "إيقاف التفريغ",
+  "{done} / {total}": "{done} / {total}",
+  "Transcripts: {size}": "التفريغات: {size}",
+  "Delete all transcripts?": "حذف كل التفريغات؟",
+  "The saved transcripts will be removed. The audio files stay.": "ستُحذف التفريغات المحفوظة. تبقى ملفات الصوت."
 }

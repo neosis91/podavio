@@ -772,5 +772,14 @@
   "Transcription management": "스크립트 관리",
   "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "스크립트는 요청할 때만 시작됩니다. 중지했다가 다시 시작해도 이미 된 부분은 유지됩니다.",
   "No local transcripts yet.": "아직 로컬 스크립트가 없습니다.",
-  "Delete all transcripts": "모든 스크립트 삭제"
+  "Delete all transcripts": "모든 스크립트 삭제",
+  "Paused": "일시중지",
+  "Done": "완료",
+  "Error": "오류",
+  "Open episode": "에피소드 열기",
+  "Stop transcription": "전사 중지",
+  "{done} / {total}": "{done} / {total}",
+  "Transcripts: {size}": "전사: {size}",
+  "Delete all transcripts?": "모든 전사를 삭제할까요?",
+  "The saved transcripts will be removed. The audio files stay.": "저장된 전사가 삭제됩니다. 오디오 파일은 유지됩니다."
 }

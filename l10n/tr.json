@@ -772,5 +772,14 @@
   "Transcription management": "Transkript yönetimi",
   "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Transkript yalnızca siz istediğinizde başlar. Durdurup devam ederseniz biten kısımlar kalır.",
   "No local transcripts yet.": "Henüz yerel transkript yok.",
-  "Delete all transcripts": "Tüm transkriptleri sil"
+  "Delete all transcripts": "Tüm transkriptleri sil",
+  "Paused": "Duraklatıldı",
+  "Done": "Bitti",
+  "Error": "Hata",
+  "Open episode": "Bölümü aç",
+  "Stop transcription": "Yazıya dökümü durdur",
+  "{done} / {total}": "{done} / {total}",
+  "Transcripts: {size}": "Yazıya dökümler: {size}",
+  "Delete all transcripts?": "Tüm yazıya dökümler silinsin mi?",
+  "The saved transcripts will be removed. The audio files stay.": "Kayıtlı yazıya dökümler silinir. Ses dosyaları kalır."
 }

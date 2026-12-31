@@ -62,6 +62,7 @@ const _libraryRoots = <String>[
   AppRoutes.downloadSettings,
   AppRoutes.analysisSettings,
   AppRoutes.transcriptionSettings,
+  AppRoutes.transcriptionManagement,
   AppRoutes.network,
   AppRoutes.about,
   AppRoutes.nearbyShare,

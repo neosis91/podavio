@@ -772,5 +772,14 @@
   "Transcription management": "文字起こしの管理",
   "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "文字起こしは依頼したときだけ始まります。止めて再開しても、済んだ部分は残ります。",
   "No local transcripts yet.": "ローカルの文字起こしはまだありません。",
-  "Delete all transcripts": "すべての文字起こしを削除"
+  "Delete all transcripts": "すべての文字起こしを削除",
+  "Paused": "一時停止",
+  "Done": "完了",
+  "Error": "エラー",
+  "Open episode": "エピソードを開く",
+  "Stop transcription": "文字起こしを停止",
+  "{done} / {total}": "{done} / {total}",
+  "Transcripts: {size}": "文字起こし: {size}",
+  "Delete all transcripts?": "すべての文字起こしを削除しますか？",
+  "The saved transcripts will be removed. The audio files stay.": "保存された文字起こしは削除されます。音声ファイルは残ります。"
 }

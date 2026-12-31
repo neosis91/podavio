@@ -772,5 +772,14 @@
   "Transcription management": "Gestão das transcrições",
   "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Uma transcrição só começa quando a pede. As partes já feitas mantêm-se se parar e retomar.",
   "No local transcripts yet.": "Ainda não há transcrições locais.",
-  "Delete all transcripts": "Eliminar todas as transcrições"
+  "Delete all transcripts": "Eliminar todas as transcrições",
+  "Paused": "Em pausa",
+  "Done": "Concluído",
+  "Error": "Erro",
+  "Open episode": "Abrir o episódio",
+  "Stop transcription": "Parar a transcrição",
+  "{done} / {total}": "{done} / {total}",
+  "Transcripts: {size}": "Transcrições: {size}",
+  "Delete all transcripts?": "Eliminar todas as transcrições?",
+  "The saved transcripts will be removed. The audio files stay.": "As transcrições guardadas serão removidas. Os ficheiros de áudio ficam."
 }

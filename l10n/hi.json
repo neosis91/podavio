@@ -772,5 +772,14 @@
   "Transcription management": "ट्रांसक्रिप्ट प्रबंधन",
   "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "ट्रांसक्रिप्ट तभी शुरू होता है जब आप माँगते हैं। रोककर फिर शुरू करने पर पहले वाला हिस्सा रहता है।",
   "No local transcripts yet.": "अभी कोई स्थानीय ट्रांसक्रिप्ट नहीं है।",
-  "Delete all transcripts": "सभी ट्रांसक्रिप्ट हटाएँ"
+  "Delete all transcripts": "सभी ट्रांसक्रिप्ट हटाएँ",
+  "Paused": "रुका हुआ",
+  "Done": "पूर्ण",
+  "Error": "त्रुटि",
+  "Open episode": "एपिसोड खोलें",
+  "Stop transcription": "प्रतिलेखन रोकें",
+  "{done} / {total}": "{done} / {total}",
+  "Transcripts: {size}": "प्रतिलेख: {size}",
+  "Delete all transcripts?": "सभी प्रतिलेख हटाएँ?",
+  "The saved transcripts will be removed. The audio files stay.": "सहेजे गए प्रतिलेख हटा दिए जाएँगे। ऑडियो फ़ाइलें रहेंगी।"
 }

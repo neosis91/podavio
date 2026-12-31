@@ -781,5 +781,14 @@
   "Transcription management": "Transcription management",
   "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.",
   "No local transcripts yet.": "No local transcripts yet.",
-  "Delete all transcripts": "Delete all transcripts"
+  "Delete all transcripts": "Delete all transcripts",
+  "Paused": "Paused",
+  "Done": "Done",
+  "Error": "Error",
+  "Open episode": "Open episode",
+  "Stop transcription": "Stop transcription",
+  "{done} / {total}": "{done} / {total}",
+  "Transcripts: {size}": "Transcripts: {size}",
+  "Delete all transcripts?": "Delete all transcripts?",
+  "The saved transcripts will be removed. The audio files stay.": "The saved transcripts will be removed. The audio files stay."
 }

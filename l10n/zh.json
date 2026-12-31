@@ -772,5 +772,14 @@
   "Transcription management": "文字稿管理",
   "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "只有在你要求时才会开始转录。停止后再继续时，已完成的部分会保留。",
   "No local transcripts yet.": "还没有本地文字稿。",
-  "Delete all transcripts": "删除全部文字稿"
+  "Delete all transcripts": "删除全部文字稿",
+  "Paused": "已暂停",
+  "Done": "已完成",
+  "Error": "错误",
+  "Open episode": "打开单集",
+  "Stop transcription": "停止转录",
+  "{done} / {total}": "{done} / {total}",
+  "Transcripts: {size}": "转录：{size}",
+  "Delete all transcripts?": "删除全部转录？",
+  "The saved transcripts will be removed. The audio files stay.": "已保存的转录将被删除。音频文件会保留。"
 }

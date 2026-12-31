@@ -59,6 +59,22 @@ List<CoveredRange> mergeCoveredRanges(Iterable<CoveredRange> input) {
   return out;
 }
 
+/// Durée déjà couverte, toutes sources confondues, sans double compte.
+int coveredDurationMs({
+  required int durationMs,
+  required List<CoveredRange> covered,
+}) {
+  if (durationMs <= 0) return 0;
+  var uncovered = 0;
+  for (final gap in uncoveredGaps(durationMs: durationMs, covered: covered)) {
+    uncovered += gap.endMs - gap.startMs;
+  }
+  final done = durationMs - uncovered;
+  if (done < 0) return 0;
+  if (done > durationMs) return durationMs;
+  return done;
+}
+
 /// Trous non couverts entre 0 et [durationMs], toutes sources confondues.
 List<TranscriptChunk> uncoveredGaps({
   required int durationMs,

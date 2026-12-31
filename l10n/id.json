@@ -772,5 +772,14 @@
   "Transcription management": "Pengelolaan transkrip",
   "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Transkrip hanya dimulai saat Anda memintanya. Bagian yang sudah selesai tetap ada jika Anda berhenti lalu melanjutkan.",
   "No local transcripts yet.": "Belum ada transkrip lokal.",
-  "Delete all transcripts": "Hapus semua transkrip"
+  "Delete all transcripts": "Hapus semua transkrip",
+  "Paused": "Dijeda",
+  "Done": "Selesai",
+  "Error": "Kesalahan",
+  "Open episode": "Buka episode",
+  "Stop transcription": "Hentikan transkripsi",
+  "{done} / {total}": "{done} / {total}",
+  "Transcripts: {size}": "Transkripsi: {size}",
+  "Delete all transcripts?": "Hapus semua transkripsi?",
+  "The saved transcripts will be removed. The audio files stay.": "Transkripsi yang tersimpan akan dihapus. Berkas audio tetap ada."
 }

@@ -242,6 +242,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const TranscriptionSettingsPage(),
           ),
           GoRoute(
+            path: AppRoutes.transcriptionManagement,
+            builder: (context, state) => const TranscriptionManagementPage(),
+          ),
+          GoRoute(
             path: AppRoutes.automaticDownloads,
             builder: (context, state) => const AutomaticDownloadsPage(),
           ),

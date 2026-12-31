@@ -772,5 +772,14 @@
   "Transcription management": "Transcriptiebeheer",
   "A transcript starts only when you ask for it. Covered parts are kept if you stop and resume.": "Een transcript start alleen als u erom vraagt. Al gemaakte delen blijven bewaard als u stopt en hervat.",
   "No local transcripts yet.": "Nog geen lokale transcripten.",
-  "Delete all transcripts": "Alle transcripten verwijderen"
+  "Delete all transcripts": "Alle transcripten verwijderen",
+  "Paused": "Gepauzeerd",
+  "Done": "Klaar",
+  "Error": "Fout",
+  "Open episode": "Aflevering openen",
+  "Stop transcription": "Transcriptie stoppen",
+  "{done} / {total}": "{done} / {total}",
+  "Transcripts: {size}": "Transcripties: {size}",
+  "Delete all transcripts?": "Alle transcripties verwijderen?",
+  "The saved transcripts will be removed. The audio files stay.": "De bewaarde transcripties worden verwijderd. De audiobestanden blijven."
 }
