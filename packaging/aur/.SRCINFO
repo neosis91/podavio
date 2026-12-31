@@ -1,6 +1,6 @@
 pkgbase = podavio-bin
 	pkgdesc = Podcast player
-	pkgver = 2026.11.5
+	pkgver = 2026.12.4
 	pkgrel = 1
 	url = https://podavio.org
 	arch = x86_64
@@ -8,12 +8,12 @@ pkgbase = podavio-bin
 	depends = gtk3
 	depends = libsecret
 	depends = curl
-	depends = mpv
+	optdepends = ffmpeg: analysing a downloaded episode
 	provides = podavio
 	conflicts = podavio
 	options = !strip
 	options = !debug
-	source = podavio-2026.11.5-linux-x64.tar.gz::https://github.com/neosis91/podavio/releases/download/2026.11.5/podavio-2026.11.5-linux-x64.tar.gz
-	sha256sums = 828f5678625c2d9ba6403d9ec2884f7b12c9507197dd9d8061f7718c20ca452e
+	source = podavio-2026.12.4-x86_64.AppImage::https://github.com/neosis91/podavio/releases/download/2026.12.4/podavio-2026.12.4-x86_64.AppImage
+	sha256sums = c57ee47801c1983e90e3df2b8d3ba8fb4e5b49e63912d6f69c30dafe2fc8b927
 
 pkgname = podavio-bin

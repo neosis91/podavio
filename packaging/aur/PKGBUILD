@@ -1,30 +1,35 @@
 # Maintainer: neosis91 <bertrand.jaunet@posteo.net>
 pkgname=podavio-bin
-pkgver=2026.11.5
+pkgver=2026.12.4
 pkgrel=1
 pkgdesc="Podcast player"
 arch=('x86_64')
 url="https://podavio.org"
 license=('GPL-3.0-only')
-depends=('gtk3' 'libsecret' 'curl' 'mpv')
+depends=('gtk3' 'libsecret' 'curl')
+optdepends=('ffmpeg: analysing a downloaded episode')
 provides=('podavio')
 conflicts=('podavio')
 options=('!strip' '!debug')
-source=("podavio-${pkgver}-linux-x64.tar.gz::https://github.com/neosis91/podavio/releases/download/${pkgver}/podavio-${pkgver}-linux-x64.tar.gz")
-sha256sums=('828f5678625c2d9ba6403d9ec2884f7b12c9507197dd9d8061f7718c20ca452e')
+source=("podavio-${pkgver}-x86_64.AppImage::https://github.com/neosis91/podavio/releases/download/${pkgver}/podavio-${pkgver}-x86_64.AppImage")
+sha256sums=('c57ee47801c1983e90e3df2b8d3ba8fb4e5b49e63912d6f69c30dafe2fc8b927')
+noextract=("podavio-${pkgver}-x86_64.AppImage")
+
+prepare() {
+  chmod 755 "podavio-${pkgver}-x86_64.AppImage"
+  "./podavio-${pkgver}-x86_64.AppImage" --appimage-extract
+}
 
 package() {
-  src="${srcdir}/podavio-${pkgver}-linux-x64"
-  install -dm755 "${pkgdir}/usr/lib/podavio"
-  cp -a "${src}/." "${pkgdir}/usr/lib/podavio/"
-  chmod 755 "${pkgdir}/usr/lib/podavio/podavio"
+  install -dm755 "${pkgdir}/opt/podavio"
+  cp -a "${srcdir}/squashfs-root/." "${pkgdir}/opt/podavio/"
+  chmod 755 "${pkgdir}/opt/podavio/AppRun" "${pkgdir}/opt/podavio/usr/podavio"
   install -dm755 "${pkgdir}/usr/bin"
-  printf '%s\n' '#!/bin/sh' 'exec /usr/lib/podavio/podavio "$@"' \
+  printf '%s\n' '#!/bin/sh' 'exec /opt/podavio/AppRun "$@"' \
     > "${pkgdir}/usr/bin/podavio"
   chmod 755 "${pkgdir}/usr/bin/podavio"
-  install -Dm644 "${src}/share/applications/org.podavio.app.desktop" \
+  install -Dm644 "${srcdir}/squashfs-root/org.podavio.app.desktop" \
     "${pkgdir}/usr/share/applications/org.podavio.app.desktop"
-  install -Dm644 \
-    "${src}/share/icons/hicolor/scalable/apps/org.podavio.app.svg" \
+  install -Dm644 "${srcdir}/squashfs-root/org.podavio.app.svg" \
     "${pkgdir}/usr/share/icons/hicolor/scalable/apps/org.podavio.app.svg"
 }
