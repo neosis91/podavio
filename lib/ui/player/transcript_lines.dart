@@ -95,6 +95,7 @@ class TranscriptLines extends StatefulWidget {
     this.onSeek,
     this.showTimes = true,
     this.preview = false,
+    this.animate = true,
     this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 24),
   });
 
@@ -107,6 +108,9 @@ class TranscriptLines extends StatefulWidget {
 
   /// Carte sous le lecteur : lignes un peu plus grandes et plus aérées.
   final bool preview;
+
+  /// Faux en mode éco : la ligne active se place sans animation.
+  final bool animate;
   final EdgeInsets padding;
 
   @override
@@ -118,6 +122,8 @@ class TranscriptLinesState extends State<TranscriptLines> {
   final _keys = <int, GlobalKey>{};
   var _userScroll = false;
   var _centered = -1;
+  var _placed = false;
+  var _centerGen = 0;
 
   @override
   void dispose() {
@@ -131,38 +137,117 @@ class TranscriptLinesState extends State<TranscriptLines> {
     if (widget.following && !oldWidget.following) {
       _centered = -1;
     }
+    if (widget.cues != oldWidget.cues) {
+      _placed = false;
+      _centered = -1;
+    }
   }
 
   Future<void> centerActive() async {
     final index = transcriptActiveIndex(widget.cues, widget.heardMs);
     if (index < 0) return;
-    await _center(index);
+    await _center(index, animate: widget.animate && _placed);
   }
 
-  Future<void> _center(int index) async {
-    if (!_scroll.hasClients) return;
-    final key = _keys[index];
-    if (key?.currentContext == null && widget.cues.length > 1) {
+  /// Centre la ligne dans le viewport de cette liste uniquement.
+  double? _offsetToCenter(RenderObject object) {
+    if (!_scroll.hasClients) return null;
+    final box = object is RenderBox ? object : null;
+    if (box == null || !box.hasSize) return null;
+    final viewport = RenderAbstractViewport.maybeOf(object);
+    if (viewport is! RenderBox) return null;
+    final view = viewport as RenderBox;
+    if (!view.hasSize) return null;
+    final lineCenter = box.localToGlobal(box.size.center(Offset.zero));
+    final viewCenter = view.localToGlobal(view.size.center(Offset.zero));
+    final next = _scroll.offset + (lineCenter.dy - viewCenter.dy);
+    return next.clamp(
+      _scroll.position.minScrollExtent,
+      _scroll.position.maxScrollExtent,
+    );
+  }
+
+  void _reveal() {
+    if (mounted && !_placed) setState(() => _placed = true);
+  }
+
+  Future<void> _center(int index, {required bool animate}) async {
+    final gen = ++_centerGen;
+    if (!_scroll.hasClients) {
+      _reveal();
+      return;
+    }
+    for (var attempt = 0; attempt < 8; attempt++) {
+      if (_keys[index]?.currentContext != null) break;
+      if (widget.cues.length <= 1) {
+        _reveal();
+        return;
+      }
       final extent = _scroll.position.maxScrollExtent;
       final guess = extent * index / (widget.cues.length - 1);
       _scroll.jumpTo(guess.clamp(0.0, extent));
       await SchedulerBinding.instance.endOfFrame;
-      if (!mounted) return;
+      if (!mounted || gen != _centerGen || !_scroll.hasClients) return;
     }
     final target = _keys[index]?.currentContext;
-    if (target == null || !target.mounted) return;
+    if (target == null || !target.mounted) {
+      _reveal();
+      return;
+    }
     final object = target.findRenderObject();
-    if (object == null || !object.attached) return;
-    // Ne faire défiler que cette liste. ensureVisible ferait aussi
-    // défiler le lecteur, dont la carte n’est qu’en partie visible.
-    final viewport = RenderAbstractViewport.maybeOf(object);
-    if (viewport == null) return;
-    final revealed = viewport.getOffsetToReveal(object, 0.5).offset;
-    final offset = revealed.clamp(
-      _scroll.position.minScrollExtent,
-      _scroll.position.maxScrollExtent,
-    );
+    if (object == null || !object.attached) {
+      _reveal();
+      return;
+    }
+    // La ligne active change de taille pendant l’animation du style.
+    // On attend que sa hauteur soit stable avant de la centrer.
+    await _waitForStableLine(index, gen);
+    if (!mounted || gen != _centerGen || !_scroll.hasClients) return;
+    final stable = _keys[index]?.currentContext?.findRenderObject();
+    if (stable == null || !stable.attached) {
+      _reveal();
+      return;
+    }
+    final offset = _offsetToCenter(stable);
+    if (offset == null) {
+      _reveal();
+      return;
+    }
+    await _moveTo(offset, animate: animate);
+    if (!mounted || gen != _centerGen) return;
+    _reveal();
+  }
+
+  Future<void> _waitForStableLine(int index, int gen) async {
+    double? last;
+    var stableFrames = 0;
+    for (var i = 0; i < 24; i++) {
+      await SchedulerBinding.instance.endOfFrame;
+      if (!mounted || gen != _centerGen) return;
+      final object = _keys[index]?.currentContext?.findRenderObject();
+      if (object is! RenderBox || !object.hasSize) {
+        stableFrames = 0;
+        last = null;
+        continue;
+      }
+      final height = object.size.height;
+      if (last != null && (height - last).abs() < 0.5) {
+        stableFrames++;
+        if (stableFrames >= 2) return;
+      } else {
+        stableFrames = 0;
+      }
+      last = height;
+    }
+  }
+
+  Future<void> _moveTo(double offset, {required bool animate}) async {
+    if (!_scroll.hasClients) return;
     if ((offset - _scroll.offset).abs() < 0.5) return;
+    if (!animate) {
+      _scroll.jumpTo(offset);
+      return;
+    }
     await _scroll.animateTo(
       offset,
       duration: const Duration(milliseconds: 300),
@@ -176,82 +261,104 @@ class TranscriptLinesState extends State<TranscriptLines> {
     final active = transcriptActiveIndex(widget.cues, widget.heardMs);
     if (widget.following && synced && active >= 0 && active != _centered) {
       _centered = active;
+      final animate = widget.animate && _placed;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _center(active);
+        if (mounted) _center(active, animate: animate);
+      });
+    } else if (!_placed && (!widget.following || !synced || active < 0)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_placed) setState(() => _placed = true);
       });
     }
 
     final ink = Theme.of(context).colorScheme.onSurface;
     final dim = ink.withValues(alpha: 0.35);
 
-    return NotificationListener<ScrollNotification>(
-      onNotification: (notification) {
-        if (notification is ScrollStartNotification &&
-            notification.dragDetails != null) {
-          _userScroll = true;
-        }
-        if (_userScroll &&
-            notification is ScrollUpdateNotification &&
-            widget.following) {
-          widget.onFollowingChanged(false);
-        }
-        if (notification is ScrollEndNotification) {
-          _userScroll = false;
-        }
-        return false;
-      },
-      child: ListView.builder(
-        controller: _scroll,
-        primary: false,
-        padding: widget.padding,
-        itemCount: widget.cues.length,
-        itemBuilder: (context, index) {
-          final cue = widget.cues[index];
-          final isCurrent = !synced || index == active;
-          final isPast = synced && active >= 0 && index < active;
-          final bold = !synced || isCurrent || isPast;
-          final key = _keys.putIfAbsent(index, GlobalKey.new);
-          return KeyedSubtree(
-            key: key,
-            child: InkWell(
-              key: ValueKey('transcript-line-$index'),
-              onTap: cue.timed && synced && widget.onSeek != null
-                  ? () {
-                      widget.onFollowingChanged(true);
-                      widget.onSeek!(cue.startMs);
-                    }
-                  : null,
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  vertical: widget.preview ? 10 : 8,
-                ),
-                child: AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOut,
-                  style: _lineStyle(
-                    context,
-                    bold: bold,
-                    current: isCurrent,
-                    ink: ink,
-                    dim: dim,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (widget.showTimes && cue.timed)
-                        Text(
-                          formatClock(Duration(milliseconds: cue.startMs)),
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(color: isCurrent ? ink : dim),
-                        ),
-                      Text(cue.text),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
+    return Opacity(
+      opacity: _placed ? 1 : 0,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification is ScrollStartNotification &&
+              notification.dragDetails != null) {
+            _userScroll = true;
+          }
+          if (_userScroll &&
+              notification is ScrollUpdateNotification &&
+              widget.following) {
+            widget.onFollowingChanged(false);
+          }
+          if (notification is ScrollEndNotification) {
+            _userScroll = false;
+          }
+          return false;
         },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final pad = widget.preview && constraints.maxHeight.isFinite
+                ? EdgeInsets.fromLTRB(
+                    16,
+                    constraints.maxHeight / 2,
+                    16,
+                    constraints.maxHeight / 2,
+                  )
+                : widget.padding;
+            return ListView.builder(
+              controller: _scroll,
+              primary: false,
+              padding: pad,
+              itemCount: widget.cues.length,
+              itemBuilder: (context, index) {
+                final cue = widget.cues[index];
+                final isCurrent = !synced || index == active;
+                final isPast = synced && active >= 0 && index < active;
+                final bold = !synced || isCurrent || isPast;
+                final key = _keys.putIfAbsent(index, GlobalKey.new);
+                return KeyedSubtree(
+                  key: key,
+                  child: InkWell(
+                    key: ValueKey('transcript-line-$index'),
+                    onTap: cue.timed && synced && widget.onSeek != null
+                        ? () {
+                            widget.onFollowingChanged(true);
+                            widget.onSeek!(cue.startMs);
+                          }
+                        : null,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        vertical: widget.preview ? 10 : 8,
+                      ),
+                      child: AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOut,
+                        style: _lineStyle(
+                          context,
+                          bold: bold,
+                          current: isCurrent,
+                          ink: ink,
+                          dim: dim,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (widget.showTimes && cue.timed)
+                              Text(
+                                formatClock(
+                                  Duration(milliseconds: cue.startMs),
+                                ),
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(color: isCurrent ? ink : dim),
+                              ),
+                            Text(cue.text),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }

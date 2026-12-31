@@ -92,6 +92,82 @@ void main() {
     expect(find.text('Resume following'), findsOneWidget);
   });
 
+  testWidgets('preview card keeps the active line centered', (tester) async {
+    var heardMs = 500;
+
+    Future<void> pumpCard() {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              height: 360,
+              child: TranscriptLines(
+                cues: cues,
+                heardMs: heardMs,
+                following: true,
+                preview: true,
+                showTimes: false,
+                onFollowingChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    void expectCentered(int index) {
+      final line = tester.getRect(
+        find.byKey(ValueKey('transcript-line-$index')),
+      );
+      final view = tester.getRect(find.byType(ListView));
+      expect(
+        (line.center.dy - view.center.dy).abs(),
+        lessThan(4),
+        reason: 'line $index should sit in the middle of the card list',
+      );
+    }
+
+    await pumpCard();
+    await tester.pumpAndSettle();
+    expectCentered(0);
+
+    heardMs = 3500;
+    await pumpCard();
+    await tester.pumpAndSettle();
+    expectCentered(3);
+
+    heardMs = 7500;
+    await pumpCard();
+    await tester.pumpAndSettle();
+    expectCentered(7);
+  });
+
+  testWidgets('dragging the preview card pauses following', (tester) async {
+    var following = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 360,
+            child: TranscriptLines(
+              cues: cues,
+              heardMs: 3500,
+              following: following,
+              preview: true,
+              showTimes: false,
+              onFollowingChanged: (value) => following = value,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(ListView), const Offset(0, -160));
+    await tester.pumpAndSettle();
+    expect(following, isFalse);
+  });
+
   testWidgets('the current line is brighter than the lines around it', (
     tester,
   ) async {

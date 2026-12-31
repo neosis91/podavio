@@ -231,6 +231,9 @@ class _TranscriptPreviewCardState extends ConsumerState<TranscriptPreviewCard> {
     final parsed = transcriptCuesOf(cues);
     final synced = transcriptIsSynced(parsed);
     final offset = ref.watch(transcriptOffsetProvider(episodeId));
+    final eco = ref.watch(
+      settingsProvider.select((settings) => settings.ecoMode),
+    );
     final scheme = Theme.of(context).colorScheme;
 
     if (_startedFor != episodeId) {
@@ -335,7 +338,7 @@ class _TranscriptPreviewCardState extends ConsumerState<TranscriptPreviewCard> {
                               .seek(Duration(milliseconds: startMs)),
                           showTimes: false,
                           preview: true,
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          animate: !eco,
                         );
                       },
                     ),
@@ -683,6 +686,7 @@ class _TranscriptFullscreenPageState
                                 onSeek: (startMs) => ref
                                     .read(playerProvider.notifier)
                                     .seek(Duration(milliseconds: startMs)),
+                                animate: !settings.ecoMode,
                               );
                             },
                           ),
