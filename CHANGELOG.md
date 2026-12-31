@@ -16,6 +16,9 @@ dans son titre, ou l’étiquette `skip-changelog`.
 
 - The manual Beta workflow can compile a chosen branch, tag, or commit. Leaving the ref empty still builds develop.
 
+- The AUR package `podavio-bin` installs the Linux AppImage from the GitHub release.
+
+
 
 ## 2026.12.4
 
